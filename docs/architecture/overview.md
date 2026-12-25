@@ -82,7 +82,8 @@ SmartStudyPlanner/ + SmartStudyPlanner.Core/   (combined; see §4.0 for which pr
 ├── Services/                    # Application services + adapters
 │   ├── ServiceLocator.cs        # Composition root (singletons)
 │   ├── DecisionEngineService.cs # thin facade over SchedulingOrchestrator
-│   ├── WorkloadServiceImpl.cs   # IWorkloadService impl
+│   ├── WorkloadServiceImpl.cs   # the allocator (IWorkloadService when the G3-1 kill switch is off)
+│   ├── OptimizingWorkloadService.cs # IWorkloadService in production: allocator + SOE (G3-1, §5.11)
 │   ├── WeightConfig.cs          # POCO + IsValid()/Normalize()
 │   ├── WeightConfigStore.cs     # persists weights to %LocalAppData%\SmartStudyPlanner\weight_config.json
 │   ├── StreakManager.cs         # IStreakManager/IStreakStore + JsonFileStreakStore (streak_data.json)
@@ -93,11 +94,12 @@ SmartStudyPlanner/ + SmartStudyPlanner.Core/   (combined; see §4.0 for which pr
 │   │                            #   TextClassifierModelManager/-Service, IntentClassifierAdapter,
 │   │                            #   TextClassifierDatasetImporter, Schema/*, WeightOptimizer/*
 │   ├── Pipeline/                # IPipelineOrchestrator + 5 stages + PipelineContext
-│   ├── Soe/                     # Epic 3 Study Optimization Engine — BUILT, NOT WIRED (§5.9):
+│   ├── Soe/                     # Epic 3 Study Optimization Engine — wired since G3-1 (§5.11):
 │   │                            #   IScheduleOptimizer/ScheduleOptimizer, IOptimizerStage/
 │   │                            #   LoadRebalanceStage, IConstraintValidator, IObjectiveEvaluator,
 │   │                            #   IDeadlinePolicy, SoeWeights, OptimizeReport, ScheduledItem,
-│   │                            #   OptimizerRunLogRow/-Writer (T3.7 telemetry)
+│   │                            #   OptimizerRunLogRow/-Writer (T3.7 telemetry),
+│   │                            #   ScheduleProjection, OptimizerRunTelemetry (G3-1)
 │   ├── Strategies/              # IClock, IUrgencyRule, IPriorityComponent, keyword parsers
 │   └── Telemetry/               # IStudyTelemetry + DebugStudyTelemetry,
 │                                #   IOutcomeMaturationService + OutcomeMaturationService (M8-B)
@@ -190,7 +192,7 @@ merge engine and LAN transport themselves are **Epic 2** — D-I mechanics are f
 
 `Services/Soe/` — the Epic 3 SOE. **Read this section for what it is *not* as much as what it is.**
 
-Two things shipped, and only one of them is reachable at runtime:
+Two things shipped. Both run on every scheduling path since G3-1 (2026-12-25):
 
 1. **Reachable — the allocator rework (T3.3).** `WorkloadServiceImpl.GenerateSchedule` places each
    chunk on the **earliest feasible** day instead of the least-loaded one
@@ -198,18 +200,29 @@ Two things shipped, and only one of them is reachable at runtime:
    filter is **provably output-inert** — tier-1 and tier-2 select the same day for every input; the
    branch is retained because it stops being inert once day-capacity becomes non-monotonic
    ([proof](../plans/2026-08-06-deadline-tier-provably-inert.md), canonical).
-2. **Not reachable — the optimizer itself (T3.9 + supporting seams).**
-   `IScheduleOptimizer.Optimize(schedule, weights) → (schedule, OptimizeReport)` runs a pass loop over
-   `IOptimizerStage` (N=1: `LoadRebalanceStage`), guarded by `IConstraintValidator` (deadline /
-   capacity / calendar as **hard** constraints, D-G) and scored by `IObjectiveEvaluator`
-   (quality-only over `SoeWeights` w1…w5, D-J). The **D-H invariant** — `violations(out) ≤
+2. **Reachable since G3-1 — the optimizer (T3.9 + supporting seams).**
+   `IScheduleOptimizer.Optimize(schedule) → (schedule, OptimizeReport)` runs a pass loop over
+   `IOptimizerStage` (N=1: `LoadRebalanceStage`), guarded by `IConstraintValidator` and scored by
+   `IObjectiveEvaluator` (quality-only over `SoeWeights` w1…w5, D-J). The weights are a constructor
+   argument of `ScheduleOptimizer`; production passes `new SoeWeights()`. The validator implements only the
+   **deadline** constraint (`IDeadlinePolicy`). Day capacity is preserved by the stage's gap rule, not by the
+   validator, and no calendar constraint exists yet. The **D-H invariant** — `violations(out) ≤
    violations(in)` — is a *non-worsening* guarantee, **not** an improvement metric, and is pinned by
    the T3.4 property suite. `OptimizerRunLogWriter` records per-checkpoint telemetry (T3.7).
-   **Nothing calls it.** No production call site, no `ServiceLocator` registration —
-   [`dependency-flows.md`](dependency-flows.md) §4b.
 
-Wiring the seam into production is **unscheduled integration work outside every Epic 3 task card**
-(roadmap §A.3 item 2, G3-1). Gates G2 (pass accept/commit semantics) and G3 (weight governance) are
+**G3-1 wiring** ([decision record](../plans/2026-11-05-g3-1-soe-wiring-decision.md),
+[report](../reports/2026-12-25-g3-1-soe-wiring.md), [`dependency-flows.md`](dependency-flows.md) §4b):
+
+- `OptimizingWorkloadService : IWorkloadService` decorates `WorkloadServiceImpl`: allocate, `Optimize`, record
+  telemetry, project. The Workload Balancer and the Dashboard pipeline share the one instance.
+- `ScheduleProjection` keeps the allocator's day frame, merges same-day chunks of one task and renumbers
+  "(Phần 1..k)" by date.
+- `OptimizerRunTelemetry` writes `OptimizerRunLogs` on the thread pool. It skips an input equal to the last
+  persisted one (remembered in memory only) and logs failures to `CrashLogger`. There is no retention cap.
+- **Kill switch:** `ServiceLocator.ScheduleOptimizerEnabled` (default on). Off registers `WorkloadServiceImpl`
+  directly. There is no user-visible toggle.
+
+Gates G2 (pass accept/commit semantics) and G3 (weight governance) are
 ratified; the manual QA gate closed **PASS WITH FINDINGS** on 2026-08-19 with no defects
 ([closure](../reports/2026-08-19-epic3-manual-gate-closure.md)). Contract and measured outcomes:
 [closing note](../reports/2026-08-07-epic3-closing-note.md).

@@ -4,6 +4,12 @@
 >
 > Format: one row per shipped change, newest first. Verification column shows the test count at the time of merge.
 
+## 2026-12-25 — **G3-1**: the Epic 3 optimizer runs in production — *behaviour change in about one schedule in six; no schema change*
+
+| Area | Change | Verification |
+|---|---|---|
+| G3-1 Phase 1 (owner rulings Q-1..Q-5, 2026-11-05: [record](plans/2026-11-05-g3-1-soe-wiring-decision.md)) | `OptimizingWorkloadService` decorates `WorkloadServiceImpl` as `IWorkloadService`, so the Workload Balancer and the Dashboard both show the optimized schedule. The optimizer may move work out of today. Same-day chunks of one task are merged, and "(Phần n)" is renumbered by date.<br><br>**Telemetry:** `OptimizerRunLogs` is written in the background, once per distinct input, with failures logged to `crash.log`. No retention cap.<br><br>**Kill switch:** `ServiceLocator.ScheduleOptimizerEnabled`, in code only, default on. The allocator, its tests and every SOE type are unchanged ([report](reports/2026-12-25-g3-1-soe-wiring.md)) | Draft PR [#118](https://github.com/PotatoMine725/Smart-Study/pull/118) — **1217 passed / 1 skipped / 1218 total**, 0 failed (baseline 1184 / 1 / 1185); 33 new tests, no existing test changed; mutants RED (report §5). NOT RUN: manual UI check (owner) |
+
 ## 2026-11-05 — Mobile **P0**: extract `SmartStudyPlanner.Core` (net10.0) from the WPF project — *structural refactor; no behaviour change, no schema change*
 
 | Area | Change | Verification |

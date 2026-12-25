@@ -60,6 +60,9 @@
 | Epic 2 — T2.3/T2.4 core | LAN-sync epic started 2026-09-07: T1.4/T2.2 base-snapshot store + change enumeration; T2.3 3-way field-level merge core; T2.4 sync-apply seam, persistent `ConflictRecord` staging, apply/orchestration layer, `ConflictResolver` (PR-1..PR-6) | merged through PR #83 (2026-09-12); see `docs/CHANGELOG.md` 2026-09-12 |
 | Epic 2 — fence Slices 0–2 | Policy-driven mutation-routing / structural-conflict fence: canonical spec ratified, fence policies + router shipped for **local UI saves only** | merged through PR #95 (2026-09-17); Slices 3–6 not started, Slice 6 gated on open decision SB-2/OD-1; see `docs/CHANGELOG.md` 2026-09-17 |
 
+> **Superseded 2026-12-25 by G3-1** ([report](../reports/2026-12-25-g3-1-soe-wiring.md)): the optimizer now runs in
+> production behind `OptimizingWorkloadService`. The caveat below is kept for history.
+>
 > **Epic 3 scope caveat, stated here because the ledger row cannot carry it:** `IScheduleOptimizer`,
 > `SoeWeights` and `IConstraintValidator` have **no production call site** and no `ServiceLocator`
 > registration — re-verified at this HEAD, 2026-08-20. Only T3.3's placement rework is live in the
@@ -79,7 +82,8 @@
 > undecided**. Recording the order is not the same as starting the work: no Epic 2 task has been
 > planned or scheduled, and one piece of Epic 3 integration (**G3-1**, wiring `Optimize` into
 > production) remains unscheduled and could reasonably be sequenced ahead of it. That choice belongs
-> to the owner and has not been made.
+> to the owner and has not been made. **Update 2026-12-25:** the owner ruled on G3-1 on 2026-11-05 (wire it), and it
+> is implemented; see §A.4.
 
 Ordered per decisions **D-B** (sync-ready data model first) and **D-A** (LAN sync target);
 execution decomposition + order per the [2026-07-03 master plan](../plans/2026-07-03-master-plan.md)
@@ -135,7 +139,9 @@ execution decomposition + order per the [2026-07-03 master plan](../plans/2026-0
    comments; no `ServiceLocator` registration). `BalanceWorkloadStage.cs` and
    `WorkloadBalancerViewModel` both still call the pre-Epic-3 `IWorkloadService.GenerateSchedule`
    path directly; wiring the seam into production is **G3-1** — separate, unscheduled integration
-   work, not part of any Epic 3 task card.
+   work, not part of any Epic 3 task card. **Superseded 2026-12-25: G3-1 is implemented** (§A.4). Both callers
+   now get the optimized schedule through `OptimizingWorkloadService`, and scenario B2's "0 rows" below describes
+   the unwired state only.
    **What the gate closed on.** The manual QA gate ran the runbook to completion and closed
    **PASS WITH FINDINGS** on 2026-08-19 ([closure](../reports/2026-08-19-epic3-manual-gate-closure.md)):
    every scenario passed, no scenario produced a defect, and the three findings are non-defects — a
@@ -215,12 +221,13 @@ execution decomposition + order per the [2026-07-03 master plan](../plans/2026-0
   [`../plans/2026-08-26-data-maturation-coverage-expansion.md`](../plans/2026-08-26-data-maturation-coverage-expansion.md).
   Ruling: [`../plans/2026-08-26-data-foundation-owner-decision-handoff.md`](../plans/2026-08-26-data-foundation-owner-decision-handoff.md).
 
-- **G3-1 — wire `IScheduleOptimizer.Optimize` into production.** The single largest piece of
-  deferred work on the board. The engine is built, tested, gated and reachable from tests only; no
-  Epic 3 task card owned the integration, and none has been written since. Deliberate, not an
-  oversight — but it means Epic 3's headline capability is not yet in the product. Deciding whether
-  it is worth wiring is an owner call informed by measured effect size, which does **not** exist as
-  a durable artifact (see the [doc-sync report](../reports/2026-08-20-doc-synchronization.md) §2).
+- **G3-1 — wire `IScheduleOptimizer.Optimize` into production: IMPLEMENTED 2026-12-25, draft PR [#118](https://github.com/PotatoMine725/Smart-Study/pull/118) awaiting the
+  owner's merge.** Effect size measured first
+  ([Phase 0 report](../reports/2026-11-05-g3-1-soe-wiring-recon.md), PR #116): about one schedule in six changes,
+  objective +2.8% corpus / +8.1% generated family, no feasibility effect. Owner rulings Q-1..Q-5 of 2026-11-05 are in
+  the [decision record](../plans/2026-11-05-g3-1-soe-wiring-decision.md); the wiring is a decorator with a code-level
+  kill switch ([report](../reports/2026-12-25-g3-1-soe-wiring.md)). Still open: a retention cap for
+  `OptimizerRunLogs`, and the owner's manual UI check.
 - **M8-A confidence-gate calibration — deferred by owner ruling, 2026-08-25.** The shipped merge gate
   is `≥ 0.60` (`DefaultMlConfidencePolicy.cs:13`; the type's own doc states *"callers treat anything
   except `Reject` as merge"*). On the 205 held-out `collected_v4` rows the production n-gram
