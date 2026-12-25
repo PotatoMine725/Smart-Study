@@ -51,7 +51,7 @@ namespace SmartStudyPlanner.Tests.Services
                 .Concat(d.Tasks.Select(t => $"  {t.TenTask}|{t.TenMon}|{t.SoPhut}"))).ToArray();
 
         /// <summary>A scenario the optimizer changes.</summary>
-        private static SoeScenario AnyChanged => SoeG31Scenarios.Changed.First().Scenario;
+        private static SoeScenario AnyChanged => SoeG31Scenarios.Shown.First().Scenario;
 
         // ---- Scenario sanity: the invariants below are only worth something if schedules really change. ----
 
@@ -60,6 +60,7 @@ namespace SmartStudyPlanner.Tests.Services
         {
             Assert.Equal((230, 36), (SoeG31Scenarios.Corpus.Count, SoeG31Scenarios.Corpus.Count(r => r.Changed)));
             Assert.Equal((120, 21), (SoeG31Scenarios.Family.Count, SoeG31Scenarios.Family.Count(r => r.Changed)));
+            Assert.Equal(50, SoeG31Scenarios.Shown.Count()); // the other 7 postpone overdue work
         }
 
         // ---- No-op equivalence ----
@@ -87,7 +88,7 @@ namespace SmartStudyPlanner.Tests.Services
         [Fact]
         public void ChangedSchedules_CarryTheOptimizedDayTotals_WithinCapacity_OnTheAllocatorsFrame()
         {
-            foreach (var run in SoeG31Scenarios.Changed)
+            foreach (var run in SoeG31Scenarios.Shown)
             {
                 var days = RunDecorator(run.Scenario);
 
@@ -111,7 +112,7 @@ namespace SmartStudyPlanner.Tests.Services
         [Fact]
         public void ChangedSchedules_KeepEachTasksMinutes_AndNumberItsPartsByDate()
         {
-            foreach (var run in SoeG31Scenarios.Changed)
+            foreach (var run in SoeG31Scenarios.Shown)
             {
                 var rows = RunDecorator(run.Scenario)
                     .SelectMany(d => d.Tasks.Select(t => (d.Date, Row: t, Name: SoeScheduleMetrics.StripPhanSuffix(t.TenTask))))
@@ -139,7 +140,7 @@ namespace SmartStudyPlanner.Tests.Services
         [Fact]
         public void ChangedSchedules_KeepPriorityOrderWithinADay()
         {
-            foreach (var run in SoeG31Scenarios.Changed)
+            foreach (var run in SoeG31Scenarios.Shown)
             {
                 var rank = run.AllocatorItems.Select(i => i.TenTaskGoc).Distinct()
                     .Select((name, index) => (name, index)).ToDictionary(x => x.name, x => x.index);
@@ -151,6 +152,105 @@ namespace SmartStudyPlanner.Tests.Services
                 }
             }
         }
+
+        // ---- Overdue work is never postponed (Q-2 amended, 2026-12-25) ----
+
+        private static readonly DateTime OverdueToday = new DateTime(2026, 11, 2);
+
+        private static SoeTaskDef Def(string name, int dueOffset, int minutes, double priority) => new()
+        {
+            TenTask = name,
+            MonHoc = "Mon",
+            LoaiTask = LoaiCongViec.BaiTapVeNha,
+            DoKho = 3,
+            HanChot = OverdueToday.AddDays(dueOffset),
+            MinutesNeeded = minutes,
+            Priority = priority,
+        };
+
+        /// <summary>The case found in the PR #118 review: the largest chunk of today belongs to task O.</summary>
+        private static SoeScenario ReviewCase(int dueOffsetOfO) => new()
+        {
+            Id = "overdue",
+            CapacityHours = 6,
+            Today = OverdueToday,
+            Tasks = new List<SoeTaskDef>
+            {
+                Def("O", dueOffsetOfO, 165, 100), Def("T5", 13, 150, 84), Def("T6", 6, 120, 79),
+                Def("T4", 17, 150, 78), Def("T2", 19, 120, 72), Def("T1", 5, 105, 61), Def("T3", 17, 90, 51),
+            },
+        };
+
+        [Fact]
+        public void OverdueTaskTheOptimizerWouldPostpone_KeepsTheAllocatorsSchedule()
+        {
+            var scenario = ReviewCase(dueOffsetOfO: -1);
+            var (hocKy, impl) = SoeG31Scenarios.Build(scenario);
+            var (allocatorDays, items) = impl.GenerateScheduleWithIdentity(hocKy, scenario.CapacityHours);
+            var optimized = SoeG31Scenarios.NewOptimizer().Optimize(items).Schedule;
+            // Sanity: without the guard the overdue task does leave today.
+            Assert.Equal(OverdueToday, items.Single(i => i.TenTaskGoc == "O").Date);
+            Assert.True(optimized.Single(i => i.TenTaskGoc == "O").Date > OverdueToday);
+
+            Assert.Equal(Dump(allocatorDays), Dump(RunDecorator(scenario)));
+        }
+
+        [Fact]
+        public void PhaseZeroSchedulesThatPostponeOverdueWork_KeepTheAllocatorsSchedule()
+        {
+            foreach (var run in SoeG31Scenarios.Changed.Where(r => r.PostponesOverdueWork))
+                Assert.Equal(Dump(run.AllocatorDays), Dump(RunDecorator(run.Scenario)));
+        }
+
+        [Fact]
+        public void SameScheduleWithTheTaskNotOverdue_IsStillOptimized()
+        {
+            var scenario = ReviewCase(dueOffsetOfO: 5);
+            var (hocKy, impl) = SoeG31Scenarios.Build(scenario);
+
+            Assert.NotEqual(
+                Dump(impl.GenerateSchedule(hocKy, scenario.CapacityHours)), Dump(RunDecorator(scenario)));
+        }
+
+        [Fact]
+        public void GeneratedSemestersWithOverdueTasks_NeverScheduleAnOverdueTaskLaterThanTheAllocator()
+        {
+            var rng = new Random(20261225);
+            int guarded = 0, optimizedAnyway = 0;
+
+            for (int k = 0; k < 400; k++)
+            {
+                var scenario = new SoeScenario
+                {
+                    Id = $"overdue-{k}",
+                    CapacityHours = 1 + rng.Next(8),
+                    Today = OverdueToday,
+                    Tasks = Enumerable.Range(0, rng.Next(3, 9))
+                        .Select(i => Def($"{(i < 2 ? "O" : "T")}{i}", i < 2 ? -1 - rng.Next(3) : rng.Next(3, 20),
+                            15 * (1 + rng.Next(12)), Math.Round(rng.NextDouble() * 100, 3)))
+                        .ToList(),
+                };
+                var (hocKy, impl) = SoeG31Scenarios.Build(scenario);
+                var (allocatorDays, items) = impl.GenerateScheduleWithIdentity(hocKy, scenario.CapacityHours);
+                var optimized = SoeG31Scenarios.NewOptimizer().Optimize(items).Schedule;
+                var days = RunDecorator(scenario);
+
+                foreach (var o in new[] { "O0", "O1" })
+                    foreach (var date in allocatorDays.Select(d => d.Date))
+                        Assert.True(MinutesUpTo(days, o, date) >= MinutesUpTo(allocatorDays, o, date), $"{scenario.Id} {o} {date:d}");
+
+                if (items.Zip(optimized).Any(p => p.First.TenTaskGoc[0] == 'O' && p.Second.Date > p.First.Date)) guarded++;
+                else if (!Dump(allocatorDays).SequenceEqual(Dump(days))) optimizedAnyway++;
+            }
+
+            // Both kinds must occur, or the loop above checks nothing.
+            Assert.True(guarded > 0, "no scenario tempted the optimizer to postpone overdue work");
+            Assert.True(optimizedAnyway > 0, "the guard switched the optimizer off for every semester with overdue work");
+        }
+
+        private static int MinutesUpTo(IEnumerable<ScheduleDay> days, string task, DateTime date)
+            => days.Where(d => d.Date <= date).SelectMany(d => d.Tasks)
+                .Where(t => SoeScheduleMetrics.StripPhanSuffix(t.TenTask) == task).Sum(t => t.SoPhut);
 
         // ---- Telemetry through the decorator ----
 
@@ -215,7 +315,7 @@ namespace SmartStudyPlanner.Tests.Services
         [Fact]
         public void BalancerAndDashboardPipeline_ProduceTheSameOptimizedSchedule()
         {
-            foreach (var run in SoeG31Scenarios.Changed)
+            foreach (var run in SoeG31Scenarios.Shown)
             {
                 var (hocKy, impl) = SoeG31Scenarios.Build(run.Scenario);
                 var service = new InMemoryCapacity(Decorate(impl), run.Scenario.CapacityHours);

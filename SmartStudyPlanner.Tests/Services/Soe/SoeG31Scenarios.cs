@@ -30,7 +30,10 @@ namespace SmartStudyPlanner.Tests.Services.Soe
         public static IReadOnlyList<Run> Corpus => _corpus.Value;
         public static IReadOnlyList<Run> Family => _family.Value;
         public static IEnumerable<Run> All => Corpus.Concat(Family);
+        /// <summary>Schedules <c>Optimize</c> changes, whether or not the decorator then shows them.</summary>
         public static IEnumerable<Run> Changed => All.Where(r => r.Changed);
+        /// <summary>The changed schedules the decorator shows: all but those that postpone overdue work.</summary>
+        public static IEnumerable<Run> Shown => Changed.Where(r => !r.PostponesOverdueWork);
 
         /// <summary>One scenario, with the allocator output S0 and an independent <c>Optimize(S0)</c>.</summary>
         public sealed record Run(
@@ -40,6 +43,8 @@ namespace SmartStudyPlanner.Tests.Services.Soe
             IReadOnlyList<ScheduledItem> OptimizedItems)
         {
             public bool Changed => !AllocatorItems.SequenceEqual(OptimizedItems);
+            public bool PostponesOverdueWork => AllocatorItems.Zip(OptimizedItems)
+                .Any(p => p.First.HanChot.Date < Scenario.Today.Date && p.Second.Date > p.First.Date);
             public int CapacityMinutes => CapacityMath.ClampCapacityMinutes(Scenario.CapacityHours);
         }
 

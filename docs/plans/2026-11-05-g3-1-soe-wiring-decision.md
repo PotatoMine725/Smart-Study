@@ -25,6 +25,16 @@ effect on feasibility, and today's planned minutes never go up. It then put five
 - **Q-5:** projection **merges** same-day chunks of one task into one row (minutes summed), then **renumbers** each
   task's remaining rows "(Phần 1..k)" by date. If k = 1 the row gets the plain task name.
 
+## Amendment to Q-2 (owner, 2026-12-25, after the PR #118 review)
+
+- **Work already past its deadline is never moved to a later day.** Q-2 otherwise stands: other work may leave today.
+- **Why.** `ConstraintValidator` counts late tasks and late minutes, not days late, so postponing an overdue chunk
+  looked admissible. Q-2 and the Phase 0 metrics did not cover this case.
+- **How.** When `Optimize` postpones overdue work, `OptimizingWorkloadService` shows the allocator's schedule instead.
+  Restoring only that chunk could exceed the day's capacity. No stage or validator change.
+- **Effect.** 7 of the 57 changed Phase 0 scenarios keep the allocator's schedule; 50 of 350 (one in seven) still change.
+- **Telemetry.** `OptimizerRunLogs` still records the optimizer's run, including when its schedule is not shown.
+
 ## Where each question was raised
 
 | Ruling | Phase 0 evidence |
@@ -37,7 +47,7 @@ effect on feasibility, and today's planned minutes never go up. It then put five
 
 ## Consequences accepted with the rulings
 
-- On roughly one schedule in six, the Dashboard's "today" plan gets shorter.
+- On roughly one schedule in seven (one in six before the Q-2 amendment), the Dashboard's "today" plan gets shorter.
 - The Workload Balancer and the Dashboard agree, because both resolve the same `IWorkloadService`.
 - `OptimizerRunLogs` is no longer expected to be empty, and it grows without a cap.
 - Allocator behaviour and its characterization tests are unchanged.
