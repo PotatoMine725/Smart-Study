@@ -7,7 +7,9 @@ using SmartStudyPlanner.Services;
 using SmartStudyPlanner.Services.Pipeline;
 using SmartStudyPlanner.Services.Pipeline.Stages;
 using SmartStudyPlanner.Services.Soe;
+using SmartStudyPlanner.Services.Strategies;
 using SmartStudyPlanner.Tests.Services.Soe;
+using SmartStudyPlanner.Tests.TestDoubles;
 using SmartStudyPlanner.ViewModels;
 using Xunit;
 
@@ -234,9 +236,9 @@ namespace SmartStudyPlanner.Tests.Services
 
         // ---- Kill switch: the production registrations, with the engine stubbed so no real file or DB is opened ----
 
-        private static IWorkloadService Resolve(bool optimizerEnabled)
+        private static IWorkloadService ResolveProductionDefault()
         {
-            var services = ServiceLocator.BuildServices(optimizerEnabled);
+            var services = ServiceLocator.BuildServices(ServiceLocator.ScheduleOptimizerEnabled);
             services.AddSingleton<IDecisionEngine>(new SoeStubDecisionEngine());
             // Type checks only. Never call GenerateSchedule on this instance: its telemetry opens the default database.
             return services.BuildServiceProvider().GetRequiredService<IWorkloadService>();
@@ -244,11 +246,31 @@ namespace SmartStudyPlanner.Tests.Services
 
         [Fact]
         public void KillSwitch_DefaultsToOn()
-            => Assert.IsType<OptimizingWorkloadService>(Resolve(ServiceLocator.ScheduleOptimizerEnabled));
+            => Assert.IsType<OptimizingWorkloadService>(ResolveProductionDefault());
 
         [Fact]
-        public void KillSwitch_Off_ResolvesThePlainAllocator()
-            => Assert.IsType<WorkloadServiceImpl>(Resolve(optimizerEnabled: false));
+        public void KillSwitch_Off_ResolvesThePlainAllocator_WithTodaysOutput()
+        {
+            foreach (var run in SoeG31Scenarios.Changed) // schedules the optimizer would change
+            {
+                var engine = new SoeStubDecisionEngine();
+                foreach (var t in run.Scenario.Tasks)
+                {
+                    engine.Priorities[t.TenTask] = t.Priority;
+                    engine.Minutes[t.TenTask] = t.MinutesNeeded;
+                }
+
+                var services = ServiceLocator.BuildServices(scheduleOptimizerEnabled: false);
+                services.AddSingleton<IDecisionEngine>(engine);
+                services.AddSingleton<IClock>(new FakeClock(run.Scenario.Today));
+                // Safe to run: the plain allocator opens no file or database when it builds a schedule.
+                var sut = services.BuildServiceProvider().GetRequiredService<IWorkloadService>();
+
+                Assert.IsType<WorkloadServiceImpl>(sut);
+                var (hocKy, _) = SoeG31Scenarios.Build(run.Scenario);
+                Assert.Equal(Dump(run.AllocatorDays), Dump(sut.GenerateSchedule(hocKy, run.Scenario.CapacityHours)));
+            }
+        }
 
         [Fact]
         public void KillSwitch_IsOneSharedInstance_SoTelemetryDedupesAcrossScreens()
