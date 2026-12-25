@@ -33,7 +33,16 @@ namespace SmartStudyPlanner.Services
 
         public static T Get<T>() where T : notnull => Provider.GetRequiredService<T>();
 
-        private static ServiceProvider BuildProvider()
+        /// <summary>
+        /// G3-1 kill switch (owner ruling Q-3, docs/plans/2026-11-05-g3-1-soe-wiring-decision.md): the only place
+        /// that decides whether schedules go through the optimizer. Code-level on purpose, no user-visible toggle.
+        /// </summary>
+        internal static bool ScheduleOptimizerEnabled => true;
+
+        private static ServiceProvider BuildProvider() => BuildServices(ScheduleOptimizerEnabled).BuildServiceProvider();
+
+        /// <summary>The production registrations. Internal so a test can check them without starting the app.</summary>
+        internal static ServiceCollection BuildServices(bool scheduleOptimizerEnabled)
         {
             var services = new ServiceCollection();
 
@@ -119,7 +128,7 @@ namespace SmartStudyPlanner.Services
                     sp.GetRequiredService<IWeightChangeLogRepository>(),
                     sp.GetRequiredService<IStudyTaskRepository>()));
 
-            return services.BuildServiceProvider();
+            return services;
         }
     }
 }
