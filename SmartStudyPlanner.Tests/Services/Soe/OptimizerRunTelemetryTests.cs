@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using SmartStudyPlanner.Services.Soe;
+using SmartStudyPlanner.Tests.Fixtures;
 using Xunit;
 
 namespace SmartStudyPlanner.Tests.Services.Soe
@@ -151,6 +152,33 @@ namespace SmartStudyPlanner.Tests.Services.Soe
 
             Assert.True(writer.Finished.Wait(TimeSpan.FromSeconds(30)));
             Assert.True(writer.SawCallerReturn);
+        }
+
+        private sealed class SignallingWriter : IOptimizerRunLogWriter
+        {
+            private readonly IOptimizerRunLogWriter _inner;
+            public readonly ManualResetEventSlim Finished = new();
+            public SignallingWriter(IOptimizerRunLogWriter inner) => _inner = inner;
+
+            public void Persist(Guid runId, OptimizeReport report)
+            {
+                _inner.Persist(runId, report);
+                Finished.Set();
+            }
+        }
+
+        [Fact]
+        public void RealWriter_OnTheDefaultDispatcher_WritesTheRunToSqlite()
+        {
+            using var fx = new FileBackedSqliteFixture();
+            var writer = new SignallingWriter(new OptimizerRunLogWriter(() => fx.NewContext(timeoutSeconds: 5)));
+            var report = SoeG31Scenarios.NewOptimizer().Optimize(new[] { Base }).Report;
+
+            new OptimizerRunTelemetry(writer, logFailure: NoLog).Record(new[] { Base }, report);
+
+            Assert.True(writer.Finished.Wait(TimeSpan.FromSeconds(30)));
+            using var db = fx.NewContext(timeoutSeconds: 5);
+            Assert.Equal(report.Passes.Sum(p => p.Checkpoints.Count), db.OptimizerRunLogs.Count());
         }
     }
 }

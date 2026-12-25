@@ -11,6 +11,7 @@ using SmartStudyPlanner.Services.Analytics;
 using SmartStudyPlanner.Services.ML;
 using SmartStudyPlanner.Services.Pipeline;
 using SmartStudyPlanner.Services.Pipeline.Stages;
+using SmartStudyPlanner.Services.Soe;
 using SmartStudyPlanner.Services.Strategies;
 using SmartStudyPlanner.Services.Telemetry;
 
@@ -85,7 +86,23 @@ namespace SmartStudyPlanner.Services
             services.AddSingleton<ITaskTypeWeightProvider, DefaultTaskTypeWeightProvider>();
             services.AddSingleton<WeightConfig>(_ => WeightConfigStore.Load());
             services.AddSingleton<IDecisionEngine, DecisionEngineService>();
-            services.AddSingleton<IWorkloadService, WorkloadServiceImpl>();
+            if (scheduleOptimizerEnabled)
+            {
+                services.AddSingleton<WorkloadServiceImpl>();
+                // new SoeWeights(): the ratified defaults (G3 weight governance).
+                services.AddSingleton<IScheduleOptimizer>(_ => new ScheduleOptimizer(
+                    new IOptimizerStage[] { new LoadRebalanceStage() },
+                    new ConstraintValidator(),
+                    new ObjectiveEvaluator(),
+                    new SoeWeights()));
+                services.AddSingleton<IOptimizerRunLogWriter>(_ => new OptimizerRunLogWriter(ctxFactory));
+                services.AddSingleton(sp => new OptimizerRunTelemetry(sp.GetRequiredService<IOptimizerRunLogWriter>()));
+                services.AddSingleton<IWorkloadService, OptimizingWorkloadService>();
+            }
+            else
+            {
+                services.AddSingleton<IWorkloadService, WorkloadServiceImpl>();
+            }
             services.AddSingleton<IRiskAnalyzer, RiskOrchestrator>();
 
             services.AddSingleton<IModelStorageProvider, LocalModelStorageProvider>();
