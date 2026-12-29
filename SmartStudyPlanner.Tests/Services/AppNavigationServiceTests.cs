@@ -108,16 +108,6 @@ namespace SmartStudyPlanner.Tests.Services
             });
 
         [Fact]
-        public void NewTask_ReachesThePage_WithoutATaskId()
-            => RunSta(() =>
-            {
-                var s = new Setup();
-                s.Go(() => s.Nav.OpenSemester(s.Semester));
-                s.Go(new NavigationRequest(AppPage.Tasks, s.A.MaMonHoc, Intent: TaskIntent.New));
-                Assert.Equal(TaskIntent.New, ((TaskPage)s.Frame.Content).Request!.Intent);
-            });
-
-        [Fact]
         public void Tasks_WithoutASubject_ShowsTheWholeSemester_WithTheAskedFilter()
             => RunSta(() =>
             {

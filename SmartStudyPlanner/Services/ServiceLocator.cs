@@ -88,6 +88,9 @@ namespace SmartStudyPlanner.Services
 
             services.AddSingleton(_ => new AppNavigationService(CreatePage, () => new SetupPage()));
             services.AddSingleton<INavigationService>(sp => sp.GetRequiredService<AppNavigationService>());
+            services.AddSingleton(_ => new SmartStudyPlanner.ViewModels.TaskEditorHost(
+                (semester, subject) => new SmartStudyPlanner.ViewModels.QuanLyTaskViewModel(semester, subject),
+                semester => new SmartStudyPlanner.ViewModels.QuanLyMonHocViewModel(semester)));
             services.AddSingleton<SmartStudyPlanner.ViewModels.ShellViewModel>();
 
             // Streak: store I/O tách khỏi luật streak (test seam). Production ghi đúng

@@ -1,5 +1,4 @@
 using System;
-using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -12,7 +11,7 @@ using SmartStudyPlanner.ViewModels;
 
 namespace SmartStudyPlanner
 {
-    public partial class QuanLyTaskPage : Page, ITaskPage, IFormPage
+    public partial class QuanLyTaskPage : Page, ITaskPage
     {
         private readonly INavigationService _navigation = ServiceLocator.Get<INavigationService>();
         private readonly TaskListViewModel _viewModel;
@@ -23,26 +22,22 @@ namespace SmartStudyPlanner
             InitializeComponent();
             var clock = ServiceLocator.Get<IClock>();
             _viewModel = new TaskListViewModel(hocKy, maMonHoc, ServiceLocator.Get<IHocKyRepository>(), ServiceLocator.Get<IDecisionEngine>(), clock,
-                mon => new QuanLyTaskViewModel(hocKy, mon))
+                ServiceLocator.Get<TaskEditorHost>())
             {
                 OnNavigate = request => _navigation.Navigate(request),
                 OnNotice = ServiceLocator.Get<ShellViewModel>().ShowNotice,
                 Confirm = ConfirmDelete.Ask
             };
-            _viewModel.PropertyChanged += FocusFormWhenOpened;
             DataContext = _viewModel;
             Loaded += (_, _) => _viewModel.Refresh(); // dữ liệu có thể đã đổi khi quay lại trang
+            PageEditRefresh.Attach(this, ServiceLocator.Get<TaskEditorHost>(), _viewModel.Refresh);
             PageDayRefresh.Attach(this, clock, _viewModel.Refresh);
         }
-
-        public bool HasDraft => _viewModel.Editor?.CoNhapLieu == true;
-
-        public void Submit() => _viewModel.Editor?.ThemTaskCommand.Execute(null);
 
         public void Open(NavigationRequest request)
         {
             _viewModel.Open(request);
-            if (request.TaskId == null || request.Intent != TaskIntent.Show) return;
+            if (request.TaskId == null) return;
 
             // Trang mới mở chưa có dòng nào được vẽ, nên chờ dàn trang xong rồi mới cuộn.
             Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
@@ -53,12 +48,6 @@ namespace SmartStudyPlanner
                 if (TaskList.ItemContainerGenerator.ContainerFromItem(row) is ListBoxItem item)
                     item.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next));
             });
-        }
-
-        private void FocusFormWhenOpened(object? sender, PropertyChangedEventArgs e)
-        {
-            if (e.PropertyName == nameof(TaskListViewModel.Editor) && _viewModel.Editor != null)
-                Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => EditorForm.FocusName());
         }
 
         private void SubjectsTab_Click(object sender, RoutedEventArgs e) => _navigation.Navigate(new NavigationRequest(AppPage.Subjects));

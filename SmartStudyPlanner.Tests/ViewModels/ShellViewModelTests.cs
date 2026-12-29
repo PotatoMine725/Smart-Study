@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using SmartStudyPlanner.Core.Parsing.Orchestrators;
 using SmartStudyPlanner.Infrastructure.Persistence.Repositories;
 using SmartStudyPlanner.Models;
 using SmartStudyPlanner.Services;
@@ -18,7 +19,6 @@ namespace SmartStudyPlanner.Tests.ViewModels
         {
             public HocKy? CurrentSemester { get; set; }
             public NavigationRequest? Current { get; set; }
-            public IFormPage? CurrentForm { get; set; }
             public event Action? Changed;
             public readonly List<NavigationRequest> Requests = new();
             public int SetupOpened;
@@ -53,7 +53,9 @@ namespace SmartStudyPlanner.Tests.ViewModels
             }
             var nav = new FakeNavigation();
             var repo = new FailableRepository();
-            var vm = new ShellViewModel(nav, repo, new FakeTaskEditorRepository(), new FakeClock(2026, 12, 29));
+            var vm = new ShellViewModel(nav, repo, new FakeTaskEditorRepository(), new TaskEditorHost(
+                (hk, m) => new QuanLyTaskViewModel(hk, m, repo, new FakeTaskEditorRepository(), new FakeDecisionEngine(), new ParsingOrchestrator(new FakeClock(2026, 12, 29))),
+                hk => new QuanLyMonHocViewModel(hk, repo)), new FakeClock(2026, 12, 29));
             return (vm, nav, semester, repo);
         }
 
@@ -118,29 +120,36 @@ namespace SmartStudyPlanner.Tests.ViewModels
             Assert.Equal("Hôm nay, 29/12/2026 · HK1", vm.PageSubtitle);
         }
 
-        private sealed class FakeForm : IFormPage
-        {
-            public bool HasDraft { get; set; }
-            public int Submitted;
-            public void Submit() => Submitted++;
-        }
-
         [Fact]
-        public void CtrlS_SavesTheFormBeingFilled_OtherwiseTheSemester()
+        public void CtrlS_SavesTheOpenForm_OtherwiseTheSemester()
         {
             var (vm, nav, semester, repo) = Create();
             Assert.False(vm.Run(ShellShortcut.Save)); // still on Setup
             nav.OpenSemester(semester);
-            var form = new FakeForm { HasDraft = true };
-            nav.CurrentForm = form;
             Assert.True(vm.Run(ShellShortcut.Save));
-            Assert.Equal((1, 0), (form.Submitted, repo.SaveCount));
+            Assert.Equal("Đã lưu tiến trình.", vm.Notice);
+            Assert.False(vm.Run(ShellShortcut.Submit)); // no form
 
-            form.HasDraft = false;
+            Assert.True(vm.Run(ShellShortcut.NewTask));
+            vm.Editor.Editor!.TenTask = "Bài mới";
+            vm.Editor.Editor.HanChot = new DateTime(2026, 12, 31);
             Assert.True(vm.Run(ShellShortcut.Save));
-            Assert.Equal((1, 1), (form.Submitted, repo.SaveCount));
-            nav.CurrentForm = null;
-            Assert.False(vm.Run(ShellShortcut.Submit));
+            Assert.Equal((2, "Đã thêm bài."), (repo.SaveCount, vm.Notice));
+            Assert.False(vm.Editor.IsOpen);
+            Assert.Contains(semester.DanhSachMonHoc[0].DanhSachTask, t => t.TenTask == "Bài mới");
+        }
+
+        [Fact]
+        public void PanelOpen_KeysDoNotReachThePageBehind()
+        {
+            var (vm, nav, semester, _) = Create();
+            nav.OpenSemester(semester);
+            vm.Run(ShellShortcut.NewTask);
+            Assert.True(vm.Run(ShellShortcut.Search));
+            Assert.False(vm.Search.IsOpen);
+            Assert.False(vm.Run(ShellShortcut.None)); // ordinary typing still reaches the form
+            Assert.True(vm.Run(ShellShortcut.Close));
+            Assert.False(vm.Editor.IsOpen);
         }
 
         [Fact]
@@ -158,34 +167,25 @@ namespace SmartStudyPlanner.Tests.ViewModels
         }
 
         [Fact]
-        public void NewTask_UsesTheOpenSubject_OrAsksForOne()
+        public void NewTask_StartsWithTheOpenSubject()
         {
             var (vm, nav, semester, _) = Create();
             nav.OpenSemester(semester);
-            vm.NewTaskCommand.Execute(null);
-            Assert.Equal(AppPage.Subjects, nav.Requests.Last().Page);
-            Assert.Equal("Mở một môn để thêm bài.", vm.Notice);
-
             vm.OpenSubjectCommand.Execute(vm.Subjects[1]);
             vm.NewTaskCommand.Execute(null);
-            Assert.Equal(new NavigationRequest(AppPage.Tasks, vm.Subjects[1].Id, Intent: TaskIntent.New), nav.Requests.Last());
-
-            semester.DanhSachMonHoc.RemoveAt(1);
-            nav.Navigate(new(AppPage.Dashboard));
-            vm.NewTaskCommand.Execute(null);
-            Assert.Equal(vm.Subjects[0].Id, nav.Requests.Last().SubjectId);
+            Assert.Same(semester.DanhSachMonHoc[1], vm.Editor.Editor!.MonHocHienTai);
         }
 
         [Fact]
-        public void SearchResult_OpensThatTaskForEditing()
+        public void SearchResult_OpensThatTaskInThePanel_WithoutLeavingThePage()
         {
             var (vm, nav, semester, _) = Create();
             nav.OpenSemester(semester);
             vm.Run(ShellShortcut.Search);
             vm.Search.Query = "T1";
             vm.Search.OpenSelectedCommand.Execute(null);
-            var subject = semester.DanhSachMonHoc[0];
-            Assert.Equal(new NavigationRequest(AppPage.Tasks, subject.MaMonHoc, subject.DanhSachTask[1].MaTask, TaskIntent.Edit), nav.Requests.Last());
+            Assert.Equal(semester.DanhSachMonHoc[0].DanhSachTask.Single(t => t.TenTask == "T1").MaTask, vm.Editor.Editor!.BaiDangSua);
+            Assert.Equal(AppPage.Dashboard, nav.Current!.Page);
         }
 
         [Theory]

@@ -27,7 +27,7 @@ namespace SmartStudyPlanner.ViewModels
         private readonly IHocKyRepository _repository;
         private readonly IDecisionEngine _engine;
         private readonly IClock _clock;
-        private readonly Func<MonHoc, QuanLyTaskViewModel> _createEditor;
+        private readonly TaskEditorHost _editor;
         private bool _refreshing;
 
         [ObservableProperty] private SubjectOption? selectedSubject;
@@ -35,9 +35,6 @@ namespace SmartStudyPlanner.ViewModels
         [ObservableProperty] private TaskRowItem? selectedRow;
         [ObservableProperty] private string countText = string.Empty;
         [ObservableProperty] private bool isEmpty;
-
-        /// <summary>The form being filled in, or null while the list is shown.</summary>
-        [ObservableProperty] private QuanLyTaskViewModel? editor;
 
         public static IReadOnlyList<FilterOption> Filters { get; } = new FilterOption[]
         {
@@ -60,15 +57,14 @@ namespace SmartStudyPlanner.ViewModels
         /// <summary>Asks before a delete. Without it nothing is deleted.</summary>
         public Func<string, bool>? Confirm { get; set; }
 
-        public TaskListViewModel(HocKy semester, Guid? subjectId, IHocKyRepository repository, IDecisionEngine engine, IClock clock,
-            Func<MonHoc, QuanLyTaskViewModel> createEditor)
+        public TaskListViewModel(HocKy semester, Guid? subjectId, IHocKyRepository repository, IDecisionEngine engine, IClock clock, TaskEditorHost editor)
         {
             _semester = semester;
             SubjectId = subjectId;
             _repository = repository;
             _engine = engine;
             _clock = clock;
-            _createEditor = createEditor;
+            _editor = editor;
             Refresh();
         }
 
@@ -129,48 +125,12 @@ namespace SmartStudyPlanner.ViewModels
         /// <summary>Shows what a navigation asked for.</summary>
         public void Open(NavigationRequest request)
         {
-            if (request.Intent == TaskIntent.New)
-            {
-                StartNew();
-                return;
-            }
             SelectedFilter = Filters.First(f => f.Filter == request.Filter);
             SelectedRow = Rows.FirstOrDefault(r => r.Task.MaTask == request.TaskId);
-            if (request.Intent == TaskIntent.Edit && SelectedRow != null) EditCommand.Execute(SelectedRow);
-            else if (request.TaskId != null) CloseEditorWithoutDraft();
-        }
-
-        private void StartNew()
-        {
-            if (Editor?.CoNhapLieu == true) return; // keep what is being typed
-            if (_semester.DanhSachMonHoc.FirstOrDefault(m => m.MaMonHoc == SubjectId) is { } subject) OpenEditor(subject);
-        }
-
-        private QuanLyTaskViewModel OpenEditor(MonHoc subject)
-        {
-            var form = _createEditor(subject);
-            form.OnDong = () => Editor = null;
-            form.OnDaLuu = message =>
-            {
-                Editor = null;
-                Refresh();
-                OnNotice?.Invoke(message);
-            };
-            Editor = form;
-            return form;
-        }
-
-        private void CloseEditorWithoutDraft()
-        {
-            if (Editor?.CoNhapLieu == false) Editor = null;
         }
 
         [RelayCommand]
-        private async Task Edit(TaskRowItem row)
-        {
-            if (Editor?.BaiDangSua == row.Task.MaTask) return;
-            await OpenEditor(row.Subject).SuaTaskCommand.ExecuteAsync(row.Task);
-        }
+        private void Edit(TaskRowItem row) => _editor.OpenTask(_semester, row.Subject, row.Task);
 
         [RelayCommand]
         private async Task Complete(TaskRowItem row)
@@ -213,9 +173,7 @@ namespace SmartStudyPlanner.ViewModels
                 throw;
             }
 
-            // Owner ruling Q-1 on review #114 (2026-10-16): once the delete is saved, a form that edits the
-            // deleted task closes. Otherwise the next click would save the note onto a deleted task.
-            if (Editor?.BaiDangSua == row.Task.MaTask) Editor = null;
+            _editor.CloseIfEditing(row.Task.MaTask);
             Refresh();
             OnNotice?.Invoke("Đã xóa bài.");
         }

@@ -11,100 +11,77 @@
         <BooleanToVisibilityConverter x:Key="BoolVis"/>
     </Page.Resources>
 
-    <Grid Margin="26,18,26,26">
-        <!-- ── Danh sách ── -->
-        <DockPanel>
-            <DockPanel.Style>
-                <Style TargetType="DockPanel">
-                    <Setter Property="Visibility" Value="Collapsed"/>
-                    <Style.Triggers>
-                        <DataTrigger Binding="{Binding Editor}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
-                    </Style.Triggers>
-                </Style>
-            </DockPanel.Style>
+    <DockPanel Margin="26,18,26,26">
+        <Border DockPanel.Dock="Top" Style="{StaticResource TabTrack}" Margin="0,0,0,14">
+            <StackPanel Orientation="Horizontal">
+                <Button Style="{StaticResource TabButton}" Content="Môn học" Click="SubjectsTab_Click"/>
+                <Button Style="{StaticResource TabButton}" Content="Bài tập" ctl:NavState.IsActive="True" AutomationProperties.ItemStatus="Đang mở"/>
+            </StackPanel>
+        </Border>
 
-            <Border DockPanel.Dock="Top" Style="{StaticResource TabTrack}" Margin="0,0,0,14">
-                <StackPanel Orientation="Horizontal">
-                    <Button Style="{StaticResource TabButton}" Content="Môn học" Click="SubjectsTab_Click"/>
-                    <Button Style="{StaticResource TabButton}" Content="Bài tập" ctl:NavState.IsActive="True" AutomationProperties.ItemStatus="Đang mở"/>
-                </StackPanel>
-            </Border>
+        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+            <ComboBox Width="210" Height="40" Margin="0,0,10,10" ItemsSource="{Binding Subjects}" DisplayMemberPath="Name"
+                      SelectedItem="{Binding SelectedSubject}" AutomationProperties.Name="Lọc theo môn học"/>
+            <ComboBox Width="180" Height="40" Margin="0,0,14,10" ItemsSource="{Binding Filters}" DisplayMemberPath="Label"
+                      SelectedItem="{Binding SelectedFilter}" AutomationProperties.Name="Lọc theo trạng thái"/>
+            <TextBlock Text="{Binding CountText}" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="0,0,0,10"/>
+        </WrapPanel>
 
-            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,4">
-                <ComboBox Width="210" Height="40" Margin="0,0,10,10" ItemsSource="{Binding Subjects}" DisplayMemberPath="Name"
-                          SelectedItem="{Binding SelectedSubject}" AutomationProperties.Name="Lọc theo môn học"/>
-                <ComboBox Width="180" Height="40" Margin="0,0,14,10" ItemsSource="{Binding Filters}" DisplayMemberPath="Label"
-                          SelectedItem="{Binding SelectedFilter}" AutomationProperties.Name="Lọc theo trạng thái"/>
-                <TextBlock Text="{Binding CountText}" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="0,0,0,10"/>
-            </WrapPanel>
-
-            <Border Style="{StaticResource SectionCard}" Padding="10,6" VerticalAlignment="Top">
-                <Grid>
-                    <ContentControl Style="{StaticResource EmptyState}" Content="Không có bài phù hợp" Tag="Đổi bộ lọc hoặc bấm Thêm bài."
-                                    Visibility="{Binding IsEmpty, Converter={StaticResource BoolVis}}"/>
-                    <ListBox x:Name="TaskList" Style="{StaticResource RowList}" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}"
-                             AutomationProperties.Name="Danh sách bài tập">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate>
-                                <Border Style="{StaticResource TaskRow}">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto"/>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="Auto"/>
-                                        </Grid.ColumnDefinitions>
-                                        <Border Style="{StaticResource SubjectIndicator}" Background="{Binding SubjectName, Converter={StaticResource SubjectBrush}}"/>
-                                        <StackPanel Grid.Column="1" Margin="0,0,12,0" VerticalAlignment="Center">
-                                            <Button Style="{StaticResource NameButton}" Content="{Binding Name}"
-                                                    Command="{Binding DataContext.EditCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
-                                                    CommandParameter="{Binding}"/>
-                                            <TextBlock Text="{Binding Details}" Style="{StaticResource MutedText}" Margin="0,4,0,6"/>
-                                            <WrapPanel>
-                                                <ContentControl Style="{StaticResource StatusBadge}" Content="{Binding Status}" Margin="0,0,10,0"/>
-                                                <TextBlock Text="{Binding Score}" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                                                <TextBlock Text="{Binding SubjectName}" Style="{StaticResource MutedText}" VerticalAlignment="Center"/>
-                                            </WrapPanel>
-                                        </StackPanel>
-                                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Button Content="&#xE73E;" ToolTip="Hoàn thành" AutomationProperties.Name="{Binding Name, StringFormat=Hoàn thành {0}}"
-                                                    Command="{Binding DataContext.CompleteCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
-                                                    CommandParameter="{Binding}">
-                                                <Button.Style>
-                                                    <Style TargetType="Button" BasedOn="{StaticResource IconButton}">
-                                                        <Setter Property="Foreground" Value="{DynamicResource AccentColor}"/>
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding IsDone}" Value="True">
-                                                                <Setter Property="Visibility" Value="Hidden"/>
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </Button.Style>
-                                            </Button>
-                                            <Button Style="{StaticResource IconButton}" Content="&#xE70F;" ToolTip="Sửa bài" AutomationProperties.Name="{Binding Name, StringFormat=Sửa {0}}"
-                                                    Command="{Binding DataContext.EditCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
-                                                    CommandParameter="{Binding}"/>
-                                            <Button Style="{StaticResource DangerIconButton}" Content="&#xE74D;" ToolTip="Xóa bài" AutomationProperties.Name="{Binding Name, StringFormat=Xóa {0}}"
-                                                    Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
-                                                    CommandParameter="{Binding}"/>
-                                        </StackPanel>
-                                    </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
-                </Grid>
-            </Border>
-        </DockPanel>
-
-        <!-- ── Form thêm và sửa ── -->
-        <ctl:TaskEditorForm x:Name="EditorForm" DataContext="{Binding Editor}" MaxWidth="760">
-            <ctl:TaskEditorForm.Style>
-                <Style TargetType="ctl:TaskEditorForm">
-                    <Style.Triggers>
-                        <DataTrigger Binding="{Binding}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
-                    </Style.Triggers>
-                </Style>
-            </ctl:TaskEditorForm.Style>
-        </ctl:TaskEditorForm>
-    </Grid>
+        <Border Style="{StaticResource SectionCard}" Padding="10,6" VerticalAlignment="Top">
+            <Grid>
+                <ContentControl Style="{StaticResource EmptyState}" Content="Không có bài phù hợp" Tag="Đổi bộ lọc hoặc bấm Thêm bài."
+                                Visibility="{Binding IsEmpty, Converter={StaticResource BoolVis}}"/>
+                <ListBox x:Name="TaskList" Style="{StaticResource RowList}" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}"
+                         AutomationProperties.Name="Danh sách bài tập">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource TaskRow}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Border Style="{StaticResource SubjectIndicator}" Background="{Binding SubjectName, Converter={StaticResource SubjectBrush}}"/>
+                                    <StackPanel Grid.Column="1" Margin="0,0,12,0" VerticalAlignment="Center">
+                                        <Button Style="{StaticResource NameButton}" Content="{Binding Name}"
+                                                Command="{Binding DataContext.EditCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                                CommandParameter="{Binding}"/>
+                                        <TextBlock Text="{Binding Details}" Style="{StaticResource MutedText}" Margin="0,4,0,6"/>
+                                        <WrapPanel>
+                                            <ContentControl Style="{StaticResource StatusBadge}" Content="{Binding Status}" Margin="0,0,10,0"/>
+                                            <TextBlock Text="{Binding Score}" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                            <TextBlock Text="{Binding SubjectName}" Style="{StaticResource MutedText}" VerticalAlignment="Center"/>
+                                        </WrapPanel>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button Content="&#xE73E;" ToolTip="Hoàn thành" AutomationProperties.Name="{Binding Name, StringFormat=Hoàn thành {0}}"
+                                                Command="{Binding DataContext.CompleteCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                                CommandParameter="{Binding}">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource IconButton}">
+                                                    <Setter Property="Foreground" Value="{DynamicResource AccentColor}"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsDone}" Value="True">
+                                                            <Setter Property="Visibility" Value="Hidden"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                        <Button Style="{StaticResource IconButton}" Content="&#xE70F;" ToolTip="Sửa bài" AutomationProperties.Name="{Binding Name, StringFormat=Sửa {0}}"
+                                                Command="{Binding DataContext.EditCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                                CommandParameter="{Binding}"/>
+                                        <Button Style="{StaticResource DangerIconButton}" Content="&#xE74D;" ToolTip="Xóa bài" AutomationProperties.Name="{Binding Name, StringFormat=Xóa {0}}"
+                                                Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                                CommandParameter="{Binding}"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+        </Border>
+    </DockPanel>
 </Page>

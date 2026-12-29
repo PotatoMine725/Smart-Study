@@ -14,22 +14,29 @@
         </x:Array>
     </UserControl.Resources>
 
-    <Border Style="{StaticResource SectionCard}" Padding="0">
+    <Border>
         <DockPanel>
+            <DockPanel.Style>
+                <Style TargetType="DockPanel">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding ThemTaskCommand.IsRunning}" Value="True"><Setter Property="IsEnabled" Value="False"/></DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </DockPanel.Style>
             <DockPanel DockPanel.Dock="Top" Margin="20,16,12,12">
                 <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE711;" ToolTip="Đóng"
                         AutomationProperties.Name="Đóng form bài tập" Command="{Binding DongCommand}"/>
-                <StackPanel>
-                    <TextBlock Text="{Binding TieuDe}" Style="{StaticResource SectionTitle}"/>
-                    <TextBlock Text="{Binding MonHocHienTai.TenMonHoc}" Style="{StaticResource MutedText}" Margin="0,3,0,0"/>
-                </StackPanel>
+                <TextBlock Text="{Binding TieuDe}" Style="{StaticResource SectionTitle}" FontSize="19"/>
             </DockPanel>
 
             <!-- Nút Lưu nằm ngoài vùng cuộn nên luôn nhìn thấy -->
             <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,1,0,0" Padding="20,12">
+                <StackPanel>
+                    <TextBlock Text="{Binding LoiChung}" Style="{StaticResource FieldError}" Margin="0,0,0,10" AutomationProperties.LiveSetting="Assertive"/>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                     <Button Style="{StaticResource LineButton}" Content="Hủy" Margin="0,0,10,0" Command="{Binding DongCommand}"/>
                     <Button Style="{StaticResource AppPrimaryButton}" Content="{Binding TextNutThem}" ToolTip="Ctrl+Enter" Command="{Binding ThemTaskCommand}"/>
+                </StackPanel>
                 </StackPanel>
             </Border>
 
@@ -50,9 +57,14 @@
                         </StackPanel>
                     </Border>
 
+                    <TextBlock Text="Môn học" Style="{StaticResource FieldLabel}"/>
+                    <ComboBox Height="40" ItemsSource="{Binding MonHocs}" DisplayMemberPath="TenMonHoc" SelectedItem="{Binding MonHocHienTai}"
+                              IsEnabled="{Binding ChoPhepChonMon}" AutomationProperties.Name="Môn học" Margin="0,0,0,14"/>
+
                     <TextBlock Text="Tên bài tập" Style="{StaticResource FieldLabel}"/>
                     <TextBox x:Name="NameBox" Style="{StaticResource FieldTextBox}" MaxLength="120" AutomationProperties.Name="Tên bài tập"
                              Text="{Binding TenTask, UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBlock Text="{Binding LoiTen}" Style="{StaticResource FieldError}" AutomationProperties.LiveSetting="Assertive"/>
 
                     <Grid Margin="0,14,0,0">
                         <Grid.ColumnDefinitions>
@@ -63,6 +75,7 @@
                         <StackPanel Margin="0,0,12,0">
                             <TextBlock Text="Hạn chót" Style="{StaticResource FieldLabel}"/>
                             <DatePicker Height="40" SelectedDate="{Binding HanChot}" AutomationProperties.Name="Hạn chót"/>
+                            <TextBlock Text="{Binding LoiHan}" Style="{StaticResource FieldError}" AutomationProperties.LiveSetting="Assertive"/>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Margin="0,0,12,0">
                             <TextBlock Text="Loại sự kiện" Style="{StaticResource FieldLabel}"/>
@@ -82,7 +95,7 @@
                              AcceptsReturn="True" TextWrapping="Wrap" MinHeight="90" MaxHeight="200" VerticalContentAlignment="Top"
                              VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Ghi chú"/>
 
-                    <TextBlock Text="Liên kết học tập" Style="{StaticResource FieldLabel}" Margin="0,16,0,6"/>
+                    <TextBlock Text="Liên kết học tập (tên, địa chỉ https://…)" Style="{StaticResource FieldLabel}" Margin="0,16,0,6"/>
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
@@ -95,6 +108,7 @@
                                  Text="{Binding NewLinkUrl, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Địa chỉ liên kết"/>
                         <Button Grid.Column="2" Style="{StaticResource LineButton}" Height="40" VerticalAlignment="Top" Content="Thêm" Command="{Binding AddLinkCommand}"/>
                     </Grid>
+                    <TextBlock Text="{Binding LoiLienKet}" Style="{StaticResource FieldError}" AutomationProperties.LiveSetting="Assertive"/>
                     <ItemsControl ItemsSource="{Binding StudyLinks}" Margin="0,8,0,0" IsTabStop="False">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -115,6 +129,7 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                    <TextBlock Text="{Binding ThongTin}" Style="{StaticResource MutedText}" Margin="0,14,0,0"/>
                 </StackPanel>
             </ScrollViewer>
         </DockPanel>

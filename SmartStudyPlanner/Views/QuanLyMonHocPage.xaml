@@ -25,30 +25,7 @@
             </DockPanel>
 
             <Border Style="{StaticResource SectionCard}" Margin="0,0,0,16" Visibility="{Binding IsFormOpen, Converter={StaticResource BoolVis}}">
-                <StackPanel>
-                    <TextBlock Text="{Binding TieuDeForm}" Style="{StaticResource SectionTitle}" Margin="0,0,0,14"/>
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="110"/>
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Margin="0,0,12,0">
-                            <TextBlock Text="Tên môn" Style="{StaticResource FieldLabel}"/>
-                            <TextBox x:Name="txtTenMon" Style="{StaticResource FieldTextBox}" MaxLength="60"
-                                     Text="{Binding TenMon, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Tên môn"/>
-                        </StackPanel>
-                        <StackPanel Grid.Column="1">
-                            <TextBlock Text="Số tín chỉ" Style="{StaticResource FieldLabel}"/>
-                            <TextBox Style="{StaticResource FieldTextBox}" MaxLength="2"
-                                     Text="{Binding SoTinChi, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Số tín chỉ"/>
-                        </StackPanel>
-                    </Grid>
-                    <TextBlock Text="{Binding LoiNhap}" Style="{StaticResource FieldError}" AutomationProperties.LiveSetting="Assertive"/>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
-                        <Button Style="{StaticResource LineButton}" Content="Hủy" Command="{Binding DongFormCommand}" Margin="0,0,10,0"/>
-                        <Button Style="{StaticResource AppPrimaryButton}" Content="{Binding TextNutThem}" Command="{Binding ThemMonCommand}" IsDefault="True"/>
-                    </StackPanel>
-                </StackPanel>
+                <ctl:SubjectForm x:Name="Form"/>
             </Border>
 
             <Border Style="{StaticResource SectionCard}" Padding="10,6">

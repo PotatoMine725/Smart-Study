@@ -25,7 +25,6 @@ namespace SmartStudyPlanner.Services
 
         public HocKy? CurrentSemester { get; private set; }
         public NavigationRequest? Current { get; private set; }
-        public IFormPage? CurrentForm => _frame?.Content as IFormPage;
         public event Action? Changed;
 
         public void Attach(Frame frame)
