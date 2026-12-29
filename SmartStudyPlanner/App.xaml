@@ -15,7 +15,6 @@
                 <ResourceDictionary Source="pack://application:,,,/Themes/FieldStyles.xaml"/>
                 <ResourceDictionary Source="pack://application:,,,/Themes/StudyWorkspaceStyles.xaml"/>
                 <ResourceDictionary Source="pack://application:,,,/Themes/DashboardStyles.xaml"/>
-                <ResourceDictionary Source="pack://application:,,,/Themes/AnalyticsStyles.xaml"/>
             </ResourceDictionary.MergedDictionaries>
 
             <!-- Nút mặc định của toàn app -->

@@ -63,14 +63,14 @@ namespace SmartStudyPlanner.Services.ML
             }
         }
 
-        public async Task RetrainAsync(IReadOnlyList<StudyTimeInput> data, CancellationToken ct = default)
+        public async Task<bool> RetrainAsync(IReadOnlyList<StudyTimeInput> data, CancellationToken ct = default)
         {
             if (data == null || data.Count == 0) data = SeedDataGenerator.Generate();
 
             await _gate.WaitAsync(ct);
             try
             {
-                await RetrainInternalAsync(data, ct);
+                return await RetrainInternalAsync(data, ct);
             }
             finally
             {
@@ -81,7 +81,7 @@ namespace SmartStudyPlanner.Services.ML
         /// <summary>
         /// Core training logic. Must be called while the caller holds <see cref="_gate"/>.
         /// </summary>
-        private async Task RetrainInternalAsync(IReadOnlyList<StudyTimeInput> data, CancellationToken ct)
+        private async Task<bool> RetrainInternalAsync(IReadOnlyList<StudyTimeInput> data, CancellationToken ct)
         {
             var dataView = _mlContext.Data.LoadFromEnumerable(data);
 
@@ -149,6 +149,7 @@ namespace SmartStudyPlanner.Services.ML
             // If R² < 0.45: keep existing _model (may be null); do NOT persist zip or meta
 
             IsReady = true;
+            return r2 >= 0.45f;
         }
 
         public Task<float> EvaluateR2Async(CancellationToken ct = default)

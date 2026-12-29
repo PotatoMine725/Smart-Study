@@ -5,6 +5,8 @@ using SmartStudyPlanner.Infrastructure.Persistence.Repositories;
 using SmartStudyPlanner.Models;
 using SmartStudyPlanner.Models.Telemetry;
 using SmartStudyPlanner.Services;
+using SmartStudyPlanner.Services.ML;
+using SmartStudyPlanner.Services.ML.WeightOptimizer;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -13,6 +15,8 @@ using System.Threading.Tasks;
 
 namespace SmartStudyPlanner.ViewModels
 {
+    public sealed record WeightRow(string Name, string Current, string Suggested);
+
     public partial class WeightOptimizerViewModel : ObservableObject
     {
         private readonly IDecisionEngine _engine;
@@ -23,13 +27,13 @@ namespace SmartStudyPlanner.ViewModels
         private readonly IStudyTaskRepository? _studyTaskRepo;
 
         [ObservableProperty]
-        [NotifyCanExecuteChangedFor(nameof(ApplySuggestionCommand))]
+        [NotifyCanExecuteChangedFor(nameof(ApplySuggestionCommand), nameof(YeuCauApDungCommand))]
         private WeightConfigSuggestion? suggestion;
 
         [ObservableProperty] private MlConfidenceDecision decision;
 
         [ObservableProperty]
-        [NotifyCanExecuteChangedFor(nameof(ApplySuggestionCommand))]
+        [NotifyCanExecuteChangedFor(nameof(ApplySuggestionCommand), nameof(YeuCauApDungCommand))]
         private bool hasSuggestion;
 
         [ObservableProperty] private bool isHighConfidence;
@@ -37,7 +41,13 @@ namespace SmartStudyPlanner.ViewModels
         [ObservableProperty] private string statusMessage = string.Empty;
         [ObservableProperty] private string applyStatus = string.Empty;
 
-        public WeightConfig CurrentConfig => _engine.Config;
+        /// <summary>Đề xuất này đã được áp dụng. Muốn áp dụng tiếp phải làm mới.</summary>
+        [ObservableProperty]
+        [NotifyCanExecuteChangedFor(nameof(ApplySuggestionCommand), nameof(YeuCauApDungCommand))]
+        private bool hasApplied;
+
+        [ObservableProperty] private bool dangXacNhan;
+        [ObservableProperty] private IReadOnlyList<WeightRow> soSanh = Array.Empty<WeightRow>();
 
         // Default constructor — resolves from DI (used by Window code-behind)
         public WeightOptimizerViewModel()
@@ -69,25 +79,24 @@ namespace SmartStudyPlanner.ViewModels
         {
             IsBusy = true;
             ApplyStatus = string.Empty;
+            DangXacNhan = false;
+            HasApplied = false;
             try
             {
                 Suggestion = await _engine.SuggestWeightConfigAsync();
-                if (Suggestion == null)
-                {
-                    Decision = MlConfidenceDecision.Reject;
-                    HasSuggestion = false;
-                    IsHighConfidence = false;
-                    StatusMessage = "Cần thêm dữ liệu để đưa ra gợi ý (ít nhất 5 task với lịch sử học).";
-                }
-                else
-                {
-                    Decision = _policy.Decide(Suggestion.Confidence);
-                    HasSuggestion = Decision != MlConfidenceDecision.Reject;
-                    IsHighConfidence = Decision == MlConfidenceDecision.AutoApply;
-                    StatusMessage = HasSuggestion
-                        ? string.Empty
-                        : "Cần thêm dữ liệu để đưa ra gợi ý (ít nhất 5 task với lịch sử học).";
-                }
+                Decision = Suggestion == null ? MlConfidenceDecision.Reject : _policy.Decide(Suggestion.Confidence);
+                HasSuggestion = Decision != MlConfidenceDecision.Reject;
+                IsHighConfidence = Decision == MlConfidenceDecision.AutoApply;
+                StatusMessage = HasSuggestion ? string.Empty : await MissingDataMessageAsync();
+                BuildRows();
+            }
+            catch (Exception)
+            {
+                Suggestion = null;
+                Decision = MlConfidenceDecision.Reject;
+                HasSuggestion = false;
+                IsHighConfidence = false;
+                StatusMessage = "Không đọc được dữ liệu học. Bấm Làm mới để thử lại.";
             }
             finally
             {
@@ -95,35 +104,82 @@ namespace SmartStudyPlanner.ViewModels
             }
         }
 
+        // Nói đúng đơn vị mà WeightRuleEngine đếm: mọi bài chưa xóa và số phút học trong 30 ngày.
+        private async Task<string> MissingDataMessageAsync()
+        {
+            const string general = "Chưa đủ dữ liệu để đưa ra đề xuất.";
+            if (_userStatsRepo == null) return general;
+            var stats = await _userStatsRepo.GetSnapshotAsync(DateTime.Now);
+            if (stats.TotalTaskCount < WeightRuleEngine.MinTasks)
+                return $"Cần ít nhất {WeightRuleEngine.MinTasks} bài tập để đưa ra đề xuất. Hiện có {stats.TotalTaskCount} bài, còn thiếu {WeightRuleEngine.MinTasks - stats.TotalTaskCount} bài.";
+            if (Suggestion == null) return general;
+            // Làm tròn xuống để 59,9% không hiện thành 60%.
+            return $"Độ tin cậy mới đạt {Math.Floor(100 * Suggestion.Confidence + 1e-9):0}%, cần ít nhất {100 * DefaultMlConfidencePolicy.ReviewThreshold:0}%. "
+                + $"Độ tin cậy tăng theo số bài tập (hiện có {stats.TotalTaskCount}, tối đa tính {WeightRuleEngine.FullConfidenceTasks}) "
+                + $"và số phút học trong 30 ngày qua (hiện có {stats.TotalStudyMinutesLast30Days}, tối đa tính {WeightRuleEngine.FullConfidenceMinutes}).";
+        }
+
+        private void BuildRows()
+        {
+            static string P(double v) => $"{100 * v:0.#}%";
+            var now = _engine.Config;
+            var next = Suggestion?.Suggested ?? now;
+            SoSanh = new[]
+            {
+                new WeightRow("Thời hạn", P(now.TimeWeight), P(next.TimeWeight)),
+                new WeightRow("Loại bài tập", P(now.TaskTypeWeight), P(next.TaskTypeWeight)),
+                new WeightRow("Số tín chỉ", P(now.CreditWeight), P(next.CreditWeight)),
+                new WeightRow("Độ khó", P(now.DifficultyWeight), P(next.DifficultyWeight)),
+            };
+        }
+
+        /// <summary>Bước một: hỏi lại trước khi thay trọng số đang dùng.</summary>
+        [RelayCommand(CanExecute = nameof(CanApply))]
+        private void YeuCauApDung() => DangXacNhan = true;
+
+        [RelayCommand]
+        private void HuyApDung() => DangXacNhan = false;
+
         [RelayCommand(CanExecute = nameof(CanApply))]
         private void ApplySuggestion()
         {
             if (Suggestion == null) return;
+            DangXacNhan = false;
             var cfg = _engine.Config;
 
             // Snapshot before-state for ground-truth log (capture before mutation)
-            var before = new WeightConfig
-            {
-                TimeWeight = cfg.TimeWeight,
-                TaskTypeWeight = cfg.TaskTypeWeight,
-                CreditWeight = cfg.CreditWeight,
-                DifficultyWeight = cfg.DifficultyWeight,
-            };
+            var before = new WeightConfig();
+            Copy(cfg, before);
 
-            cfg.TimeWeight = Suggestion.Suggested.TimeWeight;
-            cfg.TaskTypeWeight = Suggestion.Suggested.TaskTypeWeight;
-            cfg.CreditWeight = Suggestion.Suggested.CreditWeight;
-            cfg.DifficultyWeight = Suggestion.Suggested.DifficultyWeight;
+            Copy(Suggestion.Suggested, cfg);
             cfg.Normalize();
-            _onSave(cfg);
-            OnPropertyChanged(nameof(CurrentConfig));
-            ApplyStatus = "✓ Đã áp dụng thành công.";
+            try
+            {
+                _onSave(cfg);
+            }
+            catch (Exception)
+            {
+                Copy(before, cfg); // chưa ghi được xuống đĩa thì không dùng nửa vời
+                ApplyStatus = "Không lưu được trọng số. Trọng số cũ vẫn được dùng.";
+                return;
+            }
+            HasApplied = true;
+            BuildRows();
+            ApplyStatus = "Đã áp dụng. Điểm ưu tiên được tính lại ở lần mở trang tiếp theo.";
 
             // Ground-truth instrumentation: fire-and-forget, never blocks apply path
             _ = CrashLogger.Observe(LogWeightChangeAsync(before, Suggestion), "WeightChangeLog");
         }
 
-        private bool CanApply() => HasSuggestion && Suggestion != null;
+        private static void Copy(WeightConfig from, WeightConfig to)
+        {
+            to.TimeWeight = from.TimeWeight;
+            to.TaskTypeWeight = from.TaskTypeWeight;
+            to.CreditWeight = from.CreditWeight;
+            to.DifficultyWeight = from.DifficultyWeight;
+        }
+
+        private bool CanApply() => HasSuggestion && Suggestion != null && !HasApplied;
 
         private async Task LogWeightChangeAsync(WeightConfig before, WeightConfigSuggestion sugg)
         {

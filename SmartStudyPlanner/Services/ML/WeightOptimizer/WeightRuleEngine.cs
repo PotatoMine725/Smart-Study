@@ -15,6 +15,13 @@ namespace SmartStudyPlanner.Services.ML.WeightOptimizer
         /// <summary>Không bao giờ dịch quá 15% tuyệt đối về phía TimeWeight trong một lần đề xuất.</summary>
         public const double MaxShift = 0.15;
 
+        /// <summary>Dưới số bài này thì không bao giờ đề xuất.</summary>
+        public const int MinTasks = 5;
+
+        /// <summary>Số bài và số phút học trong 30 ngày để độ tin cậy đạt 100%.</summary>
+        public const int FullConfidenceTasks = 20;
+        public const int FullConfidenceMinutes = 600;
+
         public static WeightConfigSuggestion Compute(WeightConfig current, UserStatsSnapshot stats)
         {
             ArgumentNullException.ThrowIfNull(current);
@@ -60,12 +67,12 @@ namespace SmartStudyPlanner.Services.ML.WeightOptimizer
         /// </summary>
         public static double ComputeConfidence(UserStatsSnapshot stats)
         {
-            double taskConf = Clamp01(stats.TotalTaskCount / 20.0);
-            double activityConf = Clamp01(stats.TotalStudyMinutesLast30Days / 600.0);
+            double taskConf = Clamp01(stats.TotalTaskCount / (double)FullConfidenceTasks);
+            double activityConf = Clamp01(stats.TotalStudyMinutesLast30Days / (double)FullConfidenceMinutes);
             double confidence = 0.5 * taskConf + 0.5 * activityConf;
 
             // Dữ liệu quá thưa → ép xuống dưới ngưỡng review để Slice 8 không surface.
-            if (stats.TotalTaskCount < 5)
+            if (stats.TotalTaskCount < MinTasks)
                 confidence = Math.Min(confidence, 0.40);
 
             return Clamp01(confidence);
@@ -74,10 +81,13 @@ namespace SmartStudyPlanner.Services.ML.WeightOptimizer
         private static string BuildRationale(double shift, double missRate, UserStatsSnapshot stats)
         {
             if (shift < 0.005)
-                return "Lịch học ổn định — giữ nguyên trọng số.";
+                return "Lịch học ổn định, giữ nguyên trọng số.";
 
-            return $"MissRate {missRate:P0}, trễ TB {stats.AverageDelayDays:F1} ngày → +Time {shift:F2}.";
+            var late = stats.AverageDelayDays >= 0.05 ? $", bài nộp muộn trễ trung bình {stats.AverageDelayDays:0.#} ngày" : string.Empty;
+            return $"{Percent(missRate)} số bài đang quá hạn{late}. Đề xuất tăng trọng số thời hạn thêm {Percent(shift)}.";
         }
+
+        private static string Percent(double v) => $"{100 * v:0}%";
 
         private static WeightConfig Clone(WeightConfig c) => new()
         {

@@ -363,9 +363,17 @@ namespace SmartStudyPlanner
         private void NavWeightOptimizer_Click(object sender, RoutedEventArgs e)
         {
             _telemetry.Track("click_nav_weight_optimizer");
+            OpenWeights();
+        }
+
+        /// <summary>Sidebar và trang Thống kê mở cùng một cửa sổ.</summary>
+        public void OpenWeights()
+        {
+            var semester = _navigation.CurrentSemester;
+            if (_weightOptimizerWindow is { IsLoaded: true } open && open.Semester != semester) open.Close();
             if (_weightOptimizerWindow == null || !_weightOptimizerWindow.IsLoaded)
             {
-                _weightOptimizerWindow = new WeightOptimizerWindow();
+                _weightOptimizerWindow = new WeightOptimizerWindow(semester) { Owner = this };
                 _weightOptimizerWindow.Closed += (_, _) => WeightOptimizerOpenBadge.Visibility = Visibility.Collapsed;
                 _weightOptimizerWindow.Show();
                 WeightOptimizerOpenBadge.Visibility = Visibility.Visible;
