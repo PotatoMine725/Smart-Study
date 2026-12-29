@@ -8,8 +8,8 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="pack://application:,,,/Themes/LightTheme.xaml"/>
                 <ResourceDictionary Source="pack://application:,,,/Themes/Metrics.xaml"/>
-                <ResourceDictionary Source="pack://application:,,,/Themes/SidebarStyles.xaml"/>
                 <ResourceDictionary Source="pack://application:,,,/Themes/CommonStyles.xaml"/>
+                <ResourceDictionary Source="pack://application:,,,/Themes/SidebarStyles.xaml"/>
                 <ResourceDictionary Source="pack://application:,,,/Themes/SubjectPalette.xaml"/>
                 <ResourceDictionary Source="pack://application:,,,/Themes/ComponentStyles.xaml"/>
                 <ResourceDictionary Source="pack://application:,,,/Themes/StudyWorkspaceStyles.xaml"/>

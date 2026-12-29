@@ -68,8 +68,8 @@ namespace SmartStudyPlanner.ViewModels
             }
         }
 
-        public Action<HocKy> OnNavigateToMonHoc { get; set; }
-        public Action<HocKy, MonHoc> OnNavigateToTask { get; set; }
+        public Action? OnNavigateToMonHoc { get; set; }
+        public Action<Guid, Guid>? OnNavigateToTask { get; set; } // mã môn, mã bài
 
         public DashboardViewModel(HocKy hocKy)
             : this(hocKy,
@@ -304,23 +304,14 @@ namespace SmartStudyPlanner.ViewModels
         }
 
         [RelayCommand]
-        private void MoQuanLyMonHoc() => OnNavigateToMonHoc?.Invoke(_hocKyHienTai);
-
-        [RelayCommand]
-        private async Task LuuDuLieu()
-        {
-            _telemetry.Track("dashboard_click_save");
-            await _hocKyRepository.LuuHocKyAsync(_hocKyHienTai);
-            System.Windows.MessageBox.Show("Đã lưu tiến trình thành công!", "Save Game", MessageBoxButton.OK, MessageBoxImage.Information);
-        }
+        private void MoQuanLyMonHoc() => OnNavigateToMonHoc?.Invoke();
 
         [RelayCommand]
         private void DiToiTask(TaskDashboardItem taskDuocChon)
         {
             if (taskDuocChon == null) return;
             _telemetry.Track("dashboard_click_goto_task", new Dictionary<string, string> { ["task"] = taskDuocChon.TenTask });
-            MonHoc? monHocCanTim = _hocKyHienTai.DanhSachMonHoc.FirstOrDefault(m => m.TenMonHoc == taskDuocChon.TenMonHoc);
-            if (monHocCanTim != null) OnNavigateToTask?.Invoke(_hocKyHienTai, monHocCanTim);
+            OnNavigateToTask?.Invoke(taskDuocChon.MonHocGoc.MaMonHoc, taskDuocChon.TaskGoc.MaTask);
         }
 
         [RelayCommand]

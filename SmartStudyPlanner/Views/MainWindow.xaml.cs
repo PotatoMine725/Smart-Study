@@ -7,10 +7,8 @@ using SmartStudyPlanner.Services.Telemetry;
 using SmartStudyPlanner.ViewModels;
 using SmartStudyPlanner.Views;
 using System;
-using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
 using System.Windows.Threading;
 using System.Threading.Tasks;
 
@@ -24,7 +22,9 @@ namespace SmartStudyPlanner
         private WinForms.NotifyIcon _notifyIcon;
         private DispatcherTimer _backgroundTimer;
         private bool _thucSuMuonTat = false;
-        private HocKy? _currentHocKy;
+        private readonly AppNavigationService _navigation;
+        private readonly ShellViewModel _shell;
+        private readonly DispatcherTimer _noticeTimer = new() { Interval = TimeSpan.FromSeconds(4) };
         private WeightOptimizerWindow? _weightOptimizerWindow;
         private readonly IStudyTelemetry _telemetry;
 
@@ -34,6 +34,13 @@ namespace SmartStudyPlanner
             _telemetry = ServiceLocator.Get<IStudyTelemetry>();
             this.Loaded += MainWindow_Loaded;
             MainFrame.Navigated += MainFrame_Navigated;
+
+            _navigation = ServiceLocator.Get<AppNavigationService>();
+            _navigation.Attach(MainFrame);
+            _shell = ServiceLocator.Get<ShellViewModel>();
+            _shell.PropertyChanged += Shell_PropertyChanged;
+            _noticeTimer.Tick += (_, _) => _shell.Notice = null;
+            DataContext = _shell;
 
             // 1. Cài đặt System Tray (Khay hệ thống)
             SetupSystemTray();
@@ -46,7 +53,7 @@ namespace SmartStudyPlanner
 
         private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
         {
-            MainFrame.Navigate(new SetupPage());
+            _navigation.OpenSetup();
             _telemetry.Track("app_main_window_loaded");
 
             // Chốt một lần: Loaded của WPF gắn với việc phần tử vào visual tree, không phải
@@ -73,16 +80,6 @@ namespace SmartStudyPlanner
         {
             string page = e.Content?.GetType().Name ?? "Unknown";
             _telemetry.Track("navigate_page", new System.Collections.Generic.Dictionary<string, string> { ["page"] = page });
-            if (e.Content is DashboardPage dp)
-                _currentHocKy = dp.HocKy;
-            else if (e.Content is AnalyticsPage ap)
-                _currentHocKy = ap.HocKy;
-            else if (e.Content is WorkloadBalancerPage wp)
-                _currentHocKy = wp.HocKy;
-
-            CurrentContextText.Text = _currentHocKy == null
-                ? "Chưa chọn học kỳ"
-                : $"Học kỳ: {_currentHocKy.Ten}";
         }
 
         private void SetupSystemTray()
@@ -223,43 +220,33 @@ namespace SmartStudyPlanner
             System.Windows.Application.Current.Shutdown();
         }
 
-        // ── Sidebar Navigation ──
+        // ── Khung ứng dụng ──
 
-        private void SetActiveNav(ToggleButton active)
+        /// <summary>Hẹp hơn mức này thì sidebar chỉ còn biểu tượng.</summary>
+        internal const double CompactBelow = 1100;
+
+        protected override void OnRenderSizeChanged(SizeChangedInfo sizeInfo)
         {
-            foreach (var btn in new[] { NavDashboard, NavMonHoc, NavWorkload, NavAnalytics, NavWeightOptimizer })
-                btn.IsChecked = false;
-            active.IsChecked = true;
+            base.OnRenderSizeChanged(sizeInfo);
+            _shell.IsCompact = ActualWidth < CompactBelow;
         }
 
-        private void NavDashboard_Click(object sender, RoutedEventArgs e)
+        protected override void OnActivated(EventArgs e)
         {
-            if (_currentHocKy == null) return;
-            _telemetry.Track("click_nav_dashboard");
-            SetActiveNav(NavDashboard);
-            MainFrame.Navigate(new DashboardPage(_currentHocKy));
+            base.OnActivated(e);
+            _shell.Refresh(); // ngày trên tiêu đề có thể đã sang hôm sau
         }
 
-        private void NavMonHoc_Click(object sender, RoutedEventArgs e)
+        private void Shell_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
-            if (_currentHocKy == null) return;
-            _telemetry.Track("click_nav_subjects");
-            SetActiveNav(NavMonHoc);
-            MainFrame.Navigate(new QuanLyMonHocPage(_currentHocKy));
-        }
-
-        private void NavWorkload_Click(object sender, RoutedEventArgs e)
-        {
-            if (_currentHocKy == null) return;
-            _telemetry.Track("click_nav_workload");
-            SetActiveNav(NavWorkload);
-            MainFrame.Navigate(new WorkloadBalancerPage(_currentHocKy));
+            if (e.PropertyName != nameof(ShellViewModel.Notice)) return;
+            _noticeTimer.Stop();
+            if (_shell.Notice != null) _noticeTimer.Start();
         }
 
         private void NavWeightOptimizer_Click(object sender, RoutedEventArgs e)
         {
             _telemetry.Track("click_nav_weight_optimizer");
-            NavWeightOptimizer.IsChecked = false;   // opens a window, not a nav page
             if (_weightOptimizerWindow == null || !_weightOptimizerWindow.IsLoaded)
             {
                 _weightOptimizerWindow = new WeightOptimizerWindow();
@@ -274,31 +261,12 @@ namespace SmartStudyPlanner
             }
         }
 
-        private void NavAnalytics_Click(object sender, RoutedEventArgs e)
-        {
-            if (_currentHocKy == null) return;
-            _telemetry.Track("click_nav_analytics");
-            SetActiveNav(NavAnalytics);
-            MainFrame.Navigate(new AnalyticsPage(_currentHocKy));
-        }
-
-        private void BtnLuu_Click(object sender, RoutedEventArgs e)
-        {
-            _telemetry.Track("click_save_sidebar");
-            if (MainFrame.Content is DashboardPage dp &&
-                dp.DataContext is DashboardViewModel vm)
-                vm.LuuDuLieuCommand.Execute(null);
-        }
-
         private void BtnTheme_Click(object sender, RoutedEventArgs e)
         {
             _telemetry.Track("click_theme_toggle");
             ThemeManager.ToggleTheme();
-
-            // Update icon: sun for dark mode (switch to light), moon for light mode (switch to dark)
-            var mergedDicts = System.Windows.Application.Current.Resources.MergedDictionaries;
-            bool isDark = mergedDicts.Any(d => d.Source?.OriginalString.Contains("DarkTheme") == true);
-            ThemeIcon.Text = isDark ? "" : ""; // moon vs. brightness/sun
+            ThemeIcon.Text = ThemeManager.IsDarkMode ? "\uE706" : "\uE708"; // mặt trời hoặc mặt trăng
+            ThemeLabel.Text = ThemeManager.IsDarkMode ? "Giao diện sáng" : "Giao diện tối";
         }
     }
 }

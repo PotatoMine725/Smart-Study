@@ -30,10 +30,6 @@
             <Button Content="← Quay lại Môn Học" Style="{StaticResource WsBackButton}"
                     Command="{Binding QuayLaiCommand}" Margin="0,0,0,14"/>
 
-            <!-- eyebrow header -->
-            <TextBlock Text="QUẢN LÝ DEADLINE" Style="{StaticResource WsEyebrow}"/>
-            <TextBlock Text="{Binding TieuDe}" Style="{StaticResource WsPageTitle}" Margin="0,5,0,18"/>
-
             <!-- ─────────── SMART ADD HERO ─────────── -->
             <Border Style="{StaticResource WsSmartAddCard}" Margin="0,0,0,20">
                 <StackPanel>

@@ -1,16 +1,23 @@
 <Window x:Class="SmartStudyPlanner.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ctl="clr-namespace:SmartStudyPlanner.Controls"
+        xmlns:conv="clr-namespace:SmartStudyPlanner.Converters"
+        xmlns:sv="clr-namespace:SmartStudyPlanner.Services"
         Title="Smart Study Planner" Height="680" Width="1100"
         Icon="pack://application:,,,/Assets/icon.ico"
-        MinHeight="600" MinWidth="900"
+        MinHeight="480" MinWidth="680"
         WindowStartupLocation="CenterScreen"
         WindowState="Maximized"
         Background="{DynamicResource AppBackground}">
+    <Window.Resources>
+        <conv:SubjectToBrushConverter x:Key="SubjectBrush"/>
+        <BooleanToVisibilityConverter x:Key="BoolVis"/>
+    </Window.Resources>
 
     <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="220"/>
+            <ColumnDefinition Width="Auto"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
@@ -19,102 +26,207 @@
                 Background="{DynamicResource SidebarBackground}"
                 BorderBrush="{DynamicResource SidebarBorder}"
                 BorderThickness="0,0,1,0">
-            <DockPanel>
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Width" Value="236"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsCompact}" Value="True">
+                            <Setter Property="Width" Value="72"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <DockPanel Margin="12,20,12,12">
 
-                <!-- App title -->
-                <Border DockPanel.Dock="Top" Padding="20,24,20,16"
-                        BorderBrush="{DynamicResource SidebarBorder}" BorderThickness="0,0,0,1">
-                    <StackPanel>
-                        <TextBlock Text="&#xE82D;"
-                                   FontFamily="Segoe MDL2 Assets" FontSize="22"
-                                   Foreground="{DynamicResource AccentColor}"
-                                   Margin="0,0,0,6"/>
-                        <TextBlock Text="Smart Study" FontSize="16" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource SidebarActiveText}"/>
-                        <TextBlock Text="Planner" FontSize="13"
-                                   Foreground="{DynamicResource SidebarText}"/>
-                        <TextBlock x:Name="CurrentContextText" Text="Chưa chọn học kỳ"
-                                   FontSize="11" Margin="0,8,0,0"
-                                   Foreground="{DynamicResource SidebarIconColor}"/>
+                <StackPanel DockPanel.Dock="Top">
+                    <StackPanel Orientation="Horizontal" Margin="12,0,0,16">
+                        <TextBlock Text="&#xE82D;" Style="{StaticResource NavIcon}" FontSize="22"
+                                   Foreground="{DynamicResource AccentColor}"/>
+                        <TextBlock Text="Smart Study" Style="{StaticResource NavLabel}" FontSize="18" FontWeight="Bold"
+                                   Foreground="{DynamicResource AccentText}"/>
                     </StackPanel>
-                </Border>
 
-                <!-- Footer actions -->
-                <StackPanel DockPanel.Dock="Bottom" Margin="12,0,12,16">
-                    <Separator Background="{DynamicResource SidebarBorder}" Margin="0,0,0,8"/>
-
-                    <ToggleButton x:Name="BtnLuu" Click="BtnLuu_Click"
-                                  Style="{StaticResource SidebarNavButton}">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE74E;" FontFamily="Segoe MDL2 Assets" FontSize="16" Width="24"/>
-                            <TextBlock Text="Lưu Tiến Trình" FontSize="13" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </ToggleButton>
-
-                    <ToggleButton x:Name="BtnTheme" Click="BtnTheme_Click"
-                                  Style="{StaticResource SidebarNavButton}">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock x:Name="ThemeIcon" Text="&#xE708;"
-                                       FontFamily="Segoe MDL2 Assets" FontSize="16" Width="24"/>
-                            <TextBlock Text="Giao Diện" FontSize="13" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </ToggleButton>
+                    <Button Style="{StaticResource NavButton}" Command="{Binding ChangeSemesterCommand}"
+                            Background="{DynamicResource ChartBackground}" Margin="0,0,0,12"
+                            ToolTip="{Binding SemesterName, StringFormat='{}{0}'}"
+                            AutomationProperties.Name="Đổi học kỳ">
+                        <DockPanel>
+                            <TextBlock Text="&#xE7BE;" Style="{StaticResource NavIcon}"/>
+                            <StackPanel>
+                                <TextBlock Text="{Binding SemesterName}" Style="{StaticResource NavLabel}" FontWeight="SemiBold"/>
+                                <TextBlock Text="{Binding SemesterSummary}" Style="{StaticResource NavLabel}"
+                                           FontSize="{StaticResource FontSmall}" Foreground="{DynamicResource SecondaryText}"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Button>
                 </StackPanel>
 
-                <!-- Nav items -->
-                <StackPanel Margin="12,12,12,0">
-                    <ToggleButton x:Name="NavDashboard" Click="NavDashboard_Click"
-                                  IsChecked="True"
-                                  Style="{StaticResource SidebarNavButton}">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE80F;" FontFamily="Segoe MDL2 Assets" FontSize="16" Width="24"/>
-                            <TextBlock Text="Dashboard" FontSize="13" FontWeight="Medium" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </ToggleButton>
-
-                    <ToggleButton x:Name="NavMonHoc" Click="NavMonHoc_Click"
-                                  Style="{StaticResource SidebarNavButton}">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE736;" FontFamily="Segoe MDL2 Assets" FontSize="16" Width="24"/>
-                            <TextBlock Text="Môn Học &amp; Bài Tập" FontSize="13" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </ToggleButton>
-
-                    <ToggleButton x:Name="NavWorkload" Click="NavWorkload_Click"
-                                  Style="{StaticResource SidebarNavButton}">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE9CE;" FontFamily="Segoe MDL2 Assets" FontSize="16" Width="24"/>
-                            <TextBlock Text="Cân Bằng Tải" FontSize="13" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </ToggleButton>
-
-                    <ToggleButton x:Name="NavAnalytics" Click="NavAnalytics_Click"
-                                  Style="{StaticResource SidebarNavButton}">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE9D9;" FontFamily="Segoe MDL2 Assets" FontSize="16" Width="24"/>
-                            <TextBlock Text="Analytics" FontSize="13" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </ToggleButton>
-
-                    <ToggleButton x:Name="NavWeightOptimizer" Click="NavWeightOptimizer_Click"
-                                  Style="{StaticResource SidebarNavButton}">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE9E9;" FontFamily="Segoe MDL2 Assets" FontSize="16" Width="24"/>
-                            <TextBlock Text="Trọng Số AI" FontSize="13" VerticalAlignment="Center"/>
-                            <Border x:Name="WeightOptimizerOpenBadge"
-                                    Background="{DynamicResource SuccessColor}" Visibility="Collapsed"
-                                    CornerRadius="6" Margin="8,0,0,0" Padding="4,1">
-                                <TextBlock Text="Mở" Foreground="{DynamicResource OnAccentText}" FontSize="10"/>
-                            </Border>
-                        </StackPanel>
-                    </ToggleButton>
+                <StackPanel DockPanel.Dock="Bottom">
+                    <Border Height="1" Background="{DynamicResource SidebarBorder}" Margin="0,8"/>
+                    <Button Style="{StaticResource NavButton}" Command="{Binding SaveCommand}"
+                            ToolTip="Lưu tiến trình" AutomationProperties.Name="Lưu tiến trình">
+                        <DockPanel>
+                            <TextBlock Text="&#xE74E;" Style="{StaticResource NavIcon}"/>
+                            <TextBlock Text="Lưu tiến trình" Style="{StaticResource NavLabel}"/>
+                        </DockPanel>
+                    </Button>
+                    <Button Style="{StaticResource NavButton}" Click="BtnTheme_Click"
+                            ToolTip="Đổi giao diện sáng hoặc tối" AutomationProperties.Name="Đổi giao diện">
+                        <DockPanel>
+                            <TextBlock x:Name="ThemeIcon" Text="&#xE708;" Style="{StaticResource NavIcon}"/>
+                            <TextBlock x:Name="ThemeLabel" Text="Giao diện tối" Style="{StaticResource NavLabel}"/>
+                        </DockPanel>
+                    </Button>
                 </StackPanel>
 
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                    <StackPanel>
+                        <Button Command="{Binding OpenPageCommand}" CommandParameter="{x:Static sv:AppPage.Dashboard}"
+                                ToolTip="Dashboard" AutomationProperties.Name="Dashboard">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource NavButton}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ActivePage}" Value="{x:Static sv:AppPage.Dashboard}">
+                                            <Setter Property="ctl:NavState.IsActive" Value="True"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                            <DockPanel>
+                                <TextBlock Text="&#xE80F;" Style="{StaticResource NavIcon}"/>
+                                <TextBlock Text="Dashboard" Style="{StaticResource NavLabel}"/>
+                            </DockPanel>
+                        </Button>
+
+                        <Button Command="{Binding OpenPageCommand}" CommandParameter="{x:Static sv:AppPage.Subjects}"
+                                ToolTip="Môn học &amp; bài tập" AutomationProperties.Name="Môn học và bài tập">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource NavButton}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ActivePage}" Value="{x:Static sv:AppPage.Subjects}">
+                                            <Setter Property="ctl:NavState.IsActive" Value="True"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                            <DockPanel>
+                                <TextBlock Text="&#xE736;" Style="{StaticResource NavIcon}"/>
+                                <TextBlock Text="Môn học &amp; bài tập" Style="{StaticResource NavLabel}"/>
+                            </DockPanel>
+                        </Button>
+
+                        <Button Command="{Binding OpenPageCommand}" CommandParameter="{x:Static sv:AppPage.Workload}"
+                                ToolTip="Cân bằng tải" AutomationProperties.Name="Cân bằng tải">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource NavButton}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ActivePage}" Value="{x:Static sv:AppPage.Workload}">
+                                            <Setter Property="ctl:NavState.IsActive" Value="True"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                            <DockPanel>
+                                <TextBlock Text="&#xE787;" Style="{StaticResource NavIcon}"/>
+                                <TextBlock Text="Cân bằng tải" Style="{StaticResource NavLabel}"/>
+                            </DockPanel>
+                        </Button>
+
+                        <Button Command="{Binding OpenPageCommand}" CommandParameter="{x:Static sv:AppPage.Analytics}"
+                                ToolTip="Analytics" AutomationProperties.Name="Analytics">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource NavButton}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ActivePage}" Value="{x:Static sv:AppPage.Analytics}">
+                                            <Setter Property="ctl:NavState.IsActive" Value="True"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                            <DockPanel>
+                                <TextBlock Text="&#xE9D9;" Style="{StaticResource NavIcon}"/>
+                                <TextBlock Text="Analytics" Style="{StaticResource NavLabel}"/>
+                            </DockPanel>
+                        </Button>
+
+                        <!-- Mở cửa sổ riêng, không phải trang -->
+                        <Button Style="{StaticResource NavButton}" Click="NavWeightOptimizer_Click"
+                                ToolTip="Trọng số AI" AutomationProperties.Name="Trọng số AI">
+                            <DockPanel>
+                                <TextBlock Text="&#xE9E9;" Style="{StaticResource NavIcon}"/>
+                                <Border x:Name="WeightOptimizerOpenBadge" DockPanel.Dock="Right" Visibility="Collapsed"
+                                        Background="{DynamicResource AccentColor}" CornerRadius="{StaticResource RadiusBadge}"
+                                        Padding="6,1" VerticalAlignment="Center">
+                                    <TextBlock Text="Mở" Foreground="{DynamicResource OnAccentText}" FontSize="11"/>
+                                </Border>
+                                <TextBlock Text="Trọng số AI" Style="{StaticResource NavLabel}"/>
+                            </DockPanel>
+                        </Button>
+
+                        <StackPanel Visibility="{Binding HasSemester, Converter={StaticResource BoolVis}}">
+                            <Border Height="1" Background="{DynamicResource SidebarBorder}" Margin="0,10"/>
+                            <TextBlock Text="Môn học" Style="{StaticResource NavLabel}" Margin="12,0,0,6"
+                                       FontSize="{StaticResource FontSmall}" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource SecondaryText}"/>
+                            <ItemsControl ItemsSource="{Binding Subjects}" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Style="{StaticResource NavButton}" ctl:NavState.IsActive="{Binding IsActive}"
+                                                Command="{Binding DataContext.OpenSubjectCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                CommandParameter="{Binding}" ToolTip="{Binding Name}"
+                                                AutomationProperties.Name="{Binding Name}">
+                                            <DockPanel>
+                                                <Border Width="10" Height="10" CornerRadius="5" Margin="3,0,14,0"
+                                                        VerticalAlignment="Center"
+                                                        Background="{Binding Name, Converter={StaticResource SubjectBrush}}"/>
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding TaskCount}" Style="{StaticResource NavLabel}"
+                                                           FontSize="{StaticResource FontSmall}" Margin="8,0,0,0"/>
+                                                <TextBlock Text="{Binding Name}" Style="{StaticResource NavLabel}"/>
+                                            </DockPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
             </DockPanel>
         </Border>
 
-        <!-- ── Content Frame ── -->
-        <Frame x:Name="MainFrame" Grid.Column="1"
-               NavigationUIVisibility="Hidden"/>
+        <!-- ── Nội dung ── -->
+        <DockPanel Grid.Column="1">
+            <StackPanel DockPanel.Dock="Top" Margin="26,20,26,0">
+                <StackPanel.Style>
+                    <Style TargetType="StackPanel">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding PageTitle}" Value="">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </StackPanel.Style>
+                <TextBlock Text="{Binding PageTitle}" Style="{StaticResource PageTitle}"
+                           TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding PageTitle}"
+                           AutomationProperties.HeadingLevel="Level1"/>
+                <TextBlock Text="{Binding PageSubtitle}" Style="{StaticResource MutedText}" Margin="0,4,0,0"/>
+            </StackPanel>
+            <Frame x:Name="MainFrame" NavigationUIVisibility="Hidden" Focusable="False"/>
+        </DockPanel>
+
+        <!-- ── Thông báo ngắn ── -->
+        <Border Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="20" IsHitTestVisible="False"
+                Background="{DynamicResource AccentColor}" CornerRadius="{StaticResource RadiusControl}" Padding="18,11">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Notice}" Value="{x:Null}">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <TextBlock x:Name="NoticeText" Text="{Binding Notice}" Foreground="{DynamicResource OnAccentText}"
+                       FontSize="{StaticResource FontBody}" AutomationProperties.LiveSetting="Polite"/>
+        </Border>
     </Grid>
 </Window>

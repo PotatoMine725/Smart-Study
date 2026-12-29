@@ -29,29 +29,29 @@
 
                     <ComboBox Grid.Column="0" ItemsSource="{Binding DanhSachHocKyCu}" SelectedItem="{Binding HocKyDuocChon}" DisplayMemberPath="Ten" Height="35" Margin="0,0,10,0" VerticalContentAlignment="Center" FontSize="14"/>
 
-                    <Button Grid.Column="1" Content="Tiếp tục ➔" Command="{Binding TiepTucHocKyCuCommand}" Width="100" Height="35" Background="#27AE60" Foreground="White" FontWeight="Bold" Cursor="Hand"/>
+                    <Button Grid.Column="1" Content="Tiếp tục ➔" Command="{Binding TiepTucHocKyCuCommand}" Width="100" Height="35" Style="{StaticResource AppPrimaryButton}" Cursor="Hand"/>
                 </Grid>
 
-                <Separator Margin="0,20,0,0" Background="#BDC3C7"/>
+                <Separator Margin="0,20,0,0" Background="{DynamicResource BorderColor}"/>
             </StackPanel>
 
             <TextBlock Text="Hoặc Tạo Học kỳ mới:" FontWeight="Bold" Foreground="{DynamicResource SecondaryText}" Margin="0,0,0,10"/>
 
-            <TextBlock Text="Tên Học Kỳ (vd: Học kỳ 1 - 2026):" Margin="0,0,0,5"/>
+            <TextBlock Text="Tên Học Kỳ (vd: Học kỳ 1 - 2026):" Foreground="{DynamicResource PrimaryText}" Margin="0,0,0,5"/>
             <TextBox Text="{Binding TenHocKy, UpdateSourceTrigger=PropertyChanged}" Height="35" Margin="0,0,0,15" Foreground="{DynamicResource PrimaryText}" Padding="5" VerticalContentAlignment="Center" FontSize="14"/>
 
-            <TextBlock Text="Ngày Bắt Đầu:" Margin="0,0,0,5"/>
+            <TextBlock Text="Ngày Bắt Đầu:" Foreground="{DynamicResource PrimaryText}" Margin="0,0,0,5"/>
             <DatePicker SelectedDate="{Binding NgayBatDau}" Height="35" Margin="0,0,0,15" Foreground="{DynamicResource PrimaryText}" VerticalContentAlignment="Center" FontSize="14"/>
 
-            <TextBlock Text="Ngày Kết Thúc (mặc định +150 ngày):" Margin="0,0,0,5"/>
+            <TextBlock Text="Ngày Kết Thúc (mặc định +150 ngày):" Foreground="{DynamicResource PrimaryText}" Margin="0,0,0,5"/>
             <DatePicker SelectedDate="{Binding NgayKetThuc}" Height="35" Margin="0,0,0,10" Foreground="{DynamicResource PrimaryText}" VerticalContentAlignment="Center" FontSize="14"/>
             <TextBlock Text="{Binding IsNgayKetThucAuto, StringFormat=Tự động: {0}}" Foreground="{DynamicResource SecondaryText}" FontSize="12" Margin="0,0,0,10"/>
 
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,20">
-                <Button Content="Tự động tính lại" Command="{Binding TuDongTinhLaiCommand}" Width="140" Height="32" Margin="0,0,8,0" Background="#95A5A6" Foreground="White" FontWeight="Bold" Cursor="Hand"/>
+                <Button Content="Tự động tính lại" Command="{Binding TuDongTinhLaiCommand}" Width="140" Height="32" Margin="0,0,8,0" Style="{StaticResource AppSecondaryButton}" Cursor="Hand"/>
             </StackPanel>
 
-            <Button Content="TẠO MỚI VÀ BẮT ĐẦU" Command="{Binding TaoHocKyCommand}" Height="40" Background="#2980B9" Foreground="White" FontWeight="Bold" FontSize="14" Cursor="Hand"/>
+            <Button Content="TẠO MỚI VÀ BẮT ĐẦU" Command="{Binding TaoHocKyCommand}" Height="40" Style="{StaticResource AppPrimaryButton}" FontSize="14" Cursor="Hand"/>
         </StackPanel>
     </Grid>
 </Page>
