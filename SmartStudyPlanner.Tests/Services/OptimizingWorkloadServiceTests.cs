@@ -83,6 +83,31 @@ namespace SmartStudyPlanner.Tests.Services
             Assert.All(days, d => Assert.Empty(d.Tasks));
         }
 
+        // ---- Task identity (UI rollout S07) ----
+
+        private static List<(DateTime, Guid, int)> MinutesByDayAndTask(IEnumerable<ScheduledItem> items)
+            => items.GroupBy(i => (i.Date, i.MaTask)).Select(g => (g.Key.Date, g.Key.MaTask, g.Sum(i => i.SoPhut)))
+                .OrderBy(x => x.Date).ThenBy(x => x.MaTask).ToList();
+
+        private static List<(DateTime, Guid, int)> MinutesByDayAndTask(IEnumerable<ScheduleDay> days)
+            => days.SelectMany(d => d.Tasks.Select(t => (d.Date, t.MaTask, t.SoPhut)))
+                .GroupBy(x => (x.Date, x.MaTask)).Select(g => (g.Key.Date, g.Key.MaTask, g.Sum(x => x.SoPhut)))
+                .OrderBy(x => x.Date).ThenBy(x => x.MaTask).ToList();
+
+        [Fact]
+        public void EveryRow_CarriesItsTaskId_OnBothPaths_IncludingTheFallback()
+        {
+            Assert.Contains(SoeG31Scenarios.All, r => r.PostponesOverdueWork); // the fallback is exercised
+
+            foreach (var run in SoeG31Scenarios.All)
+            {
+                Assert.Equal(MinutesByDayAndTask(run.AllocatorItems), MinutesByDayAndTask(run.AllocatorDays));
+                Assert.Equal(
+                    MinutesByDayAndTask(run.PostponesOverdueWork ? run.AllocatorItems : run.OptimizedItems),
+                    MinutesByDayAndTask(RunDecorator(run.Scenario)));
+            }
+        }
+
         // ---- Projection invariants on changed schedules ----
 
         [Fact]

@@ -33,6 +33,7 @@ namespace SmartStudyPlanner.Services.Soe
                     var day = dayByDate[date];
                     day.Tasks.Add(new ScheduledTask
                     {
+                        MaTask = task.Key,
                         TenTask = parts.Count == 1 ? first.TenTaskGoc : $"{first.TenTaskGoc} (Phần {n + 1})",
                         TenMon = first.TenMon,
                         SoPhut = minutes,
