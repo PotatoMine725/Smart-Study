@@ -6,6 +6,7 @@ using SmartStudyPlanner.Models;
 using SmartStudyPlanner.Services;
 using SmartStudyPlanner.Core.Risk.Contracts;
 using SmartStudyPlanner.Services.Pipeline;
+using SmartStudyPlanner.Services.Strategies;
 using SmartStudyPlanner.Services.Telemetry;
 using System;
 using System.Collections.Generic;
@@ -25,7 +26,15 @@ namespace SmartStudyPlanner.ViewModels
         private readonly IPipelineOrchestrator _pipelineOrchestrator;
         private readonly IStudyTelemetry _telemetry;
         private readonly IStreakManager _streak;
+        private readonly IClock _clock;
         private HocKy _hocKyHienTai;
+
+        // Thứ tự lát trong biểu đồ và chú giải: nặng nhất trước.
+        private static readonly TaskDisplayStatus[] ThuTuTrangThai =
+        {
+            TaskDisplayStatus.Overdue, TaskDisplayStatus.Urgent, TaskDisplayStatus.Warn,
+            TaskDisplayStatus.Safe, TaskDisplayStatus.Done
+        };
 
         [ObservableProperty] private string tieuDe;
         [ObservableProperty] private string thongKe;
@@ -48,14 +57,14 @@ namespace SmartStudyPlanner.ViewModels
 
         public bool HasAdaptations => AdaptationItems.Count > 0;
 
-        public string TyLeHoanThanhText
+        public string TyLeAnToanTop5Text
         {
             get
             {
                 var total = Top5Task?.Count ?? 0;
-                if (total == 0) return "0%";
-                var done = Top5Task!.Count(t => t.MucDoCanhBao == "An toàn");
-                return $"{done * 100 / total}%";
+                if (total == 0) return "—";
+                var safe = Top5Task!.Count(t => t.TrangThaiHienThi == TaskDisplayStatus.Safe);
+                return $"{Math.Round(safe * 100.0 / total, MidpointRounding.AwayFromZero):0}%";
             }
         }
 
@@ -70,11 +79,12 @@ namespace SmartStudyPlanner.ViewModels
                 ServiceLocator.Get<IRiskAnalyzer>(),
                 ServiceLocator.Get<IPipelineOrchestrator>(),
                 ServiceLocator.Get<IStudyTelemetry>(),
-                ServiceLocator.Get<IStreakManager>())
+                ServiceLocator.Get<IStreakManager>(),
+                ServiceLocator.Get<IClock>())
         {
         }
 
-        public DashboardViewModel(HocKy hocKy, IHocKyRepository hocKyRepository, IDecisionEngine decisionEngine, IWorkloadService workloadService, IRiskAnalyzer riskAnalyzer, IPipelineOrchestrator pipelineOrchestrator, IStudyTelemetry telemetry, IStreakManager streak)
+        public DashboardViewModel(HocKy hocKy, IHocKyRepository hocKyRepository, IDecisionEngine decisionEngine, IWorkloadService workloadService, IRiskAnalyzer riskAnalyzer, IPipelineOrchestrator pipelineOrchestrator, IStudyTelemetry telemetry, IStreakManager streak, IClock? clock = null)
         {
             _hocKyHienTai = hocKy;
             _hocKyRepository = hocKyRepository;
@@ -84,8 +94,12 @@ namespace SmartStudyPlanner.ViewModels
             _pipelineOrchestrator = pipelineOrchestrator;
             _telemetry = telemetry;
             _streak = streak;
+            _clock = clock ?? new SystemClock();
             LoadDuLieuDashboard();
         }
+
+        /// <summary>Tính lại phần hiển thị khi sang ngày mới. Không lưu, không ghi nhận là một lần mở trang.</summary>
+        public void LamMoiTheoNgay() => TinhLaiDashboard(laMotLanMo: false);
 
         private void ApplyAdaptations(IReadOnlyList<AdaptationSuggestion> adaptations)
         {
@@ -93,7 +107,9 @@ namespace SmartStudyPlanner.ViewModels
             foreach (var a in adaptations.Take(5)) AdaptationItems.Add(a);
         }
 
-        public void LoadDuLieuDashboard()
+        public void LoadDuLieuDashboard() => TinhLaiDashboard(laMotLanMo: true);
+
+        private void TinhLaiDashboard(bool laMotLanMo)
         {
             try
             {
@@ -101,12 +117,14 @@ namespace SmartStudyPlanner.ViewModels
                 HasError = false;
                 EmptyStateMessage = "Chưa có dữ liệu để hiển thị.";
                 TieuDe = $"TỔNG QUAN - {_hocKyHienTai.Ten.ToUpper()}";
-                _telemetry.Track("dashboard_open", new Dictionary<string, string> { ["semester"] = _hocKyHienTai.Ten });
+                if (laMotLanMo)
+                    _telemetry.Track("dashboard_open", new Dictionary<string, string> { ["semester"] = _hocKyHienTai.Ten });
 
+                var now = _clock.Now; // một mốc thời gian cho cả lần tính
                 var pipelineResult = _pipelineOrchestrator.Execute(new PipelineContext
                 {
                     Semester = _hocKyHienTai,
-                    ReferenceTime = DateTimeOffset.Now,
+                    ReferenceTime = new DateTimeOffset(now),
                     Settings = new PipelineUserSettings
                     {
                         EnableRiskAssessment = true,
@@ -115,14 +133,14 @@ namespace SmartStudyPlanner.ViewModels
                     }
                 });
 
-                var summary = BuildDashboardSummary(pipelineResult);
+                var summary = BuildDashboardSummary(pipelineResult, now.Date);
                 ApplySummary(summary);
                 ApplyChartData(summary);
                 ApplySchedule(summary.ScheduleDay);
                 ApplyAdaptations(pipelineResult.Adaptations);
                 ApplyStreak();
 
-                HasData = summary.TopTasks.Count > 0 || summary.ScheduleDay?.Tasks.Count > 0;
+                HasData = summary.TaskCounts.Sum() > 0 || summary.ScheduleDay?.Tasks.Count > 0;
                 if (!HasData)
                     EmptyStateMessage = "Bạn chưa có task hoạt động. Hãy thêm task mới ở màn Môn học & Bài tập.";
             }
@@ -136,12 +154,12 @@ namespace SmartStudyPlanner.ViewModels
             {
                 IsLoading = false;
                 OnPropertyChanged(nameof(SoTaskHomNay));
-                OnPropertyChanged(nameof(TyLeHoanThanhText));
+                OnPropertyChanged(nameof(TyLeAnToanTop5Text));
                 OnPropertyChanged(nameof(HasAdaptations));
             }
         }
 
-        private DashboardSummary BuildDashboardSummary(PipelineExecutionResult pipelineResult)
+        private DashboardSummary BuildDashboardSummary(PipelineExecutionResult pipelineResult, DateTime today)
         {
             var todaySchedule = pipelineResult.Schedule.FirstOrDefault();
             var riskById = pipelineResult.RiskReport.ToDictionary(r => r.TaskId);
@@ -152,7 +170,7 @@ namespace SmartStudyPlanner.ViewModels
             var taskCounts = new List<int>();
             var expectedMinutes = new List<double>();
             var actualMinutes = new List<double>();
-            int countKhanCap = 0, countChuY = 0, countAnToan = 0, countDaXong = 0;
+            var statusCounts = new Dictionary<TaskDisplayStatus, int>();
 
             foreach (var mon in _hocKyHienTai.DanhSachMonHoc)
             {
@@ -168,13 +186,10 @@ namespace SmartStudyPlanner.ViewModels
                     expected += _decisionEngine.CalculateRawSuggestedMinutes(task);
                     actual += task.ThoiGianDaHoc;
 
-                    var warningLevel = GetWarningLevel(task);
-                    if (task.TrangThai == StudyTaskStatus.HoanThanh) countDaXong++;
-                    else if (task.DiemUuTien >= 80) countKhanCap++;
-                    else if (task.DiemUuTien >= 50) countChuY++;
-                    else countAnToan++;
+                    var status = TaskStatusEvaluator.Evaluate(task, today);
+                    statusCounts[status] = statusCounts.GetValueOrDefault(status) + 1;
 
-                    if (task.TrangThai != StudyTaskStatus.HoanThanh)
+                    if (status != TaskDisplayStatus.Done)
                     {
                         var risk = riskById.TryGetValue(task.MaTask, out var cached)
                             ? cached
@@ -187,7 +202,8 @@ namespace SmartStudyPlanner.ViewModels
                             TenTask = task.TenTask,
                             HanChot = task.HanChot,
                             DiemUuTien = task.DiemUuTien,
-                            MucDoCanhBao = warningLevel,
+                            MucDoCanhBao = TaskStatusPresentation.Label(status),
+                            TrangThaiHienThi = status,
                             ThoiGianGoiY = isMl ? $"{prediction.Minutes} phút" : _decisionEngine.SuggestStudyTime(task),
                             TaskGoc = task,
                             MonHocGoc = mon,
@@ -218,10 +234,7 @@ namespace SmartStudyPlanner.ViewModels
                 taskCounts,
                 expectedMinutes,
                 actualMinutes,
-                countKhanCap,
-                countChuY,
-                countAnToan,
-                countDaXong,
+                statusCounts,
                 todaySchedule);
         }
 
@@ -236,10 +249,9 @@ namespace SmartStudyPlanner.ViewModels
         {
             // Status donut
             TrangThaiSegments.Clear();
-            if (summary.UrgentCount    > 0) TrangThaiSegments.Add(new StatusSegment("Urgent", "Khẩn cấp", summary.UrgentCount));
-            if (summary.AttentionCount > 0) TrangThaiSegments.Add(new StatusSegment("Warn",   "Chú ý",    summary.AttentionCount));
-            if (summary.SafeCount      > 0) TrangThaiSegments.Add(new StatusSegment("Safe",   "An toàn",  summary.SafeCount));
-            if (summary.CompletedCount > 0) TrangThaiSegments.Add(new StatusSegment("Done",   "Đã xong",  summary.CompletedCount));
+            foreach (var status in ThuTuTrangThai)
+                if (summary.StatusCounts.TryGetValue(status, out int count))
+                    TrangThaiSegments.Add(new StatusSegment(status.ToString(), TaskStatusPresentation.Label(status), count));
 
             // Time progress bars - top 5 subjects by peak time
             TienDoThoiGian.Clear();
@@ -284,14 +296,6 @@ namespace SmartStudyPlanner.ViewModels
         {
             var dataStreak = _streak.GetCurrentStreak();
             ChuoiStreak = $"🔥 {dataStreak.StreakCount} Ngày";
-        }
-
-        private static string GetWarningLevel(StudyTask task)
-        {
-            if (task.TrangThai == StudyTaskStatus.HoanThanh) return "Đã xong";
-            if (task.DiemUuTien >= 80) return "Khẩn cấp";
-            if (task.DiemUuTien >= 50) return "Chú ý";
-            return "An toàn";
         }
 
         private static string TruncateLabel(string label)
@@ -341,10 +345,7 @@ namespace SmartStudyPlanner.ViewModels
             IReadOnlyList<int> TaskCounts,
             IReadOnlyList<double> ExpectedMinutes,
             IReadOnlyList<double> ActualMinutes,
-            int UrgentCount,
-            int AttentionCount,
-            int SafeCount,
-            int CompletedCount,
+            IReadOnlyDictionary<TaskDisplayStatus, int> StatusCounts,
             ScheduleDay? ScheduleDay);
     }
 }

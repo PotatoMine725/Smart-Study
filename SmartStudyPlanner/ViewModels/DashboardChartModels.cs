@@ -2,7 +2,7 @@ namespace SmartStudyPlanner.ViewModels
 {
     /// <summary>
     /// One slice of the status donut chart.
-    /// Key ∈ {"Urgent","Warn","Safe","Done"} — resolved to SeverityXxx brush by DonutChart.
+    /// Key is a TaskDisplayStatus name — resolved to SeverityXxx brush by TaskStatusPresentation.BrushKey.
     /// </summary>
     public sealed record StatusSegment(string Key, string Label, int Count);
 

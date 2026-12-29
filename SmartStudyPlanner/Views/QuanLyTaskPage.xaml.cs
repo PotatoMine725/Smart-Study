@@ -1,4 +1,6 @@
 ﻿using SmartStudyPlanner.Models;
+using SmartStudyPlanner.Services;
+using SmartStudyPlanner.Services.Strategies;
 using SmartStudyPlanner.ViewModels;
 using System.Windows.Controls;
 using System.Windows.Navigation;
@@ -22,6 +24,16 @@ namespace SmartStudyPlanner
             _viewModel.OnRefreshGrid = () => dgDanhSachTask.Items.Refresh();
 
             this.DataContext = _viewModel;
+
+            PageDayRefresh.Attach(this, ServiceLocator.Get<IClock>(), LamMoiTheoNgay);
+        }
+
+        // Danh sách được nạp lại theo điểm mới nên phải chọn lại dòng đang chọn.
+        private void LamMoiTheoNgay()
+        {
+            var selected = dgDanhSachTask.SelectedItem;
+            _viewModel.LamMoiTheoNgay();
+            dgDanhSachTask.SelectedItem = selected;
         }
     }
 }

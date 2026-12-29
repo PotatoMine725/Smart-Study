@@ -1,4 +1,6 @@
 ﻿using SmartStudyPlanner.Models;
+using SmartStudyPlanner.Services;
+using SmartStudyPlanner.Services.Strategies;
 using SmartStudyPlanner.ViewModels;
 using System.Windows;
 using System.Windows.Controls;
@@ -32,6 +34,8 @@ namespace SmartStudyPlanner
 
             // 3. Gắn não vào Giao diện
             this.DataContext = _viewModel;
+
+            PageDayRefresh.Attach(this, ServiceLocator.Get<IClock>(), _viewModel.LamMoiTheoNgay);
         }
 
         // Hàm này vẫn cần thiết vì mỗi khi người dùng ấn nút "Back" từ trang khác về đây, 

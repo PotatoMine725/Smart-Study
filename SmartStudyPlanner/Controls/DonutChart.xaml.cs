@@ -161,16 +161,7 @@ namespace SmartStudyPlanner.Controls
         }
 
         private WpfBrush GetBrushForKey(string key)
-        {
-            var resKey = key switch
-            {
-                "Urgent" => "SeverityUrgent",
-                "Warn"   => "SeverityWarn",
-                "Safe"   => "SeveritySafe",
-                "Done"   => "SeverityDone",
-                _        => "SeveritySafe"
-            };
-            return TryFindResource(resKey) as WpfBrush ?? System.Windows.SystemColors.HighlightBrush;
-        }
+            => TryFindResource(Services.TaskStatusPresentation.BrushKey(key)) as WpfBrush
+                ?? System.Windows.SystemColors.HighlightBrush;
     }
 }

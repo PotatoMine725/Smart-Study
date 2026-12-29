@@ -1,6 +1,9 @@
 # UI/UX Improvement Plan — Fidelity Closure + Mobile-Ready Polish
 
 > Date: 2026-07-05 · Branch: `ui_rf` · Status: PROPOSED
+> **Partly superseded 2026-12-29** by [the desktop UI/UX rollout](2026-12-29-wpf-ui-ux-rollout.md): palette and layout
+> follow that plan, and the capacity maximum is 8 h, not 10 h. Still in force: Focus Mode as a normal resizable window with
+> the "Ghim trên cùng" toggle, off by default.
 > Commits split per concern. GitNexus impact analysis required before any C#/VM edit.
 
 ## Context

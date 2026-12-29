@@ -4,6 +4,12 @@
 >
 > Format: one row per shipped change, newest first. Verification column shows the test count at the time of merge.
 
+## 2026-12-29 — UI/UX rollout **S01**: overdue tasks are labelled "Quá hạn" — *display change; no schema change*
+
+| Area | Change | Verification |
+|---|---|---|
+| S01 ([plan](plans/2026-12-29-wpf-ui-ux-rollout.md) Phase 0) | An open task whose deadline is before today is now "Quá hạn". Before this, one that was more than 3 days late scored 0 and read "An toàn". `TaskStatusEvaluator` (Core) is the only classifier: Dashboard rows, counts, donut, legend and the subject task list all use it. The KPI "Hoàn thành · Top 5", which counted safe tasks, is now "An toàn trong Top 5" (rounded; `—` when nothing is open). A semester whose tasks are all done no longer shows the empty state. Labels refresh when the local day changes, without saving | See the [report](reports/2026-12-29-ui-s01-overdue-status.md) |
+
 ## 2026-12-25 — **G3-1**: the Epic 3 optimizer runs in production — *behaviour change in about one schedule in six; no schema change*
 
 | Area | Change | Verification |
