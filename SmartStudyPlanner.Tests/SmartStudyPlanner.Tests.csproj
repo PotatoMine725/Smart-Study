@@ -17,6 +17,7 @@
   <ItemGroup>
     <ProjectReference Include="..\SmartStudyPlanner.Core\SmartStudyPlanner.Core.csproj" />
     <ProjectReference Include="..\SmartStudyPlanner\SmartStudyPlanner.csproj" />
+    <ProjectReference Include="..\tools\TokenGen\TokenGen.csproj" />
   </ItemGroup>
 
   <ItemGroup>

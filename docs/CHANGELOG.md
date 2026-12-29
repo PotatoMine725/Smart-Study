@@ -4,6 +4,13 @@
 >
 > Format: one row per shipped change, newest first. Verification column shows the test count at the time of merge.
 
+## 2026-12-29 — UI/UX rollout **S00, S07**: theme files generated from tokens; task ID on schedule rows — *no visible change; no schema change*
+
+| Area | Change | Verification |
+|---|---|---|
+| S00 ([plan](plans/2026-12-29-wpf-ui-ux-rollout.md) Phase 1; P2 of the [mobile spec](specs/2026-10-31-mobile-companion-direction.md)) | `design-tokens.json` is the source of `LightTheme.xaml`, `DarkTheme.xaml` and `SubjectPalette.xaml`. `dotnet run --project tools/TokenGen` writes them. A test fails when they drift | Every key and colour equals the previous file, compared by script; 11 new tests |
+| S07 (plan Phase 4) | `ScheduledTask.MaTask` is set by the allocator and by the optimized projection | Schedules of 350 scenarios identical before and after; 4 new tests |
+
 ## 2026-12-29 — UI/UX rollout **S01**: overdue tasks are labelled "Quá hạn" — *display change; no schema change*
 
 | Area | Change | Verification |

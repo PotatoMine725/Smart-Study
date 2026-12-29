@@ -1,0 +1,59 @@
+{
+  "themed": [
+    { "group": "Base surfaces", "colors": {
+      "AppBackground":            { "light": "#F4F6F7", "dark": "#0F172A" },
+      "CardBackground":           { "light": "#FFFFFF", "dark": "#1E293B" },
+      "StatCardBackground":       { "light": "#FFFFFF", "dark": "#1E293B" },
+      "ChartBackground":          { "light": "#F8FAFC", "dark": "#1A2536" },
+      "SurfaceHover":             { "light": "#F1F5F9", "dark": "#334155" }
+    } },
+    { "group": "Text", "colors": {
+      "PrimaryText":              { "light": "#1E293B", "dark": "#F1F5F9" },
+      "SecondaryText":            { "light": "#64748B", "dark": "#94A3B8" }
+    } },
+    { "group": "Borders", "colors": {
+      "BorderColor":              { "light": "#E2E8F0", "dark": "#334155" }
+    } },
+    { "group": "Accent (blue)", "colors": {
+      "AccentColor":              { "light": "#2563EB", "dark": "#3B82F6" },
+      "AccentHover":              { "light": "#1D4ED8", "dark": "#2563EB" },
+      "AccentText":               { "light": "#2563EB", "dark": "#60A5FA" }
+    } },
+    { "group": "Semantic", "colors": {
+      "DangerColor":              { "light": "#DC2626", "dark": "#F87171" },
+      "DangerBackground":         { "light": "#FEE2E2", "dark": "#1F0606" },
+      "WarningColor":             { "light": "#A85900", "dark": "#FCD34D" },
+      "WarningBackground":        { "light": "#FEF3C7", "dark": "#1C0D00" },
+      "SuccessColor":             { "light": "#16A34A", "dark": "#4ADE80" },
+      "SuccessBackground":        { "light": "#DCFCE7", "dark": "#022C0D" }
+    } },
+    { "group": "Sidebar (dark sidebar on light theme — intentional)", "colors": {
+      "SidebarBackground":        { "light": "#1E293B", "dark": "#020617" },
+      "SidebarBorder":            { "light": "#334155", "dark": "#1E293B" },
+      "SidebarText":              { "light": "#CBD5E1", "dark": "#94A3B8" },
+      "SidebarActiveBackground":  { "light": "#334155", "dark": "#1E293B" },
+      "SidebarActiveText":        { "light": "#F1F5F9", "dark": "#F8FAFC" },
+      "SidebarIconColor":         { "light": "#94A3B8", "dark": "#64748B" },
+      "SidebarHoverBackground":   { "light": "#2D3F57", "dark": "#0F172A" },
+      "SidebarHoverText":         { "light": "#E2E8F0", "dark": "#E2E8F0" }
+    } }
+  ],
+  "fixed": [
+    { "group": "Subject identity, in SubjectToBrushConverter order", "colors": {
+      "SubjectColor1":            "#6366F1",
+      "SubjectColor2":            "#14B8A6",
+      "SubjectColor3":            "#F59E0B",
+      "SubjectColor4":            "#F43F5E",
+      "SubjectColor5":            "#8B5CF6",
+      "SubjectColor6":            "#06B6D4"
+    } },
+    { "group": "Severity ramp, for charts, meters and status pills", "colors": {
+      "SeverityOverdue":          "#C93757",
+      "SeverityUrgent":           "#FB3B53",
+      "SeverityWarn":             "#F0A92B",
+      "SeveritySafe":             "#1FB87A",
+      "SeverityDone":             "#7888A6",
+      "SeverityHigh":             "#FF7A45"
+    } }
+  ]
+}
