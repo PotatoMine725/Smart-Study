@@ -225,6 +225,16 @@ namespace SmartStudyPlanner
                 return;
             }
 
+            // Đang có phiên học: đưa cửa sổ học lên, để số phút được ghi trước khi thoát.
+            foreach (Window window in System.Windows.Application.Current.Windows)
+                if (window is FocusWindow)
+                {
+                    HienThiUngDung();
+                    window.Activate();
+                    _shell.ShowNotice("Kết thúc phiên học trước khi thoát.");
+                    return;
+                }
+
             _thucSuMuonTat = true;
             // Nhớ dọn dẹp cái icon rác dưới khay hệ thống trước khi ngắt thở
             if (_notifyIcon != null)

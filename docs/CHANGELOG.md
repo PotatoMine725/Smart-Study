@@ -4,6 +4,12 @@
 >
 > Format: one row per shipped change, newest first. Verification column shows the test count at the time of merge.
 
+## 2026-12-29 — UI/UX rollout S09: focus session
+
+| Area | Change | Verification |
+|---|---|---|
+| Focus Mode | An ordinary resizable window instead of a full-screen lock, with an optional pin on top. The result of a session is fixed once with constant IDs, so a retry after a failed save writes only what is missing and never adds minutes twice. X and Alt+F4 end the session like the emergency exit. Leaving within the first minute writes no log. Notes and links are shown. Only http and https links open, in the task form too | FocusSessionTests, FocusViewModelA6Tests, FocusViewModelStreakTests, FocusViewModelOutcomeLogTests |
+
 ## 2026-12-29 — UI/UX rollout S08: dashboard
 
 | Area | Change | Verification |

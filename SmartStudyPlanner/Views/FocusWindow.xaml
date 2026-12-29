@@ -1,82 +1,98 @@
 <Window x:Class="SmartStudyPlanner.Views.FocusWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Focus Mode"
+        xmlns:conv="clr-namespace:SmartStudyPlanner.Converters"
+        x:Name="Self" Title="Phiên tập trung"
         Icon="pack://application:,,,/Assets/icon.ico"
-        WindowState="Maximized"
-        Topmost="True"
-        WindowStyle="None"
-        Background="{DynamicResource AppBackground}">
-    <Grid>
-        <Button Content="✖ Thoát khẩn cấp"
-                Command="{Binding ThoatKhanCapCommand}"
-                HorizontalAlignment="Right"
-                VerticalAlignment="Top"
-                Margin="20"
-                Background="Transparent"
-                Foreground="{DynamicResource SecondaryText}"
-                FontSize="16"
-                FontWeight="Bold"
-                BorderBrush="Transparent"
-                Cursor="Hand"/>
+        Width="560" Height="640" MinWidth="420" MinHeight="460"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="True"
+        Background="{DynamicResource CardBackground}" FontFamily="Segoe UI">
+    <Window.Resources>
+        <conv:SubjectToBrushConverter x:Key="SubjectBrush"/>
+    </Window.Resources>
+    <DockPanel Margin="24,16">
+        <!-- Ghim: cửa sổ học nằm trên mọi cửa sổ khác -->
+        <CheckBox DockPanel.Dock="Top" HorizontalAlignment="Right" Content="Ghim trên cùng" Foreground="{DynamicResource SecondaryText}"
+                  FontSize="{StaticResource FontSmall}" VerticalContentAlignment="Center" Padding="6,0,0,0" FocusVisualStyle="{StaticResource AppFocusVisual}"
+                  IsChecked="{Binding Topmost, ElementName=Self, Mode=TwoWay}"/>
 
-        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-            <TextBlock Text="{Binding TrangThaiText}"
-                       Foreground="{Binding MauTrangThai}"
-                       FontSize="36"
-                       FontWeight="Bold"
-                       HorizontalAlignment="Center"
-                       Margin="0,0,0,20"/>
-
-            <TextBlock Text="{Binding TieuDeTask}"
-                       Foreground="{DynamicResource PrimaryText}"
-                       FontSize="20"
-                       HorizontalAlignment="Center"
-                       Margin="0,0,0,40"/>
-
-            <TextBlock Text="{Binding ThoiGianHienThi}"
-                       Foreground="{DynamicResource PrimaryText}"
-                       FontSize="120"
-                       FontWeight="Bold"
-                       HorizontalAlignment="Center"
-                       Margin="0,0,0,50"/>
-
-            <TextBlock Text="{Binding TienDoText}"
-                       Foreground="{DynamicResource SecondaryText}"
-                       FontSize="24"
-                       HorizontalAlignment="Center"
-                       Margin="0,0,0,40"
-                       FontStyle="Italic"/>
-
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                <Button Content="▶ Bắt Đầu"
-                        Command="{Binding BatDauCommand}"
-                        Width="120"
-                        Height="50"
-                        FontSize="18"
-                        FontWeight="Bold"
-                        Style="{StaticResource AppPrimaryButton}"
-                        Margin="0,0,20,0"
-                        Cursor="Hand"/>
-                <Button Content="⏸ Tạm Dừng"
-                        Command="{Binding TamDungCommand}"
-                        Width="120"
-                        Height="50"
-                        FontSize="18"
-                        FontWeight="Bold"
-                        Style="{StaticResource AppSecondaryButton}"
-                        Margin="0,0,20,0"
-                        Cursor="Hand"/>
-                <Button Content="✅ Đã Xong"
-                        Command="{Binding HoanThanhCommand}"
-                        Width="120"
-                        Height="50"
-                        FontSize="18"
-                        FontWeight="Bold"
-                        Style="{StaticResource AppDangerButton}"
-                        Cursor="Hand"/>
-            </StackPanel>
+        <StackPanel DockPanel.Dock="Bottom" Margin="0,16,0,0">
+            <WrapPanel HorizontalAlignment="Center">
+                <Button Style="{StaticResource LineButton}" Height="44" MinWidth="140" Margin="5" Command="{Binding TamDungTiepTucCommand}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock>
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource ButtonGlyph}">
+                                    <Setter Property="Text" Value="&#xE768;"/>
+                                    <Style.Triggers><DataTrigger Binding="{Binding DangChay}" Value="True"><Setter Property="Text" Value="&#xE769;"/></DataTrigger></Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <TextBlock>
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Text" Value="Tiếp tục"/>
+                                    <Style.Triggers><DataTrigger Binding="{Binding DangChay}" Value="True"><Setter Property="Text" Value="Tạm dừng"/></DataTrigger></Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource AppPrimaryButton}" Height="44" MinWidth="140" Margin="5" Command="{Binding HoanThanhCommand}">
+                    <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource ButtonGlyph}" Text="&#xE73E;"/><TextBlock Text="Xong bài"/></StackPanel>
+                </Button>
+            </WrapPanel>
+            <Button Style="{StaticResource LinkButton}" Foreground="{DynamicResource StatusOverdueText}" HorizontalAlignment="Center" Margin="0,8,0,0"
+                    Content="Thoát khẩn cấp" Command="{Binding ThoatKhanCapCommand}"/>
+            <TextBlock Style="{StaticResource MutedText}" TextAlignment="Center" Margin="0,4,0,0"
+                       Text="Thoát sẽ ghi số phút học trọn vẹn và giữ bài chưa xong."/>
         </StackPanel>
-    </Grid>
-</Window>
 
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel VerticalAlignment="Center" Margin="0,8">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                    <Border Style="{StaticResource SubjectIndicator}" Background="{Binding TaskHienTai.TenMonHoc, Converter={StaticResource SubjectBrush}}"/>
+                    <TextBlock Text="{Binding TaskHienTai.TenMonHoc}" Style="{StaticResource BodyText}"/>
+                </StackPanel>
+                <TextBlock Text="{Binding TieuDeTask}" Style="{StaticResource PageTitle}" TextAlignment="Center" Margin="0,8,0,0"/>
+                <TextBlock Text="{Binding ThoiGianHienThi}" FontSize="84" FontWeight="Bold" TextAlignment="Center" Foreground="{DynamicResource PrimaryText}"
+                           AutomationProperties.Name="Thời gian còn lại"/>
+                <TextBlock Text="{Binding TrangThaiText}" TextAlignment="Center" FontSize="{StaticResource FontSectionTitle}" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Foreground" Value="{DynamicResource AccentColor}"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding DangHoc}" Value="False"><Setter Property="Foreground" Value="{DynamicResource StatusWarnText}"/></DataTrigger>
+                                <DataTrigger Binding="{Binding DangChay}" Value="False"><Setter Property="Foreground" Value="{DynamicResource SecondaryText}"/></DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <TextBlock Text="{Binding TienDoText}" Style="{StaticResource MutedText}" TextAlignment="Center" Margin="0,6,0,0"/>
+
+                <Border Margin="0,18,0,0" Padding="14" Background="{DynamicResource SurfaceHover}" CornerRadius="{StaticResource RadiusControl}">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Style.Triggers><DataTrigger Binding="{Binding GhiChu}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <TextBlock Text="{Binding GhiChu}" Style="{StaticResource BodyText}"/>
+                </Border>
+                <ItemsControl ItemsSource="{Binding TaiLieu}" IsTabStop="False" Margin="0,8,0,0" AutomationProperties.Name="Tài liệu">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Style="{StaticResource WideRowButton}" ToolTip="{Binding Url}" AutomationProperties.Name="{Binding Title, StringFormat=Mở {0}}"
+                                    Command="{Binding DataContext.MoTaiLieuCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
+                                <WrapPanel>
+                                    <TextBlock Style="{StaticResource ButtonGlyph}" Text="&#xE71B;"/>
+                                    <TextBlock Text="{Binding Title}" Style="{StaticResource BodyText}" Foreground="{DynamicResource AccentColor}" Margin="0,0,10,0"/>
+                                    <TextBlock Text="{Binding DomainHost}" Style="{StaticResource MutedText}" VerticalAlignment="Center"/>
+                                </WrapPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>
