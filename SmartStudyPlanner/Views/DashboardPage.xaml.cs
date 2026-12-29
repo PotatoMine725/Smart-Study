@@ -2,7 +2,6 @@ using SmartStudyPlanner.Models;
 using SmartStudyPlanner.Services;
 using SmartStudyPlanner.Services.Strategies;
 using SmartStudyPlanner.ViewModels;
-using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -24,11 +23,7 @@ namespace SmartStudyPlanner
             {
                 OnNavigate = request => ServiceLocator.Get<INavigationService>().Navigate(request),
                 OnNewTask = () => editor.OpenNew(hocKy, null),
-                OnOpenTask = taskId =>
-                {
-                    var mon = hocKy.DanhSachMonHoc.First(m => m.DanhSachTask.Any(t => t.MaTask == taskId));
-                    editor.OpenTask(hocKy, mon, mon.DanhSachTask.First(t => t.MaTask == taskId));
-                },
+                OnOpenTask = taskId => editor.OpenTask(hocKy, taskId),
                 OnNotice = shell.ShowNotice
             };
             DataContext = _viewModel;

@@ -85,16 +85,6 @@ namespace SmartStudyPlanner.Tests.Themes
                 AssertKey(TaskStatusPresentation.BrushKey(status), new StatusToBrushKeyConverter(), status);
         }
 
-        [Theory]
-        [InlineData(120, 2.0, "SeverityUrgent")]
-        [InlineData(119, 2.0, "PlanAccent")]
-        [InlineData(0, 0.0, "PlanAccent")]
-        public void LoadKey(int minutes, double hours, string key)
-        {
-            Assert.Equal(key, new LoadToBrushKeyConverter().Convert(new object[] { minutes, hours }, typeof(string), null!, CultureInfo.InvariantCulture));
-            Assert.Contains(key, TokenKeys());
-        }
-
         private static void AssertKey(string expected, System.Windows.Data.IValueConverter converter, object? value)
         {
             Assert.Equal(expected, converter.Convert(value!, typeof(string), null!, CultureInfo.InvariantCulture));

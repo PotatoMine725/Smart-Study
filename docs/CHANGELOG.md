@@ -4,6 +4,12 @@
 >
 > Format: one row per shipped change, newest first. Verification column shows the test count at the time of merge.
 
+## 2026-12-29 — UI/UX rollout S10: workload
+
+| Area | Change | Verification |
+|---|---|---|
+| Workload Balancer | The load chart shows minutes above each bar, a dashed limit line and a "Đã đầy" label; clicking a bar scrolls to that day. Rows open the task in the side panel or start a study session by task ID; a task that changed refreshes the schedule and says so. Moving the slider changes nothing until "Xếp lịch lại"; editing a task meanwhile keeps the applied limit. Success is a toast instead of a message box. Tasks more than 3 days late are counted. The slider follows the theme | WorkloadBalancerViewModelTests, WorkloadBalancerPageSourceTests, full suite; page viewed at 1280×860 and 680×480 |
+
 ## 2026-12-29 — UI/UX rollout S09: focus session
 
 | Area | Change | Verification |

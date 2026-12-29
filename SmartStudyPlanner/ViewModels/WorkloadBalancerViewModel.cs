@@ -2,16 +2,25 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SmartStudyPlanner.Models;
 using SmartStudyPlanner.Services;
+using SmartStudyPlanner.Services.Strategies;
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace SmartStudyPlanner.ViewModels
 {
+    /// <summary>Một ngày trong lịch. Tỉ lệ và nhãn đo theo mức sức học đã dùng để dựng lịch này.</summary>
+    /// <param name="Percent">0–100 so với giới hạn của ngày.</param>
+    public sealed record WorkloadDay(string Title, string Minutes, double Percent, bool IsFull, string Badge, IReadOnlyList<StudyPart> Parts);
+
     public partial class WorkloadBalancerViewModel : ObservableObject
     {
         private readonly HocKy _hocKy;
         private readonly IWorkloadService _workloadService;
-        private readonly Action<string> _notify;
+        private readonly StudyStarter? _starter;
+        private readonly IClock _clock;
 
         /// <summary>Mức sức học slider đang trỏ tới. Đổi ngay khi người dùng kéo.</summary>
         [ObservableProperty]
@@ -19,16 +28,23 @@ namespace SmartStudyPlanner.ViewModels
         private double capacityHours;
 
         /// <summary>
-        /// Mức sức học mà <see cref="Schedule"/> hiện tại THỰC SỰ được dựng bằng. Biểu đồ và
-        /// meter phải đo theo giá trị này, không phải theo <see cref="CapacityHours"/>: một
-        /// property phục vụ hai vai chính là lỗi gốc — kéo slider chỉ chạy lại converter, nên
-        /// màn hình vẽ phân bổ CŨ đo bằng mức trần MỚI.
+        /// Mức sức học mà <see cref="Schedule"/> hiện tại THỰC SỰ được dựng bằng. Biểu đồ đo theo giá trị
+        /// này, không theo <see cref="CapacityHours"/>: nếu không, kéo slider sẽ vẽ phân bổ CŨ đo bằng mức
+        /// trần MỚI.
         /// </summary>
         [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(IsScheduleStale))]
+        [NotifyPropertyChangedFor(nameof(IsScheduleStale), nameof(ChuThichGioiHan), nameof(CanhBaoLichCu))]
         private double renderedCapacityHours;
 
         [ObservableProperty] private ObservableCollection<ScheduleDay> schedule = new();
+        [ObservableProperty] private bool isEmpty;
+        [ObservableProperty] private string tongKet = string.Empty;
+
+        /// <summary>Null khi không có bài nào trễ quá 3 ngày.</summary>
+        [ObservableProperty] private string? baiTreChuaXepLich;
+
+        /// <summary>Các ngày có bài, theo thứ tự ngày.</summary>
+        public ObservableCollection<WorkloadDay> Days { get; } = new();
 
         /// <summary>
         /// Biểu đồ đang mô tả một mức sức học khác mức slider đang trỏ tới. 0.01 là chặn
@@ -37,44 +53,104 @@ namespace SmartStudyPlanner.ViewModels
         /// </summary>
         public bool IsScheduleStale => Math.Abs(CapacityHours - RenderedCapacityHours) > 0.01;
 
+        public string ChuThichGioiHan => $"Đường nét đứt là giới hạn {RenderedCapacityHours * 60:0} phút mỗi ngày. Bấm một cột để xem ngày đó.";
+        public string CanhBaoLichCu => $"Lịch bên dưới vẫn theo mức {RenderedCapacityHours:0.#} giờ/ngày. Bấm Xếp lịch lại để áp dụng mức mới.";
+
+        public Action<NavigationRequest>? OnNavigate { get; set; }
+        public Action<Guid>? OnOpenTask { get; set; }
+        public Action<string>? OnNotice { get; set; }
+
         // Constructor mặc định — resolve từ DI
         public WorkloadBalancerViewModel(HocKy hocKy)
-            : this(hocKy, ServiceLocator.Get<IWorkloadService>()) { }
+            : this(hocKy, ServiceLocator.Get<IWorkloadService>(), starter: ServiceLocator.Get<StudyStarter>(), clock: ServiceLocator.Get<IClock>()) { }
 
         // Constructor có injection — dùng cho unit test.
-        // notify: seam để test chạy headless; mặc định giữ nguyên MessageBox, không đổi UX.
         public WorkloadBalancerViewModel(
             HocKy hocKy,
             IWorkloadService workloadService,
-            Action<string>? notify = null)
+            Action<string>? notify = null,
+            StudyStarter? starter = null,
+            IClock? clock = null)
         {
             _hocKy = hocKy;
             _workloadService = workloadService;
-            _notify = notify ?? (m => System.Windows.MessageBox.Show(m, "Workload Balancer"));
+            _starter = starter;
+            _clock = clock ?? new SystemClock();
+            OnNotice = notify;
             CapacityHours = _workloadService.GetCapacity();
-            BuildSchedule(notify: false);   // khởi tạo: không popup, tránh modal mỗi lần nav
+            _workloadService.SaveCapacity(CapacityHours);
+            BuildSchedule(CapacityHours);
         }
 
         [RelayCommand]
-        private void GenerateSchedule() => BuildSchedule(notify: true);
-
-        private void BuildSchedule(bool notify)
+        private void GenerateSchedule()
         {
             _workloadService.SaveCapacity(CapacityHours);
+            BuildSchedule(CapacityHours);
+            OnNotice?.Invoke($"Đã xếp lại lịch với giới hạn {CapacityHours:0.#} giờ/ngày.");
+        }
 
-            var generatedList = _workloadService.GenerateSchedule(_hocKy, CapacityHours);
+        /// <summary>Dựng lại sau khi bài thay đổi hoặc sang ngày mới. Giữ mức đang áp dụng: slider có thể
+        /// đang trỏ sang mức người dùng chưa xác nhận.</summary>
+        public void LamMoi() => BuildSchedule(RenderedCapacityHours);
+
+        private void BuildSchedule(double hours)
+        {
+            var today = _clock.Now.Date;
+            var generated = _workloadService.GenerateSchedule(_hocKy, hours).Where(d => d.Tasks.Count > 0).ToList();
+            var tasks = _hocKy.DanhSachMonHoc.SelectMany(m => m.DanhSachTask).ToDictionary(t => t.MaTask);
+            double limit = hours * 60;
 
             Schedule.Clear();
-            foreach (var day in generatedList)
+            Days.Clear();
+            foreach (var day in generated)
             {
-                if (day.Tasks.Count > 0) Schedule.Add(day);
+                Schedule.Add(day);
+                bool full = day.TotalMinutes >= limit - 0.5;
+                Days.Add(new WorkloadDay(day.DisplayName, $"{day.TotalMinutes} phút", Math.Clamp(100 * day.TotalMinutes / limit, 0, 100), full,
+                    full ? "Đã đầy" : $"Còn {limit - day.TotalMinutes:0} phút",
+                    day.Tasks.Where(p => tasks.ContainsKey(p.MaTask)).Select(p => StudyPart.Of(p, tasks[p.MaTask], today)).ToList()));
             }
 
             // Sau điểm này biểu đồ mới được phép đo theo mức vừa dùng.
-            RenderedCapacityHours = CapacityHours;
-
-            if (notify)
-                _notify($"Thuật toán đã xếp lại lịch thành công với giới hạn:\n{CapacityHours} giờ/ngày!");
+            RenderedCapacityHours = hours;
+            IsEmpty = Days.Count == 0;
+            int total = generated.Sum(d => d.TotalMinutes);
+            TongKet = $"Theo điểm ưu tiên · {generated.Count} ngày · {total / 60} giờ {total % 60} phút";
+            BaiTreChuaXepLich = TaskStatusPresentation.LateTasksLine(tasks.Values, today);
         }
+
+        /// <summary>Học ngay theo ID của bài.</summary>
+        [RelayCommand]
+        private async Task HocNgay(Guid maTask)
+        {
+            if (_starter == null) return;
+            bool daMo;
+            try
+            {
+                daMo = await _starter.StartAsync(_hocKy, maTask);
+            }
+            finally
+            {
+                LamMoi();
+            }
+            if (!daMo) BaoLichCu();
+        }
+
+        [RelayCommand]
+        private void XemChiTiet(Guid maTask)
+        {
+            if (_hocKy.DanhSachMonHoc.Any(m => m.DanhSachTask.Any(t => t.MaTask == maTask))) OnOpenTask?.Invoke(maTask);
+            else
+            {
+                LamMoi();
+                BaoLichCu();
+            }
+        }
+
+        private void BaoLichCu() => OnNotice?.Invoke(StudyStarter.StaleScheduleNotice);
+
+        [RelayCommand] private void XemQuaHan() => OnNavigate?.Invoke(new NavigationRequest(AppPage.Tasks, Filter: TaskFilter.Overdue));
+        [RelayCommand] private void XemBaiTap() => OnNavigate?.Invoke(new NavigationRequest(AppPage.Tasks, Filter: TaskFilter.Open));
     }
 }

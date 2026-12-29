@@ -280,8 +280,7 @@ namespace SmartStudyPlanner.ViewModels
             var phan = new List<StudyPart>();
             foreach (var p in homNay?.Tasks ?? new List<ScheduledTask>())
                 if (baiTheoId.TryGetValue(p.MaTask, out var bai))
-                    phan.Add(new StudyPart(p.MaTask, p.TenTask, p.TenMon, p.ThoiGianHienThi, $"Hạn {bai.HanChot:dd'/'MM}",
-                        TaskStatusPresentation.Label(TaskStatusEvaluator.Evaluate(bai, today))));
+                    phan.Add(StudyPart.Of(p, bai, today));
 
             PhanTiepTheo = phan.FirstOrDefault();
             PhanConLai.Clear();
@@ -290,8 +289,7 @@ namespace SmartStudyPlanner.ViewModels
             SoBaiHomNay = $"{phan.Select(p => p.TaskId).Distinct().Count()} bài";
             SoPhutHomNay = $"{homNay?.TotalMinutes ?? 0} phút";
 
-            int tre = baiTheoId.Values.Count(t => TaskStatusEvaluator.IsTooLateToSchedule(t, today));
-            BaiTreChuaXepLich = tre == 0 ? null : $"{tre} bài trễ quá 3 ngày chưa được xếp lịch";
+            BaiTreChuaXepLich = TaskStatusPresentation.LateTasksLine(baiTheoId.Values, today);
         }
 
         private void ApplyStreak() => ChuoiNgayHoc = $"Chuỗi {_streak.GetCurrentStreak().StreakCount} ngày học";
@@ -342,7 +340,7 @@ namespace SmartStudyPlanner.ViewModels
 
         private MonHoc? TimMon(Guid maTask) => _hocKyHienTai.DanhSachMonHoc.FirstOrDefault(m => m.DanhSachTask.Any(t => t.MaTask == maTask));
 
-        private void BaoLichCu() => OnNotice?.Invoke("Bài này đã thay đổi. Lịch vừa được cập nhật.");
+        private void BaoLichCu() => OnNotice?.Invoke(StudyStarter.StaleScheduleNotice);
 
         [RelayCommand] private void ThemBai() => OnNewTask?.Invoke();
         [RelayCommand] private void XemLich() => OnNavigate?.Invoke(new NavigationRequest(AppPage.Workload));

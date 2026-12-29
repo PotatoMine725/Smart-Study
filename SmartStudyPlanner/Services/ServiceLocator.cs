@@ -121,6 +121,8 @@ namespace SmartStudyPlanner.Services
                 services.AddSingleton<IWorkloadService, WorkloadServiceImpl>();
             }
             services.AddSingleton<IRiskAnalyzer, RiskOrchestrator>();
+            services.AddSingleton<TaskDashboardItemFactory>();
+            services.AddSingleton<StudyStarter>();
 
             services.AddSingleton<IModelStorageProvider, LocalModelStorageProvider>();
             services.AddSingleton<IMLModelManager, MLModelManager>();
