@@ -144,6 +144,7 @@ namespace SmartStudyPlanner.Tests.ViewModels
             var hk = Semester(Make("T", -10, 0));
             var vm = TaskList(hk, new FakeClock(2026, 12, 29), out _);
             var task = hk.DanhSachMonHoc[0].DanhSachTask[0];
+            Assert.Equal("Quá hạn", task.MucDoCanhBao);
             await vm.SuaTaskCommand.ExecuteAsync(task);
 
             vm.HanChot = Today;

@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
 using SmartStudyPlanner.Services;
 using SmartStudyPlanner.Tests.TestDoubles;
 using Xunit;
@@ -40,7 +41,7 @@ namespace SmartStudyPlanner.Tests.Services
                 var page = new Page();
                 var window = new TestWindow { Content = new Frame { Content = page } };
                 int refreshed = 0;
-                PageDayRefresh.AttachTo(page, window, clock, () => refreshed++);
+                PageDayRefresh.AttachTo(page, window, clock, () => refreshed++, TimeSpan.FromHours(1));
 
                 Raise(page, FrameworkElement.LoadedEvent);
                 clock.Now = clock.Now.AddDays(1);
@@ -53,9 +54,41 @@ namespace SmartStudyPlanner.Tests.Services
                 Assert.Equal(1, refreshed);
             });
 
+        [Fact]
+        public void Timer_RefreshesWithoutAnyWindowEvent_AndStopsWhenTheWindowCloses()
+            => RunSta(() =>
+            {
+                var clock = new FakeClock(2026, 12, 29);
+                var page = new Page();
+                var window = new TestWindow();
+                int refreshed = 0;
+                PageDayRefresh.AttachTo(page, window, clock, () => refreshed++, TimeSpan.FromMilliseconds(10));
+                Raise(page, FrameworkElement.LoadedEvent);
+
+                clock.Now = clock.Now.AddDays(1);
+                Pump(200);
+                Assert.Equal(1, refreshed);
+
+                window.RaiseClosed();
+                clock.Now = clock.Now.AddDays(1);
+                Pump(200);
+                window.RaiseActivated();
+                Assert.Equal(1, refreshed);
+            });
+
+        private static void Pump(int milliseconds)
+        {
+            var frame = new DispatcherFrame();
+            var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(milliseconds) };
+            timer.Tick += (_, _) => { timer.Stop(); frame.Continue = false; };
+            timer.Start();
+            Dispatcher.PushFrame(frame);
+        }
+
         private sealed class TestWindow : Window
         {
             public void RaiseActivated() => OnActivated(EventArgs.Empty);
+            public void RaiseClosed() => OnClosed(EventArgs.Empty);
         }
 
         private static void Raise(Page page, RoutedEvent e) => page.RaiseEvent(new RoutedEventArgs(e, page));

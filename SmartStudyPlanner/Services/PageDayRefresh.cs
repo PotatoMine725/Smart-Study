@@ -17,20 +17,20 @@ namespace SmartStudyPlanner.Services
         private readonly LocalDayWatcher _watcher;
         private Window? _window;
 
-        private PageDayRefresh(Page page, Func<Window?> window, IClock clock, Action onDayChanged)
+        private PageDayRefresh(Page page, Func<Window?> window, IClock clock, Action onDayChanged, TimeSpan interval)
         {
             _watcher = new LocalDayWatcher(clock, onDayChanged);
-            _timer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(1) };
+            _timer = new DispatcherTimer { Interval = interval };
             _timer.Tick += (_, _) => _watcher.Check();
             page.Loaded += (_, _) => Start(window());
             page.Unloaded += (_, _) => Stop();
         }
 
         public static PageDayRefresh Attach(Page page, IClock clock, Action onDayChanged)
-            => new(page, () => Window.GetWindow(page), clock, onDayChanged);
+            => new(page, () => Window.GetWindow(page), clock, onDayChanged, TimeSpan.FromMinutes(1));
 
-        internal static PageDayRefresh AttachTo(Page page, Window window, IClock clock, Action onDayChanged)
-            => new(page, () => window, clock, onDayChanged);
+        internal static PageDayRefresh AttachTo(Page page, Window window, IClock clock, Action onDayChanged, TimeSpan interval)
+            => new(page, () => window, clock, onDayChanged, interval);
 
         private void Start(Window? window)
         {

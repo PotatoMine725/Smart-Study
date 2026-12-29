@@ -21,9 +21,17 @@ namespace SmartStudyPlanner.Tests.Views
         public void Page_StylesOverduePill_AndNeutralMeter(string page)
         {
             string xaml = Read("Views", page);
-            // nền pill và thanh điểm, mỗi thứ một trigger riêng
-            Assert.True(xaml.Split("Value=\"Quá hạn\"").Length - 1 >= 2, "thiếu trigger Quá hạn");
             Assert.Contains("{StaticResource SeverityOverdue}", xaml, StringComparison.Ordinal);
+
+            // Mỗi chỗ tô màu theo điểm phải có ngay trigger trung tính cho bài quá hạn.
+            string[] byScore = xaml.Split("Value=\"{Binding DiemUuTien, Converter={StaticResource PriorityBrush}}\"/>");
+            Assert.True(byScore.Length > 1);
+            foreach (string rest in byScore[1..])
+            {
+                string triggers = rest[..rest.IndexOf("</Style.Triggers>", StringComparison.Ordinal)];
+                Assert.Contains("Value=\"Quá hạn\"", triggers, StringComparison.Ordinal);
+                Assert.Contains("{DynamicResource SecondaryText}", triggers, StringComparison.Ordinal);
+            }
         }
 
         [Fact]
