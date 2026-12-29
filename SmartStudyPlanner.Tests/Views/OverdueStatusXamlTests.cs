@@ -15,31 +15,18 @@ namespace SmartStudyPlanner.Tests.Views
         public void Palette_DefinesOverdueBrush()
             => Assert.Contains("x:Key=\"SeverityOverdue\"", Read("Themes", "SubjectPalette.xaml"), StringComparison.Ordinal);
 
-        [Fact]
-        public void Dashboard_UsesNeutralMeter_ForOverdueTasks()
-        {
-            string xaml = Read("Views", "DashboardPage.xaml");
-            // Mỗi chỗ tô màu theo điểm phải có ngay trigger trung tính cho bài quá hạn.
-            string[] byScore = xaml.Split("ctl:ThemeBrush.BackgroundKey\" Value=\"{Binding DiemUuTien, Converter={StaticResource PriorityBrushKey}}\"/>");
-            Assert.True(byScore.Length > 1);
-            foreach (string rest in byScore[1..])
-            {
-                string triggers = rest[..rest.IndexOf("</Style.Triggers>", StringComparison.Ordinal)];
-                Assert.Contains("Value=\"Quá hạn\"", triggers, StringComparison.Ordinal);
-                Assert.Contains("BackgroundKey\" Value=\"SecondaryText\"", triggers, StringComparison.Ordinal);
-            }
-        }
-
-        [Fact]
-        public void TaskPage_TakesNoColourFromTheScore()
-            => Assert.DoesNotContain("PriorityBrush", Read("Views", "QuanLyTaskPage.xaml"), StringComparison.Ordinal);
+        [Theory]
+        [InlineData("QuanLyTaskPage.xaml")]
+        [InlineData("DashboardPage.xaml")]
+        public void Pages_TakeNoColourFromTheScore(string page)
+            => Assert.DoesNotContain("PriorityBrush", Read("Views", page), StringComparison.Ordinal);
 
         [Fact]
         public void Dashboard_KpiIsNamedForWhatItCounts()
         {
             string xaml = Read("Views", "DashboardPage.xaml");
-            Assert.Contains("AN TOÀN TRONG TOP 5", xaml, StringComparison.Ordinal);
-            Assert.DoesNotContain("HOÀN THÀNH · TOP 5", xaml, StringComparison.Ordinal);
+            Assert.Contains("An toàn trong Top 5", xaml, StringComparison.Ordinal);
+            Assert.DoesNotContain("Hoàn thành", xaml, StringComparison.Ordinal);
         }
     }
 }

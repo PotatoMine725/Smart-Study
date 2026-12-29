@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SmartStudyPlanner.Infrastructure.Persistence.Repositories;
 using SmartStudyPlanner.Models;
@@ -50,8 +50,8 @@ namespace SmartStudyPlanner.ViewModels
         public Action<string> NotifyUser { get; set; } = _ => { };
 
         // Production: resolve streak thật (disk-backed) qua ServiceLocator.
-        public FocusViewModel(TaskDashboardItem task)
-            : this(task, ServiceLocator.Get<IStudyLogRepository>(), ServiceLocator.Get<IStudyTelemetry>(), ServiceLocator.Get<IStudyTimeOutcomeLogRepository>(), ServiceLocator.Get<IStreakManager>(), ServiceLocator.Get<DeviceIdentity>().GetId)
+        public FocusViewModel(TaskDashboardItem task, bool autoStart = false)
+            : this(task, ServiceLocator.Get<IStudyLogRepository>(), ServiceLocator.Get<IStudyTelemetry>(), ServiceLocator.Get<IStudyTimeOutcomeLogRepository>(), ServiceLocator.Get<IStreakManager>(), ServiceLocator.Get<DeviceIdentity>().GetId, autoStart)
         {
             NotifyUser = message => System.Windows.MessageBox.Show(message, "Lỗi lưu dữ liệu", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
         }
@@ -63,7 +63,7 @@ namespace SmartStudyPlanner.ViewModels
         public FocusViewModel(TaskDashboardItem task, IStudyLogRepository studyLogRepository, IStudyTelemetry telemetry, IStudyTimeOutcomeLogRepository outcomeLogRepo)
             : this(task, studyLogRepository, telemetry, outcomeLogRepo, new NullStreakManager()) { }
 
-        public FocusViewModel(TaskDashboardItem task, IStudyLogRepository studyLogRepository, IStudyTelemetry telemetry, IStudyTimeOutcomeLogRepository outcomeLogRepo, IStreakManager streak, Func<string>? deviceIdProvider = null)
+        public FocusViewModel(TaskDashboardItem task, IStudyLogRepository studyLogRepository, IStudyTelemetry telemetry, IStudyTimeOutcomeLogRepository outcomeLogRepo, IStreakManager streak, Func<string>? deviceIdProvider = null, bool autoStart = false)
         {
             TaskHienTai = task;
             _studyLogRepository = studyLogRepository;
@@ -78,7 +78,10 @@ namespace SmartStudyPlanner.ViewModels
             _timer = new DispatcherTimer();
             _timer.Interval = TimeSpan.FromSeconds(1);
             _timer.Tick += Timer_Tick;
+            if (autoStart) _timer.Start();
         }
+
+        public bool DangChay => _timer.IsEnabled;
 
         public void SimulateStudySeconds(int seconds) => _tongGiayDaHoc += seconds;
 

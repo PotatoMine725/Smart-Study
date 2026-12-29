@@ -16,4 +16,9 @@ namespace SmartStudyPlanner.ViewModels
     /// Per-subject task-count data for the horizontal bar chart (Band B left).
     /// </summary>
     public sealed record SubjectWorkload(string Subject, int Count);
+
+    /// <summary>One part of today's schedule. The ID is the task it belongs to.</summary>
+    public sealed record StudyPart(System.Guid TaskId, string Title, string Subject, string Minutes, string Due, string Status);
+
+    public sealed record SubjectAdvice(System.Guid SubjectId, string Subject, string Text);
 }

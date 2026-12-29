@@ -3,466 +3,362 @@
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:conv="clr-namespace:SmartStudyPlanner.Converters"
       xmlns:ctl="clr-namespace:SmartStudyPlanner.Controls"
-      Title="Dashboard" Loaded="Page_Loaded"
+      Title="Dashboard" Loaded="Page_Loaded" SizeChanged="Page_SizeChanged"
       Background="{DynamicResource AppBackground}">
 
-    <!--
-      DASHBOARD — REDESIGN  (native XAML charts)
-      ========================================================================
-      • Same DataContext (DashboardViewModel) and exact same commands.
-      • Band A left: DonutChart (stroked-arc) + legend for TrangThaiSegments.
-      • Band A right: grouped vertical bars for TienDoThoiGian via RatioLen.
-      • Band B left: horizontal bars for KhoiLuongMonHoc via RatioLen.
-      • All chart colours → DynamicResource / SubjectPalette (theme-reactive).
-    -->
-
     <Page.Resources>
-        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
-        <conv:SubjectToBrushConverter          x:Key="SubjectBrush"/>
-        <conv:ScoreToWidthConverter            x:Key="ScoreWidth"/>
-        <conv:PriorityToBrushKeyConverter      x:Key="PriorityBrushKey"/>
-        <conv:RiskScoreToBrushKeyConverter     x:Key="RiskBrushKey"/>
-        <conv:StripLeadingGlyphConverter       x:Key="StripGlyph"/>
-        <conv:RatioToLengthConverter           x:Key="RatioLen"/>
-        <conv:StatusToBrushKeyConverter    x:Key="StatusBrushKey"/>
+        <BooleanToVisibilityConverter x:Key="BoolVis"/>
+        <conv:SubjectToBrushConverter x:Key="SubjectBrush"/>
+        <conv:RiskScoreToBrushKeyConverter x:Key="RiskBrushKey"/>
+        <conv:StripLeadingGlyphConverter x:Key="StripGlyph"/>
+        <conv:StatusToBrushKeyConverter x:Key="StatusBrushKey"/>
+
+        <!-- Hiện khi có, hoặc khi không có phần học nào hôm nay -->
+        <Style x:Key="WhenPlanned" TargetType="FrameworkElement">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding PhanTiepTheo}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="WhenFree" TargetType="FrameworkElement">
+            <Setter Property="Visibility" Value="Collapsed"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding PhanTiepTheo}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+            </Style.Triggers>
+        </Style>
     </Page.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
-        <StackPanel Margin="26,24,26,30">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <Grid Margin="26,18,26,26">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition x:Name="SideColumn" Width="300"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
 
-            <!-- ════════════════ HEADER BAND ════════════════ -->
-            <Grid Margin="0,0,0,20">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-
-                <!-- KPI strip -->
-                <Border Grid.Column="1" Style="{StaticResource DashCard}" VerticalAlignment="Bottom">
-                    <StackPanel Orientation="Horizontal">
-                        <StackPanel Margin="22,13" MinWidth="116">
-                            <TextBlock Text="TASK HÔM NAY" Style="{StaticResource DashKpiLabel}"/>
-                            <TextBlock Text="{Binding SoTaskHomNay}" Style="{StaticResource DashKpiValue}"/>
-                        </StackPanel>
-                        <Border Width="1" Background="{DynamicResource BorderColor}" Margin="0,12"/>
-                        <StackPanel Margin="22,13" MinWidth="116">
-                            <TextBlock Text="AN TOÀN TRONG TOP 5" Style="{StaticResource DashKpiLabel}"/>
-                            <TextBlock Text="{Binding TyLeAnToanTop5Text}" Style="{StaticResource DashKpiValue}"/>
-                        </StackPanel>
-                        <Border Width="1" Background="{DynamicResource BorderColor}" Margin="0,12"/>
-                        <StackPanel Margin="22,13" MinWidth="116">
-                            <TextBlock Text="STREAK DUY TRÌ" Style="{StaticResource DashKpiLabel}"/>
-                            <TextBlock Text="{Binding ChuoiStreak, Converter={StaticResource StripGlyph}}"
-                                       Style="{StaticResource DashKpiValue}" FontSize="22"/>
-                        </StackPanel>
-                    </StackPanel>
-                </Border>
-            </Grid>
-
-            <!-- loading state -->
-            <Border Margin="0,0,0,12">
-                <Border.Style>
-                    <Style TargetType="Border" BasedOn="{StaticResource AppEmptyStateCard}">
-                        <Setter Property="Visibility" Value="Collapsed"/>
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding IsLoading}" Value="True">
-                                <Setter Property="Visibility" Value="Visible"/>
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </Border.Style>
-                <TextBlock Text="Đang tải dữ liệu dashboard..." Foreground="{DynamicResource SecondaryText}"/>
-            </Border>
-
-            <!-- empty state -->
-            <Border Margin="0,0,0,12">
-                <Border.Style>
-                    <Style TargetType="Border" BasedOn="{StaticResource AppEmptyStateCard}">
-                        <Setter Property="Visibility" Value="Collapsed"/>
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding HasData}" Value="False">
-                                <Setter Property="Visibility" Value="Visible"/>
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </Border.Style>
-                <TextBlock Text="{Binding EmptyStateMessage}" Foreground="{DynamicResource SecondaryText}" TextWrapping="Wrap"/>
-            </Border>
-
-            <!-- ════════════════ HERO — TOP 5 DEADLINES ════════════════ -->
-            <Border Style="{StaticResource DashCard}" Margin="0,0,0,22">
-                <StackPanel>
-                    <StackPanel Orientation="Horizontal" Margin="18,16,18,12">
-                        <Border Style="{StaticResource DashSectionTick}" Background="{DynamicResource DangerColor}"/>
-                        <TextBlock Text="TOP 5 DEADLINE KHẨN CẤP NHẤT" Style="{StaticResource DashSectionTitle}"/>
-                        <TextBlock Text="sắp theo mức khẩn cấp" Style="{StaticResource DashSectionSub}"/>
-                    </StackPanel>
-
-                    <DataGrid ItemsSource="{Binding Top5Task}" Style="{StaticResource DashDataGrid}">
-                        <DataGrid.Columns>
-
-                            <!-- Môn Học: colour swatch + name -->
-                            <DataGridTemplateColumn Header="MÔN HỌC" Width="160">
-                                <DataGridTemplateColumn.CellTemplate>
-                                    <DataTemplate>
-                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Border Width="8" Height="8" CornerRadius="2" Margin="0,0,8,0"
-                                                    Background="{Binding TenMonHoc, Converter={StaticResource SubjectBrush}}"/>
-                                            <TextBlock Text="{Binding TenMonHoc}" FontWeight="SemiBold"
-                                                       Foreground="{DynamicResource PrimaryText}"
-                                                       TextTrimming="CharacterEllipsis"/>
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </DataGridTemplateColumn.CellTemplate>
-                            </DataGridTemplateColumn>
-
-                            <!-- Tên Bài Tập (defect fixed: ElementStyle removed) -->
-                            <DataGridTextColumn Header="TÊN BÀI TẬP" Binding="{Binding TenTask}" Width="*"/>
-
-                            <!-- Hạn Chót -->
-                            <DataGridTextColumn Header="HẠN CHÓT" Width="98"
-                                                Binding="{Binding HanChot, StringFormat=dd/MM/yyyy}"/>
-
-                            <!-- Đã học -->
-                            <DataGridTextColumn Header="ĐÃ HỌC" Width="86"
-                                                Binding="{Binding TaskGoc.ThoiGianDaHoc, StringFormat={}{0} phút}"/>
-
-                            <!-- Độ Khẩn: number + mini urgency meter -->
-                            <DataGridTemplateColumn Header="ĐỘ KHẨN" Width="118">
-                                <DataGridTemplateColumn.CellTemplate>
-                                    <DataTemplate>
-                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding DiemUuTien, StringFormat={}{0:F0}}"
-                                                       FontWeight="Bold"
-                                                       Foreground="{DynamicResource PrimaryText}" Width="42"
-                                                       ToolTip="{Binding DiemUuTien, StringFormat=Điểm khẩn cấp: {0:F1}/100}"/>
-                                            <Border Width="40" Height="5" CornerRadius="3"
-                                                    VerticalAlignment="Center"
-                                                    ClipToBounds="True"
-                                                    Background="{DynamicResource BorderColor}">
-                                                <Border HorizontalAlignment="Left" CornerRadius="3"
-                                                        Width="{Binding DiemUuTien, Converter={StaticResource ScoreWidth}, ConverterParameter=40}">
-                                                    <Border.Style>
-                                                        <Style TargetType="Border">
-                                                            <Setter Property="ctl:ThemeBrush.BackgroundKey" Value="{Binding DiemUuTien, Converter={StaticResource PriorityBrushKey}}"/>
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding MucDoCanhBao}" Value="Quá hạn">
-                                                                    <Setter Property="ctl:ThemeBrush.BackgroundKey" Value="SecondaryText"/>
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </Border.Style>
-                                                </Border>
-                                            </Border>
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </DataGridTemplateColumn.CellTemplate>
-                            </DataGridTemplateColumn>
-
-                            <!-- Mức Độ: pill -->
-                            <DataGridTemplateColumn Header="MỨC ĐỘ" Width="104">
-                                <DataGridTemplateColumn.CellTemplate>
-                                    <DataTemplate>
-                                        <ContentControl Style="{StaticResource StatusBadge}" Content="{Binding MucDoCanhBao}">
-                                            <ContentControl.ToolTip>
-                                                <ToolTip Content="{Binding RiskScore, StringFormat=Điểm rủi ro: {0:P0}}"/>
-                                            </ContentControl.ToolTip>
-                                        </ContentControl>
-                                    </DataTemplate>
-                                </DataGridTemplateColumn.CellTemplate>
-                            </DataGridTemplateColumn>
-
-                            <!-- Rủi Ro -->
-                            <DataGridTemplateColumn Header="RỦI RO" Width="132">
-                                <DataGridTemplateColumn.CellTemplate>
-                                    <DataTemplate>
-                                        <TextBlock Text="{Binding MucDoRuiRo}" FontWeight="Bold" FontSize="12.5"
-                                                   VerticalAlignment="Center"
-                                                   ctl:ThemeBrush.ForegroundKey="{Binding RiskScore, Converter={StaticResource RiskBrushKey}}"/>
-                                    </DataTemplate>
-                                </DataGridTemplateColumn.CellTemplate>
-                            </DataGridTemplateColumn>
-
-                            <!-- Cần học thêm -->
-                            <DataGridTemplateColumn Header="CẦN HỌC THÊM" Width="124">
-                                <DataGridTemplateColumn.CellTemplate>
-                                    <DataTemplate>
-                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding ThoiGianGoiY}" FontWeight="Bold"
-                                                       Foreground="{DynamicResource SuccessColor}"/>
-                                            <TextBlock Text=" *" FontSize="11" FontWeight="Bold"
-                                                       Foreground="{DynamicResource AccentColor}"
-                                                       Visibility="{Binding IsMLPrediction, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                                <TextBlock.ToolTip>
-                                                    <ToolTip Content="Dự đoán bằng AI — dựa trên lịch sử học của bạn"/>
-                                                </TextBlock.ToolTip>
-                                            </TextBlock>
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </DataGridTemplateColumn.CellTemplate>
-                            </DataGridTemplateColumn>
-
-                            <!-- Thao tác -->
-                            <DataGridTemplateColumn Header="THAO TÁC" Width="190">
-                                <DataGridTemplateColumn.CellTemplate>
-                                    <DataTemplate>
-                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Button Content="HỌC NGAY"
-                                                    Command="{Binding DataContext.MoFocusModeCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                                                    CommandParameter="{Binding}"
-                                                    Style="{StaticResource DashSolidButton}" Margin="0,0,6,0"/>
-                                            <Button Content="Đi tới"
-                                                    Command="{Binding DataContext.DiToiTaskCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                                                    CommandParameter="{Binding}"
-                                                    Style="{StaticResource DashGhostButton}"/>
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </DataGridTemplateColumn.CellTemplate>
-                            </DataGridTemplateColumn>
-                        </DataGrid.Columns>
-                    </DataGrid>
-
-                    <TextBlock Margin="18,10,18,16" FontSize="11" Foreground="{DynamicResource SecondaryText}"
-                               Text="*  Dự đoán bằng AI — dựa trên lịch sử học của bạn."/>
-                </StackPanel>
-            </Border>
-
-            <!-- ════════════════ BAND A — status donut + time progress ════════════════ -->
-            <Grid Margin="0,0,0,22">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="5*"/>
-                    <ColumnDefinition Width="22"/>
-                    <ColumnDefinition Width="7*"/>
-                </Grid.ColumnDefinitions>
-
-                <!-- ── Band A left: status donut ── -->
-                <Border Grid.Column="0" Style="{StaticResource DashPanel}">
-                    <StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-                            <Border Style="{StaticResource DashSectionTick}" Background="{DynamicResource SuccessColor}"/>
-                            <TextBlock Text="PHÂN BỐ TRẠNG THÁI" Style="{StaticResource DashSectionTitle}"/>
-                        </StackPanel>
-
-                        <!-- DonutChart + legend side by side -->
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                            <ctl:DonutChart Segments="{Binding TrangThaiSegments}" VerticalAlignment="Center"/>
-                            <ItemsControl ItemsSource="{Binding TrangThaiSegments}" Margin="18,0,0,0" VerticalAlignment="Center">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <StackPanel Orientation="Horizontal" Margin="0,5">
-                                            <Border Width="10" Height="10" CornerRadius="2" Margin="0,0,7,0"
-                                                    ctl:ThemeBrush.BackgroundKey="{Binding Key, Converter={StaticResource StatusBrushKey}}"/>
-                                            <TextBlock FontSize="11.5" VerticalAlignment="Center"
-                                                       Foreground="{DynamicResource SecondaryText}">
-                                                <Run Text="{Binding Label}"/>
-                                                <Run Text=" "/>
-                                                <Run Text="{Binding Count}" FontWeight="Bold"
-                                                     Foreground="{DynamicResource PrimaryText}"/>
-                                            </TextBlock>
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </StackPanel>
-                    </StackPanel>
+            <StackPanel>
+                <Border Style="{StaticResource SectionCard}" Margin="0,0,0,18" Visibility="{Binding HasError, Converter={StaticResource BoolVis}}">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource LineButton}" Content="Thử lại" Command="{Binding ThuLaiCommand}"/>
+                        <TextBlock Text="{Binding EmptyStateMessage}" Style="{StaticResource BodyText}" VerticalAlignment="Center"/>
+                    </DockPanel>
                 </Border>
 
-                <!-- ── Band A right: grouped bars — time progress ── -->
-                <Border Grid.Column="2" Style="{StaticResource DashPanel}">
+                <!-- 1. Kế hoạch hôm nay -->
+                <Border Style="{StaticResource PlanCard}">
+                    <Grid>
+                        <!-- Tranh trang trí: mặt trời, đồi, mặt nước. Không mang thông tin. -->
+                        <Viewbox Stretch="Uniform" HorizontalAlignment="Right" VerticalAlignment="Bottom" Height="190" IsHitTestVisible="False">
+                            <Canvas Width="380" Height="200" Opacity="0.55">
+                                <Ellipse Canvas.Left="230" Canvas.Top="22" Width="62" Height="62" Fill="{DynamicResource WarningBackground}"
+                                         Stroke="{DynamicResource ChartMuted}" StrokeThickness="2"/>
+                                <Path Fill="{DynamicResource Heat1}" Data="M40,140 L120,82 150,96 200,60 246,98 300,64 380,96 V200 H40 Z"/>
+                                <Path Fill="{DynamicResource Heat2}" Data="M0,160 C70,110 130,118 190,140 S310,100 380,120 V200 H0 Z"/>
+                                <Path Fill="{DynamicResource Heat3}" Opacity="0.75" Data="M90,182 C170,140 250,170 380,146 V200 H70 Z"/>
+                                <Path Stroke="{DynamicResource CardBackground}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                      Data="M210,182 H262 M286,174 H330 M250,192 H320"/>
+                            </Canvas>
+                        </Viewbox>
+                        <StackPanel Margin="28,24">
+                            <WrapPanel>
+                                <TextBlock Text="Kế hoạch hôm nay" FontWeight="SemiBold" FontSize="{StaticResource FontBody}"
+                                           Foreground="{DynamicResource StatusSafeText}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <WrapPanel Style="{StaticResource WhenPlanned}">
+                                    <ContentControl Style="{StaticResource StatusBadge}" Content="{Binding PhanTiepTheo.Status}" Margin="0,0,10,0"/>
+                                    <TextBlock Text="{Binding PhanTiepTheo.Due}" Style="{StaticResource MutedText}" VerticalAlignment="Center"/>
+                                </WrapPanel>
+                            </WrapPanel>
+                            <TextBlock Margin="0,10,90,8" FontSize="{StaticResource FontPageTitle}" FontWeight="Bold" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource PrimaryText}"
+                                       Text="{Binding PhanTiepTheo.Title, FallbackValue='Hôm nay chưa có lịch học', TargetNullValue='Hôm nay chưa có lịch học'}"/>
+                            <WrapPanel Style="{StaticResource WhenPlanned}">
+                                <Border Style="{StaticResource SubjectIndicator}" Background="{Binding PhanTiepTheo.Subject, Converter={StaticResource SubjectBrush}}"/>
+                                <TextBlock Text="{Binding PhanTiepTheo.Subject}" Style="{StaticResource BodyText}" Margin="0,0,14,0"/>
+                                <TextBlock Text="{Binding PhanTiepTheo.Minutes}" Style="{StaticResource BodyText}" FontWeight="SemiBold"/>
+                            </WrapPanel>
+                            <WrapPanel Margin="0,20,0,0" Style="{StaticResource WhenPlanned}">
+                                <Button Style="{StaticResource AppPrimaryButton}" Height="42" Margin="0,0,10,0" Padding="20,8"
+                                        Command="{Binding HocNgayCommand}" CommandParameter="{Binding PhanTiepTheo.TaskId}" AutomationProperties.Name="Học ngay bài tiếp theo">
+                                    <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource ButtonGlyph}" Text="&#xE768;"/><TextBlock Text="Học ngay"/></StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource LineButton}" Height="42" Padding="20,8" Content="Chi tiết"
+                                        Command="{Binding XemChiTietCommand}" CommandParameter="{Binding PhanTiepTheo.TaskId}"/>
+                            </WrapPanel>
+                            <WrapPanel Margin="0,20,0,0" Style="{StaticResource WhenFree}">
+                                <Button Style="{StaticResource AppPrimaryButton}" Height="42" Margin="0,0,10,0" Padding="20,8" Content="Thêm bài" Command="{Binding ThemBaiCommand}"/>
+                                <Button Style="{StaticResource LineButton}" Height="42" Padding="20,8" Content="Xem lịch" Command="{Binding XemLichCommand}"/>
+                            </WrapPanel>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <Button Command="{Binding XemQuaHanCommand}" HorizontalAlignment="Left" Margin="0,8,0,0" Content="{Binding BaiTreChuaXepLich}"
+                        ToolTip="Mở danh sách bài quá hạn">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource LinkButton}">
+                            <Setter Property="Foreground" Value="{DynamicResource StatusOverdueText}"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding BaiTreChuaXepLich}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+
+                <!-- 2. Các phần học còn lại hôm nay -->
+                <Border Style="{StaticResource SectionCard}" Padding="10,6" Margin="0,18,0,0" Visibility="{Binding CoPhanConLai, Converter={StaticResource BoolVis}}">
+                    <ItemsControl ItemsSource="{Binding PhanConLai}" IsTabStop="False" AutomationProperties.Name="Các phần học còn lại hôm nay">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource TaskRow}">
+                                    <DockPanel>
+                                        <Border Style="{StaticResource SubjectIndicator}" Background="{Binding Subject, Converter={StaticResource SubjectBrush}}"/>
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE768;" ToolTip="Học ngay" Foreground="{DynamicResource AccentColor}"
+                                                AutomationProperties.Name="{Binding Title, StringFormat=Học ngay {0}}"
+                                                Command="{Binding DataContext.HocNgayCommand, RelativeSource={RelativeSource AncestorType=Page}}" CommandParameter="{Binding TaskId}"/>
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Minutes}" Style="{StaticResource MutedText}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="10,0"/>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <Button Style="{StaticResource NameButton}" Content="{Binding Title}" Command="{Binding DataContext.XemChiTietCommand, RelativeSource={RelativeSource AncestorType=Page}}" CommandParameter="{Binding TaskId}"/>
+                                            <WrapPanel Margin="0,4,0,0">
+                                                <TextBlock Text="{Binding Subject}" Style="{StaticResource MutedText}" Margin="0,0,12,0"/>
+                                                <TextBlock Text="{Binding Due}" Style="{StaticResource MutedText}"/>
+                                            </WrapPanel>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+
+                <!-- 3. Top 5 -->
+                <Border Style="{StaticResource SectionCard}" Padding="10,14,10,6" Margin="0,18,0,0">
                     <StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                            <Border Style="{StaticResource DashSectionTick}" Background="{DynamicResource AccentColor}"/>
-                            <TextBlock Text="TIẾN ĐỘ THỜI GIAN HỌC" Style="{StaticResource DashSectionTitle}"/>
-                            <TextBlock Text="phút · Kỳ vọng vs Thực tế" Style="{StaticResource DashSectionSub}"/>
-                        </StackPanel>
-
-                        <!-- Series legend -->
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                            <Border Width="10" Height="10" CornerRadius="2" Margin="0,0,5,0"
-                                    Background="{DynamicResource ChartMuted}"/>
-                            <TextBlock Text="Kỳ vọng" FontSize="10.5" Foreground="{DynamicResource SecondaryText}"
-                                       VerticalAlignment="Center" Margin="0,0,14,0"/>
-                            <Border Width="10" Height="10" CornerRadius="2" Margin="0,0,5,0"
-                                    Background="{DynamicResource SuccessColor}"/>
-                            <TextBlock Text="Thực tế" FontSize="10.5" Foreground="{DynamicResource SecondaryText}"
-                                       VerticalAlignment="Center"/>
-                        </StackPanel>
-
-                        <!-- Grouped bar chart -->
-                        <ItemsControl ItemsSource="{Binding TienDoThoiGian}">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <StackPanel Orientation="Horizontal"/>
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
+                        <DockPanel Margin="10,0,2,2">
+                            <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="Tất cả" ToolTip="Mọi bài chưa xong" Command="{Binding XemTatCaCommand}"/>
+                            <TextBlock Text="Top 5 hạn chót khẩn cấp" Style="{StaticResource SectionTitle}"/>
+                        </DockPanel>
+                        <ContentControl Style="{StaticResource EmptyState}" Content="Không còn bài chưa xong"
+                                        Tag="Thêm bài mới để có kế hoạch học."
+                                        Visibility="{Binding KhongCoTop5, Converter={StaticResource BoolVis}}"/>
+                        <ItemsControl ItemsSource="{Binding Top5Task}" IsTabStop="False" AutomationProperties.Name="Top 5 hạn chót khẩn cấp">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <StackPanel Margin="2,0" ToolTip="{Binding Subject}">
-                                        <!-- Fixed-height cell: StackPanel is bottom-aligned inside Grid -->
-                                        <Grid Width="30" Height="150">
-                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom">
-                                                <Border Width="11" Margin="1,0" CornerRadius="2,2,0,0"
-                                                        VerticalAlignment="Bottom"
-                                                        Background="{DynamicResource ChartMuted}">
-                                                    <Border.Height>
-                                                        <MultiBinding Converter="{StaticResource RatioLen}" ConverterParameter="148">
-                                                            <Binding Path="Expected"/>
-                                                            <Binding Path="DataContext.MaxThoiGian"
-                                                                     RelativeSource="{RelativeSource AncestorType=ItemsControl}"/>
-                                                        </MultiBinding>
-                                                    </Border.Height>
-                                                </Border>
-                                                <Border Width="11" Margin="1,0" CornerRadius="2,2,0,0"
-                                                        VerticalAlignment="Bottom"
-                                                        Background="{DynamicResource SuccessColor}">
-                                                    <Border.Height>
-                                                        <MultiBinding Converter="{StaticResource RatioLen}" ConverterParameter="148">
-                                                            <Binding Path="Actual"/>
-                                                            <Binding Path="DataContext.MaxThoiGian"
-                                                                     RelativeSource="{RelativeSource AncestorType=ItemsControl}"/>
-                                                        </MultiBinding>
-                                                    </Border.Height>
-                                                </Border>
+                                    <Border Style="{StaticResource TaskRow}">
+                                        <DockPanel>
+                                            <Border Style="{StaticResource SubjectIndicator}" Background="{Binding TenMonHoc, Converter={StaticResource SubjectBrush}}"/>
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
+                                                <Button Style="{StaticResource LineButton}" Height="36" Padding="12,6" Foreground="{DynamicResource AccentColor}"
+                                                        AutomationProperties.Name="{Binding TenTask, StringFormat=Học ngay {0}}"
+                                                        Command="{Binding DataContext.HocNgayCommand, RelativeSource={RelativeSource AncestorType=Page}}" CommandParameter="{Binding TaskGoc.MaTask}">
+                                                    <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource ButtonGlyph}" Text="&#xE768;"/><TextBlock Text="Học ngay"/></StackPanel>
+                                                </Button>
+                                                <Button Style="{StaticResource IconButton}" Content="&#xE72A;" ToolTip="Đi tới bài trong danh sách"
+                                                        AutomationProperties.Name="{Binding TenTask, StringFormat=Đi tới {0}}"
+                                                        Command="{Binding DataContext.DiToiTaskCommand, RelativeSource={RelativeSource AncestorType=Page}}" CommandParameter="{Binding TaskGoc.MaTask}"/>
                                             </StackPanel>
-                                        </Grid>
-                                        <!-- X-axis label — same width as chart cell -->
-                                        <TextBlock Text="{Binding Subject}" Width="30" FontSize="9"
-                                                   TextAlignment="Center" TextTrimming="CharacterEllipsis"
-                                                   ToolTip="{Binding Subject}"
-                                                   Foreground="{DynamicResource SecondaryText}" Margin="0,3,0,0"/>
-                                    </StackPanel>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <Button Style="{StaticResource NameButton}" Content="{Binding TenTask}" Command="{Binding DataContext.XemChiTietCommand, RelativeSource={RelativeSource AncestorType=Page}}" CommandParameter="{Binding TaskGoc.MaTask}"/>
+                                                <WrapPanel Margin="0,4,0,6">
+                                                    <TextBlock Text="{Binding TenMonHoc}" Style="{StaticResource MutedText}" Margin="0,0,14,0"/>
+                                                    <TextBlock Text="{Binding HanChot, StringFormat=Hạn {0:dd'/'MM'/'yyyy}}" Style="{StaticResource MutedText}" Margin="0,0,14,0"/>
+                                                    <TextBlock Text="{Binding TaskGoc.ThoiGianDaHoc, StringFormat=Đã học {0} phút}" Style="{StaticResource MutedText}"/>
+                                                </WrapPanel>
+                                                <WrapPanel>
+                                                    <TextBlock Text="{Binding DiemUuTien, StringFormat=Độ khẩn {0:F0}}" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                                    <ContentControl Style="{StaticResource StatusBadge}" Content="{Binding MucDoCanhBao}" Margin="0,0,12,0"/>
+                                                    <TextBlock Text="Rủi ro: " Style="{StaticResource MutedText}" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="{Binding MucDoRuiRo, Converter={StaticResource StripGlyph}}" Style="{StaticResource MutedText}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0"
+                                                               ctl:ThemeBrush.ForegroundKey="{Binding RiskScore, Converter={StaticResource RiskBrushKey}}" ToolTip="{Binding RiskScore, StringFormat=Điểm rủi ro: {0:P0}}"/>
+                                                    <TextBlock Style="{StaticResource MutedText}" VerticalAlignment="Center" Text="{Binding ThoiGianGoiY, StringFormat=Cần thêm {0}}"/>
+                                                    <TextBlock Style="{StaticResource MutedText}" Foreground="{DynamicResource AccentColor}" FontWeight="Bold" Text=" *" ToolTip="Dự đoán AI dựa trên lịch sử học"
+                                                               Visibility="{Binding IsMLPrediction, Converter={StaticResource BoolVis}}"/>
+                                                </WrapPanel>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+                        <TextBlock Margin="10,10,10,8" Style="{StaticResource MutedText}" Text="* Dự đoán AI dựa trên lịch sử học. Số phút xếp lịch được tính riêng."
+                                   Visibility="{Binding CoDuDoanAi, Converter={StaticResource BoolVis}}"/>
                     </StackPanel>
                 </Border>
-            </Grid>
 
-            <!-- ════════════════ BAND B — workload + today's schedule ════════════════ -->
-            <Grid Margin="0,0,0,22">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="7*"/>
-                    <ColumnDefinition Width="22"/>
-                    <ColumnDefinition Width="5*"/>
-                </Grid.ColumnDefinitions>
-
-                <!-- ── Band B left: horizontal bars — workload per subject ── -->
-                <Border Grid.Column="0" Style="{StaticResource DashPanel}">
+                <!-- 4. Hai biểu đồ theo môn -->
+                <Border Style="{StaticResource SectionCard}" Margin="0,18,0,0">
                     <StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-                            <Border Style="{StaticResource DashSectionTick}" Background="{StaticResource SubjectColor3}"/>
-                            <TextBlock Text="KHỐI LƯỢNG BÀI TẬP" Style="{StaticResource DashSectionTitle}"/>
-                            <TextBlock Text="số bài / môn" Style="{StaticResource DashSectionSub}"/>
-                        </StackPanel>
-
-                        <ItemsControl ItemsSource="{Binding KhoiLuongMonHoc}">
+                        <TextBlock Text="Tiến độ thời gian học" Style="{StaticResource SectionTitle}"/>
+                        <WrapPanel Margin="0,8,0,10">
+                            <Border Width="10" Height="10" CornerRadius="5" Background="{DynamicResource ChartMuted}" Margin="0,0,6,0"/>
+                            <TextBlock Text="Kỳ vọng" Style="{StaticResource MutedText}" Margin="0,0,14,0"/>
+                            <Border Width="10" Height="10" CornerRadius="5" Background="{DynamicResource SeveritySafe}" Margin="0,0,6,0"/>
+                            <TextBlock Text="Thực tế (phút)" Style="{StaticResource MutedText}"/>
+                        </WrapPanel>
+                        <ItemsControl ItemsSource="{Binding TienDoThoiGian}" IsTabStop="False">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Grid Margin="0,0,0,9">
+                                    <Grid Margin="0,6">
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="90"/>
+                                            <ColumnDefinition Width="130"/>
                                             <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="32"/>
+                                            <ColumnDefinition Width="90"/>
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Grid.Column="0" Text="{Binding Subject}" FontSize="11"
-                                                   Foreground="{DynamicResource SecondaryText}"
-                                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                                                   ToolTip="{Binding Subject}" Margin="0,0,10,0"/>
-                                        <!-- Track + fill bar -->
-                                        <Border Grid.Column="1" Height="10" CornerRadius="3"
-                                                VerticalAlignment="Center" ClipToBounds="True"
-                                                Background="{DynamicResource BorderColor}">
-                                            <Border HorizontalAlignment="Left" Height="10" CornerRadius="3"
-                                                    Background="{Binding Subject, Converter={StaticResource SubjectBrush}}">
-                                                <Border.Width>
-                                                    <MultiBinding Converter="{StaticResource RatioLen}" ConverterParameter="200">
-                                                        <Binding Path="Count"/>
-                                                        <Binding Path="DataContext.MaxKhoiLuong"
-                                                                 RelativeSource="{RelativeSource AncestorType=ItemsControl}"/>
-                                                    </MultiBinding>
-                                                </Border.Width>
-                                            </Border>
-                                        </Border>
-                                        <TextBlock Grid.Column="2" Text="{Binding Count}" FontSize="11"
-                                                   FontWeight="Bold" Foreground="{DynamicResource PrimaryText}"
-                                                   VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                        <TextBlock Text="{Binding Subject}" Style="{StaticResource BodyText}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding Subject}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <ProgressBar Style="{StaticResource ProgressTrack}" Foreground="{DynamicResource ChartMuted}" Margin="0,0,0,4" AutomationProperties.Name="Kỳ vọng"
+                                                         Value="{Binding Expected, Mode=OneWay}" Maximum="{Binding DataContext.MaxThoiGian, RelativeSource={RelativeSource AncestorType=Page}}"/>
+                                            <ProgressBar Style="{StaticResource ProgressTrack}" Foreground="{DynamicResource SeveritySafe}" AutomationProperties.Name="Thực tế"
+                                                         Value="{Binding Actual, Mode=OneWay}" Maximum="{Binding DataContext.MaxThoiGian, RelativeSource={RelativeSource AncestorType=Page}}"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="2" Style="{StaticResource MutedText}" TextAlignment="Right" VerticalAlignment="Center">
+                                            <Run Text="{Binding Expected, Mode=OneWay, StringFormat={}{0:F0}}"/><Run Text=" / "/><Run Text="{Binding Actual, Mode=OneWay, StringFormat={}{0:F0}}"/>
+                                        </TextBlock>
                                     </Grid>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </StackPanel>
                 </Border>
-
-                <!-- ── Band B right: today's schedule ── -->
-                <Border Grid.Column="2" Style="{StaticResource DashPanel}">
+                <Border Style="{StaticResource SectionCard}" Margin="0,18,0,0">
                     <StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                            <Border Style="{StaticResource DashSectionTick}" Background="{DynamicResource SuccessColor}"/>
-                            <TextBlock Text="{Binding TieuDeLichHomNay, Converter={StaticResource StripGlyph}}"
-                                       Style="{StaticResource DashSectionTitle}"/>
-                        </StackPanel>
-                        <ItemsControl ItemsSource="{Binding LichHocHomNay}">
+                        <TextBlock Text="Khối lượng bài tập" Style="{StaticResource SectionTitle}"/>
+                        <TextBlock Text="Số bài theo môn" Style="{StaticResource MutedText}" Margin="0,4,0,8"/>
+                        <ItemsControl ItemsSource="{Binding KhoiLuongMonHoc}" IsTabStop="False">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Style="{StaticResource DashScheduleRow}">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="Auto"/>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
-                                            <Border Grid.Column="0" Width="3" CornerRadius="2" Margin="0,0,12,0"
-                                                    Background="{Binding TenMon, Converter={StaticResource SubjectBrush}}"/>
-                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding TenTask}" FontWeight="SemiBold" FontSize="12.5"
-                                                           Foreground="{DynamicResource PrimaryText}"
-                                                           TextTrimming="CharacterEllipsis"/>
-                                                <TextBlock Text="{Binding TenMon}" FontSize="11"
-                                                           Foreground="{DynamicResource SecondaryText}" Margin="0,1,0,0"/>
-                                            </StackPanel>
-                                            <TextBlock Grid.Column="2" Text="{Binding ThoiGianHienThi}" FontWeight="Bold"
-                                                       FontSize="11.5" Foreground="{DynamicResource SecondaryText}"
-                                                       VerticalAlignment="Center"/>
-                                        </Grid>
-                                    </Border>
+                                    <Grid Margin="0,6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="130"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="90"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding Subject}" Style="{StaticResource BodyText}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding Subject}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                        <ProgressBar Grid.Column="1" Style="{StaticResource ProgressTrack}" VerticalAlignment="Center" AutomationProperties.Name="Số bài"
+                                                     Foreground="{Binding Subject, Converter={StaticResource SubjectBrush}}" Value="{Binding Count, Mode=OneWay}" Maximum="{Binding DataContext.MaxKhoiLuong, RelativeSource={RelativeSource AncestorType=Page}}"/>
+                                        <TextBlock Grid.Column="2" Text="{Binding Count}" Style="{StaticResource MutedText}" TextAlignment="Right" VerticalAlignment="Center"/>
+                                    </Grid>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </StackPanel>
                 </Border>
-            </Grid>
-
-            <!-- ════════════════ ADAPTATION STRIP ════════════════ -->
-            <StackPanel>
-                <StackPanel.Style>
-                    <Style TargetType="StackPanel">
-                        <Setter Property="Visibility" Value="Visible"/>
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding HasAdaptations}" Value="False">
-                                <Setter Property="Visibility" Value="Collapsed"/>
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </StackPanel.Style>
-
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                    <Border Style="{StaticResource DashSectionTick}" Background="{StaticResource SubjectColor5}"/>
-                    <TextBlock Text="GỢI Ý THÍCH NGHI" Style="{StaticResource DashSectionTitle}"/>
-                    <TextBlock Text="tự động điều chỉnh theo tiến độ" Style="{StaticResource DashSectionSub}"/>
-                </StackPanel>
-
-                <ItemsControl ItemsSource="{Binding AdaptationItems}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <Border Style="{StaticResource DashAdaptationRow}">
-                                <TextBlock Text="{Binding Message}" FontSize="12.5"
-                                           Foreground="{DynamicResource PrimaryText}" TextWrapping="Wrap"/>
-                            </Border>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
             </StackPanel>
 
-        </StackPanel>
+            <!-- Cột phụ. Cửa sổ hẹp thì xuống dưới cột chính. -->
+            <StackPanel x:Name="Side" Grid.Column="1" Margin="20,0,0,0">
+                <Border Style="{StaticResource SectionCard}">
+                    <StackPanel>
+                        <TextBlock Text="Tổng quan học kỳ" Style="{StaticResource SectionTitle}"/>
+                        <ctl:DonutChart Segments="{Binding VongAnToan}" CenterText="{Binding TyLeAnToanTop5Text}" Caption="An toàn trong&#x0a;Top 5" AutomationProperties.Name="An toàn trong Top 5" Margin="0,16" HorizontalAlignment="Center"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition/>
+                                <ColumnDefinition/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="{Binding SoBaiHomNay}" Style="{StaticResource SectionTitle}" TextAlignment="Center"/>
+                                <TextBlock Text="Hôm nay" Style="{StaticResource MutedText}" TextAlignment="Center"/>
+                            </StackPanel>
+                            <Border Grid.Column="1" BorderBrush="{DynamicResource BorderColor}" BorderThickness="1,0,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding SoPhutHomNay}" Style="{StaticResource SectionTitle}" TextAlignment="Center"/>
+                                    <TextBlock Text="Đã xếp lịch" Style="{StaticResource MutedText}" TextAlignment="Center"/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                        <Border BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,1,0,0" Margin="0,16,0,0" Padding="0,14,0,0">
+                            <DockPanel>
+                                <Viewbox Width="26" Height="30" Margin="0,0,10,0">
+                                    <Canvas Width="32" Height="36">
+                                        <Path Fill="{DynamicResource SeverityUrgent}" Data="M17,1 Q18,10 12,14 L9,8 C-7,29 1,34 13,34 C35,38 34,13 17,1"/>
+                                        <Path Fill="{DynamicResource WarningBackground}" Data="M16,17 C17,23 8,24 11,31 Q16,36 22,30 Q24,24 16,17"/>
+                                    </Canvas>
+                                </Viewbox>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding ChuoiNgayHoc}" Style="{StaticResource BodyText}" FontWeight="SemiBold"/>
+                                    <TextBlock Text="{Binding TomTatAnToan}" Style="{StaticResource MutedText}"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource SectionCard}" Margin="0,18,0,0">
+                    <StackPanel>
+                        <TextBlock Text="Phân bố trạng thái" Style="{StaticResource SectionTitle}"/>
+                        <ctl:DonutChart Segments="{Binding TrangThaiSegments}" Caption="bài tập" Margin="0,16" HorizontalAlignment="Center"/>
+                        <ItemsControl ItemsSource="{Binding TrangThaiSegments}" IsTabStop="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <!-- Quá hạn mở được danh sách. Nhóm khác chỉ là chú giải. -->
+                                    <Button Command="{Binding DataContext.XemQuaHanCommand, RelativeSource={RelativeSource AncestorType=Page}}">
+                                        <Button.Style>
+                                            <Style TargetType="Button" BasedOn="{StaticResource WideRowButton}">
+                                                <Setter Property="IsHitTestVisible" Value="False"/>
+                                                <Setter Property="Focusable" Value="False"/>
+                                                <Setter Property="AutomationProperties.Name" Value="{Binding Label}"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Key}" Value="Overdue">
+                                                        <Setter Property="IsHitTestVisible" Value="True"/>
+                                                        <Setter Property="Focusable" Value="True"/>
+                                                        <Setter Property="ToolTip" Value="Mở danh sách bài quá hạn"/>
+                                                        <Setter Property="AutomationProperties.Name" Value="Xem bài quá hạn"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                        <DockPanel>
+                                            <Border Width="10" Height="10" CornerRadius="5" Margin="0,0,8,0" ctl:ThemeBrush.BackgroundKey="{Binding Key, Converter={StaticResource StatusBrushKey}}"/>
+                                            <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryText}" FontFamily="Segoe MDL2 Assets" FontSize="10" Width="18" TextAlignment="Right">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Key}" Value="Overdue"><Setter Property="Text" Value="&#xE76C;"/></DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Count}" Style="{StaticResource BodyText}" FontWeight="SemiBold"/>
+                                            <TextBlock Text="{Binding Label}" Style="{StaticResource BodyText}"/>
+                                        </DockPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <Border Margin="0,18,0,0">
+                    <Border.Style>
+                        <Style TargetType="Border" BasedOn="{StaticResource SectionCard}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding GoiYThichNghi.Count}" Value="0"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <StackPanel>
+                        <TextBlock Text="Gợi ý thích nghi" Style="{StaticResource SectionTitle}" Margin="0,0,0,8"/>
+                        <ItemsControl ItemsSource="{Binding GoiYThichNghi}" IsTabStop="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Style="{StaticResource WideRowButton}" AutomationProperties.Name="{Binding Subject, StringFormat=Mở môn {0}}"
+                                            Command="{Binding DataContext.MoMonCommand, RelativeSource={RelativeSource AncestorType=Page}}" CommandParameter="{Binding SubjectId}">
+                                        <DockPanel>
+                                            <Border Style="{StaticResource SubjectIndicator}" Background="{Binding Subject, Converter={StaticResource SubjectBrush}}"/>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Subject}" Style="{StaticResource BodyText}" FontWeight="SemiBold"/>
+                                                <TextBlock Text="{Binding Text}" Style="{StaticResource MutedText}"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
     </ScrollViewer>
 </Page>

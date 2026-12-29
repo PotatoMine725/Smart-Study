@@ -93,10 +93,8 @@ namespace SmartStudyPlanner.Converters
     }
 
     /// <summary>
-    /// Strips a leading emoji/glyph from a label so the icon-free redesign can
-    /// reuse ChuoiStreak ("🔥 12 Ngày") and TieuDeLichHomNay ("🎯 KẾ HOẠCH…")
-    /// without touching the ViewModel. Returns text from the first
-    /// letter/digit onward, e.g. "12 Ngày".
+    /// Strips a leading emoji/glyph from a label such as the risk level ("⚠ Khẩn cấp") without
+    /// touching its source. Returns the text from the first letter or digit onward.
     /// </summary>
     public sealed class StripLeadingGlyphConverter : System.Windows.Data.IValueConverter
     {
