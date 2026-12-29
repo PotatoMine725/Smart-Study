@@ -72,15 +72,15 @@
     </Style>
 
     <!-- ─────────── buttons ─────────── -->
-    <Style x:Key="DashSolidButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+    <Style x:Key="DashSolidButton" TargetType="Button" BasedOn="{StaticResource AppButtonBase}">
         <Setter Property="Background" Value="{DynamicResource AccentColor}"/>
-        <Setter Property="Foreground" Value="White"/>
+        <Setter Property="Foreground" Value="{DynamicResource OnAccentText}"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="FontSize" Value="11"/>
         <Setter Property="Padding" Value="11,6"/>
     </Style>
 
-    <Style x:Key="DashGhostButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+    <Style x:Key="DashGhostButton" TargetType="Button" BasedOn="{StaticResource AppButtonBase}">
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="Foreground" Value="{DynamicResource SecondaryText}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}"/>

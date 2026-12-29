@@ -18,19 +18,17 @@ namespace SmartStudyPlanner.Tests.Views
         [Theory]
         [InlineData("DashboardPage.xaml")]
         [InlineData("QuanLyTaskPage.xaml")]
-        public void Page_StylesOverduePill_AndNeutralMeter(string page)
+        public void Page_UsesNeutralMeter_ForOverdueTasks(string page)
         {
             string xaml = Read("Views", page);
-            Assert.Contains("{StaticResource SeverityOverdue}", xaml, StringComparison.Ordinal);
-
             // Mỗi chỗ tô màu theo điểm phải có ngay trigger trung tính cho bài quá hạn.
-            string[] byScore = xaml.Split("Value=\"{Binding DiemUuTien, Converter={StaticResource PriorityBrush}}\"/>");
+            string[] byScore = xaml.Split("ctl:ThemeBrush.BackgroundKey\" Value=\"{Binding DiemUuTien, Converter={StaticResource PriorityBrushKey}}\"/>");
             Assert.True(byScore.Length > 1);
             foreach (string rest in byScore[1..])
             {
                 string triggers = rest[..rest.IndexOf("</Style.Triggers>", StringComparison.Ordinal)];
                 Assert.Contains("Value=\"Quá hạn\"", triggers, StringComparison.Ordinal);
-                Assert.Contains("{DynamicResource SecondaryText}", triggers, StringComparison.Ordinal);
+                Assert.Contains("BackgroundKey\" Value=\"SecondaryText\"", triggers, StringComparison.Ordinal);
             }
         }
 

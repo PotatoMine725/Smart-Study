@@ -80,9 +80,9 @@
         <Setter Property="Margin" Value="0,5,0,0"/>
     </Style>
 
-    <Style x:Key="AnSolidButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+    <Style x:Key="AnSolidButton" TargetType="Button" BasedOn="{StaticResource AppButtonBase}">
         <Setter Property="Background" Value="{DynamicResource AccentColor}"/>
-        <Setter Property="Foreground" Value="White"/>
+        <Setter Property="Foreground" Value="{DynamicResource OnAccentText}"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="FontSize" Value="11.5"/>
         <Setter Property="Padding" Value="14,7"/>
@@ -90,7 +90,7 @@
         <Setter Property="BorderThickness" Value="0"/>
     </Style>
 
-    <Style x:Key="AnGhostButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+    <Style x:Key="AnGhostButton" TargetType="Button" BasedOn="{StaticResource AppButtonBase}">
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="Foreground" Value="{DynamicResource AccentColor}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}"/>

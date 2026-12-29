@@ -2,11 +2,6 @@ using System;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Data;
-using System.Windows.Media;
-using Application = System.Windows.Application;
-using Brush = System.Windows.Media.Brush;
-using Color = System.Windows.Media.Color;
-using ColorConverter = System.Windows.Media.ColorConverter;
 
 namespace SmartStudyPlanner.Converters
 {
@@ -14,7 +9,7 @@ namespace SmartStudyPlanner.Converters
     //  Cân Bằng Tải (Workload Balancer) redesign — value converters
     //  ---------------------------------------------------------------
     //  Tất cả nhận [TotalMinutes, CapacityHours] để quy đổi "tải/ngày" về tỉ lệ
-    //  so với mức trần sức học (CapacityHours * 60 phút). Brush được Freeze.
+    //  so với mức trần sức học (CapacityHours * 60 phút).
     //
     //  Converter tái dùng từ app (KHÔNG khai báo lại ở đây):
     //    • SubjectToBrushConverter — tô màu chip theo TenMon (Converters/DashboardConverters.cs)
@@ -48,25 +43,18 @@ namespace SmartStudyPlanner.Converters
     }
 
     /// <summary>
-    /// [minutes, capacityHours] → brush cho thanh tải.
+    /// [minutes, capacityHours] → key màu cho thanh tải.
     /// Ngày đạt/đầy sức học (minutes ≥ capacity*60) → đỏ (SeverityUrgent);
-    /// còn lại → tím accent của trang (#8B5CF6).
+    /// còn lại → PlanAccent.
     /// </summary>
-    public sealed class LoadToBrushConverter : IMultiValueConverter
+    public sealed class LoadToBrushKeyConverter : IMultiValueConverter
     {
-        private static readonly SolidColorBrush PlanAccent = Frozen("#8B5CF6");
-
         public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
         {
             double minutes = ToDouble(values.Length > 0 ? values[0] : null);
             double capMinutes = ToDouble(values.Length > 1 ? values[1] : null) * 60.0;
             bool full = capMinutes > 0 && minutes >= capMinutes - 0.5;
-            if (full)
-            {
-                return Application.Current?.TryFindResource("SeverityUrgent") as Brush
-                       ?? Frozen("#FB3B53");
-            }
-            return PlanAccent;
+            return full ? "SeverityUrgent" : "PlanAccent";
         }
 
         public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture)
@@ -74,13 +62,6 @@ namespace SmartStudyPlanner.Converters
 
         private static double ToDouble(object? v)
             => v == null ? 0 : System.Convert.ToDouble(v, CultureInfo.InvariantCulture);
-
-        private static SolidColorBrush Frozen(string hex)
-        {
-            var b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
-            b.Freeze();
-            return b;
-        }
     }
 
     /// <summary>

@@ -1,6 +1,7 @@
 <Page x:Class="SmartStudyPlanner.Views.WorkloadBalancerPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:ctl="clr-namespace:SmartStudyPlanner.Controls"
       xmlns:conv="clr-namespace:SmartStudyPlanner.Converters"
       Background="{DynamicResource AppBackground}">
 
@@ -28,7 +29,7 @@
             </ResourceDictionary.MergedDictionaries>
             <conv:SubjectToBrushConverter x:Key="SubjBrush"/>
             <conv:LoadToLengthConverter x:Key="LoadLen"/>
-            <conv:LoadToBrushConverter x:Key="LoadBrush"/>
+            <conv:LoadToBrushKeyConverter x:Key="LoadBrushKey"/>
             <conv:FullDayToVisibilityConverter x:Key="FullVis"/>
             <BooleanToVisibilityConverter x:Key="BoolVis"/>
         </ResourceDictionary>
@@ -92,14 +93,14 @@
             <Border Style="{StaticResource WbPanel}" Margin="0,0,0,18">
                 <StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                        <Border Style="{StaticResource WbSectionTick}" Background="{StaticResource PlanAccent}"/>
+                        <Border Style="{StaticResource WbSectionTick}" Background="{DynamicResource PlanAccent}"/>
                         <TextBlock Text="PHÂN BỔ TẢI THEO NGÀY" Style="{StaticResource WbSectionTitle}"/>
                         <TextBlock Text="phút / ngày · so với mức sức học" Style="{StaticResource WbSectionSub}"/>
                     </StackPanel>
 
                     <!-- Biểu đồ đang đo theo RenderedCapacityHours, slider đã trỏ sang mức khác.
                          Đặt ngay trên biểu đồ vì nó cảnh báo đúng thứ nằm bên dưới. -->
-                    <Border Background="#1AFB3B53" BorderBrush="{DynamicResource SeverityUrgent}"
+                    <Border Background="{DynamicResource DangerBackground}" BorderBrush="{DynamicResource SeverityUrgent}"
                             BorderThickness="1" CornerRadius="4" Padding="10,7" Margin="0,10,0,0"
                             Visibility="{Binding IsScheduleStale, Converter={StaticResource BoolVis}}">
                         <TextBlock FontSize="11.5" TextWrapping="Wrap"
@@ -119,7 +120,7 @@
 
                         <!-- bars + capacity line -->
                         <Grid Grid.Row="0">
-                            <Rectangle Height="1.5" VerticalAlignment="Top" Stroke="{StaticResource PlanAccent}"
+                            <Rectangle Height="1.5" VerticalAlignment="Top" Stroke="{DynamicResource PlanAccent}"
                                        StrokeThickness="1.5" StrokeDashArray="4 3"/>
                             <ItemsControl ItemsSource="{Binding Schedule}">
                                 <ItemsControl.ItemsPanel>
@@ -136,12 +137,12 @@
                                                         <Binding Path="DataContext.RenderedCapacityHours" RelativeSource="{RelativeSource AncestorType=Page}"/>
                                                     </MultiBinding>
                                                 </Border.Height>
-                                                <Border.Background>
-                                                    <MultiBinding Converter="{StaticResource LoadBrush}">
+                                                <ctl:ThemeBrush.BackgroundKey>
+                                                    <MultiBinding Converter="{StaticResource LoadBrushKey}">
                                                         <Binding Path="TotalMinutes"/>
                                                         <Binding Path="DataContext.RenderedCapacityHours" RelativeSource="{RelativeSource AncestorType=Page}"/>
                                                     </MultiBinding>
-                                                </Border.Background>
+                                                </ctl:ThemeBrush.BackgroundKey>
                                             </Border>
                                         </Grid>
                                     </DataTemplate>
@@ -201,16 +202,16 @@
                                                     <Binding Path="DataContext.RenderedCapacityHours" RelativeSource="{RelativeSource AncestorType=Page}"/>
                                                 </MultiBinding>
                                             </Border.Width>
-                                            <Border.Background>
-                                                <MultiBinding Converter="{StaticResource LoadBrush}">
+                                            <ctl:ThemeBrush.BackgroundKey>
+                                                <MultiBinding Converter="{StaticResource LoadBrushKey}">
                                                     <Binding Path="TotalMinutes"/>
                                                     <Binding Path="DataContext.RenderedCapacityHours" RelativeSource="{RelativeSource AncestorType=Page}"/>
                                                 </MultiBinding>
-                                            </Border.Background>
+                                            </ctl:ThemeBrush.BackgroundKey>
                                         </Border>
                                     </Border>
                                     <TextBlock Text="ĐÃ ĐẠT MỨC TỐI ĐA" FontSize="9" FontWeight="Bold"
-                                               Foreground="{DynamicResource SeverityUrgent}" Margin="0,6,0,0">
+                                               Foreground="{DynamicResource DangerColor}" Margin="0,6,0,0">
                                         <TextBlock.Visibility>
                                             <MultiBinding Converter="{StaticResource FullVis}">
                                                 <Binding Path="TotalMinutes"/>
@@ -263,7 +264,7 @@
 
             <!-- ─────────── ALGORITHM NOTES ─────────── -->
             <StackPanel Orientation="Horizontal" Margin="0,8,0,11">
-                <Border Style="{StaticResource WbSectionTick}" Background="#8B5CF6"/>
+                <Border Style="{StaticResource WbSectionTick}" Background="{DynamicResource PlanAccent}"/>
                 <TextBlock Text="CÁCH THUẬT TOÁN XẾP LỊCH" Style="{StaticResource WbSectionTitle}"/>
             </StackPanel>
             <Grid>
@@ -278,7 +279,7 @@
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="01" FontWeight="Bold" FontSize="11"
-                                   Foreground="{StaticResource PlanAccent}" Margin="0,0,12,0"/>
+                                   Foreground="{DynamicResource PlanAccent}" Margin="0,0,12,0"/>
                         <TextBlock Grid.Column="1" Text="Bài tập vượt sức học một ngày sẽ tự động được chia thành nhiều phần (Phần 1, Phần 2…)."
                                    FontSize="12.5" Foreground="{DynamicResource PrimaryText}" TextWrapping="Wrap"/>
                     </Grid>
@@ -290,7 +291,7 @@
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="02" FontWeight="Bold" FontSize="11"
-                                   Foreground="{StaticResource PlanAccent}" Margin="0,0,12,0"/>
+                                   Foreground="{DynamicResource PlanAccent}" Margin="0,0,12,0"/>
                         <TextBlock Grid.Column="1" Text="Mỗi bài được xếp vào ngày sớm còn chỗ, rồi lịch được cân bằng để không ngày nào quá nặng. Bài đã quá hạn không bị dời muộn hơn."
                                    FontSize="12.5" Foreground="{DynamicResource PrimaryText}" TextWrapping="Wrap"/>
                     </Grid>

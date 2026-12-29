@@ -4,6 +4,12 @@
 >
 > Format: one row per shipped change, newest first. Verification column shows the test count at the time of merge.
 
+## 2026-12-29 — UI/UX rollout **S02**: the 29/12 colours in both themes, shared component styles — *display change; no schema change*
+
+| Area | Change | Verification |
+|---|---|---|
+| S02 ([plan](plans/2026-12-29-wpf-ui-ux-rollout.md) Phase 1) | Both themes, the subject colours and the severity colours take the 29/12 values. Text sizes, radii and spacing are tokens too (`Metrics.xaml`). `ComponentStyles.xaml` holds the shared badge, card, row, icon button and empty state. Buttons show hover, press, disabled and keyboard focus. Colours chosen by a converter now change when the theme is switched on an open page | Text contrast ≥ 4.5:1 is tested for the text tokens in both themes; five pages rendered in both themes |
+
 ## 2026-12-29 — UI/UX rollout **S00, S07**: theme files generated from tokens; task ID on schedule rows — *no visible change; no schema change*
 
 | Area | Change | Verification |

@@ -14,6 +14,8 @@ namespace TokenGen
     public static class WpfThemeGenerator
     {
         private static readonly Regex Hex = new(@"\A#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})\z");
+        private static readonly Regex Number = new(@"\A\d+(\.\d+)?\z");
+        private static readonly Regex Numbers = new(@"\A\d+(\.\d+)?((,\d+(\.\d+)?){1}|(,\d+(\.\d+)?){3})?\z");
         private static readonly Regex Key = new(@"\A[A-Za-z_][A-Za-z0-9_]*\z");
 
         /// <summary>File name under SmartStudyPlanner/Themes → generated content, with LF line endings.</summary>
@@ -22,37 +24,39 @@ namespace TokenGen
         {
             using var document = JsonDocument.Parse(json);
             var seen = new HashSet<string>();
-            var themed = ReadGroups(document.RootElement, "themed", seen);
-            var fixedColors = ReadGroups(document.RootElement, "fixed", seen);
+            var themed = ReadGroups(document.RootElement, "themed", "colors", seen);
+            var fixedColors = ReadGroups(document.RootElement, "fixed", "colors", seen);
+            var metrics = ReadGroups(document.RootElement, "metrics", "values", seen);
 
             return new Dictionary<string, string>
             {
-                ["LightTheme.xaml"] = Write(themed, (key, value) => ThemeValue(key, value, "light")),
-                ["DarkTheme.xaml"] = Write(themed, (key, value) => ThemeValue(key, value, "dark")),
-                ["SubjectPalette.xaml"] = Write(fixedColors, Color),
+                ["LightTheme.xaml"] = Write(themed, (_, key, value) => Brush(key, ThemeValue(key, value, "light"))),
+                ["DarkTheme.xaml"] = Write(themed, (_, key, value) => Brush(key, ThemeValue(key, value, "dark"))),
+                ["SubjectPalette.xaml"] = Write(fixedColors, (_, key, value) => Brush(key, Color(key, value))),
+                ["Metrics.xaml"] = Write(metrics, Metric),
             };
         }
 
-        private static List<(string Name, List<JsonProperty> Colors)> ReadGroups(
-            JsonElement root, string section, HashSet<string> seen)
+        private static List<(JsonElement Group, List<JsonProperty> Entries)> ReadGroups(
+            JsonElement root, string section, string entriesName, HashSet<string> seen)
         {
             if (!root.TryGetProperty(section, out var groups))
                 throw new FormatException($"Missing section \"{section}\".");
 
-            var result = new List<(string, List<JsonProperty>)>();
+            var result = new List<(JsonElement, List<JsonProperty>)>();
             foreach (var group in groups.EnumerateArray())
             {
                 string name = group.GetProperty("group").GetString() ?? string.Empty;
                 if (name.Contains("--")) // not allowed inside an XML comment
                     throw new FormatException($"Group name \"{name}\" must not contain \"--\".");
 
-                var colors = group.GetProperty("colors").EnumerateObject().ToList();
-                foreach (var color in colors)
+                var entries = group.GetProperty(entriesName).EnumerateObject().ToList();
+                foreach (var entry in entries)
                 {
-                    if (!Key.IsMatch(color.Name)) throw new FormatException($"Invalid key \"{color.Name}\".");
-                    if (!seen.Add(color.Name)) throw new FormatException($"Duplicate key \"{color.Name}\".");
+                    if (!Key.IsMatch(entry.Name)) throw new FormatException($"Invalid key \"{entry.Name}\".");
+                    if (!seen.Add(entry.Name)) throw new FormatException($"Duplicate key \"{entry.Name}\".");
                 }
-                result.Add((name, colors));
+                result.Add((group, entries));
             }
             return result;
         }
@@ -70,18 +74,36 @@ namespace TokenGen
                 : throw new FormatException($"\"{key}\" is \"{text}\"; expected #RRGGBB or #AARRGGBB.");
         }
 
+        private static string Brush(string key, string color) => $"<SolidColorBrush x:Key=\"{key}\" Color=\"{color}\"/>";
+
+        private static string Metric(JsonElement group, string key, JsonElement value)
+        {
+            string type = group.GetProperty("type").GetString() ?? string.Empty;
+            string text = value.ToString();
+            string element = type switch
+            {
+                "Double" => "sys:Double",
+                "CornerRadius" or "Thickness" => type,
+                _ => throw new FormatException($"\"{key}\" has unknown type \"{type}\"."),
+            };
+            if (!(type == "Double" ? Number : Numbers).IsMatch(text))
+                throw new FormatException($"\"{key}\" is \"{text}\", which is not a {type}.");
+            return $"<{element} x:Key=\"{key}\">{text}</{element}>";
+        }
+
         private static string Write(
-            List<(string Name, List<JsonProperty> Colors)> groups, Func<string, JsonElement, string> color)
+            List<(JsonElement Group, List<JsonProperty> Entries)> groups, Func<JsonElement, string, JsonElement, string> element)
         {
             var xaml = new StringBuilder();
             xaml.Append("<ResourceDictionary xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\"\n");
-            xaml.Append("                    xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\">\n");
+            xaml.Append("                    xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\"\n");
+            xaml.Append("                    xmlns:sys=\"clr-namespace:System;assembly=System.Runtime\">\n");
             xaml.Append("    <!-- GENERATED from design-tokens.json. Edit that file, then run: dotnet run (project tools/TokenGen) -->\n");
-            foreach (var (name, colors) in groups)
+            foreach (var (group, entries) in groups)
             {
-                xaml.Append($"\n    <!-- {name} -->\n");
-                foreach (var entry in colors)
-                    xaml.Append($"    <SolidColorBrush x:Key=\"{entry.Name}\" Color=\"{color(entry.Name, entry.Value)}\"/>\n");
+                xaml.Append($"\n    <!-- {group.GetProperty("group").GetString()} -->\n");
+                foreach (var entry in entries)
+                    xaml.Append($"    {element(group, entry.Name, entry.Value)}\n");
             }
             return xaml.Append("</ResourceDictionary>\n").ToString();
         }

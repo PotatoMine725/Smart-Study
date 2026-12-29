@@ -1,0 +1,21 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+    <!-- GENERATED from design-tokens.json. Edit that file, then run: dotnet run (project tools/TokenGen) -->
+
+    <!-- Corner radius -->
+    <CornerRadius x:Key="RadiusCard">18</CornerRadius>
+    <CornerRadius x:Key="RadiusControl">10</CornerRadius>
+    <CornerRadius x:Key="RadiusBadge">7</CornerRadius>
+
+    <!-- Font size -->
+    <sys:Double x:Key="FontPageTitle">26</sys:Double>
+    <sys:Double x:Key="FontSectionTitle">15</sys:Double>
+    <sys:Double x:Key="FontBody">14</sys:Double>
+    <sys:Double x:Key="FontSmall">12</sys:Double>
+
+    <!-- Spacing -->
+    <Thickness x:Key="SpaceCard">20</Thickness>
+    <Thickness x:Key="SpaceControl">14,8</Thickness>
+    <Thickness x:Key="SpaceBadge">8,2</Thickness>
+</ResourceDictionary>

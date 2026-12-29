@@ -1,6 +1,7 @@
 <Page x:Class="SmartStudyPlanner.AnalyticsPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:ctl="clr-namespace:SmartStudyPlanner.Controls"
       xmlns:lvc="clr-namespace:LiveChartsCore.SkiaSharpView.WPF;assembly=LiveChartsCore.SkiaSharpView.WPF"
       xmlns:conv="clr-namespace:SmartStudyPlanner.Converters"
       Title="Analytics" Loaded="Page_Loaded"
@@ -20,7 +21,7 @@
     -->
 
     <Page.Resources>
-        <conv:HeatLevelToBrushConverter x:Key="HeatBrush"/>
+        <conv:HeatLevelToBrushKeyConverter x:Key="HeatBrushKey"/>
     </Page.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,10,0">
@@ -211,7 +212,7 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <Border Width="12" Height="12" Margin="1" CornerRadius="2"
-                                            Background="{Binding Level, Converter={StaticResource HeatBrush}}"
+                                            ctl:ThemeBrush.BackgroundKey="{Binding Level, Converter={StaticResource HeatBrushKey}}"
                                             ToolTip="{Binding Tooltip}"/>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
@@ -219,11 +220,11 @@
                     </Grid>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,4,0">
                         <TextBlock Text="Ít" FontSize="10" Foreground="{DynamicResource SecondaryText}" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                        <Border Width="12" Height="12" CornerRadius="2" Background="#EBEDF0" Margin="1"/>
-                        <Border Width="12" Height="12" CornerRadius="2" Background="#9BE9A8" Margin="1"/>
-                        <Border Width="12" Height="12" CornerRadius="2" Background="#40C463" Margin="1"/>
-                        <Border Width="12" Height="12" CornerRadius="2" Background="#30A14E" Margin="1"/>
-                        <Border Width="12" Height="12" CornerRadius="2" Background="#216E39" Margin="1"/>
+                        <Border Width="12" Height="12" CornerRadius="2" Background="{DynamicResource Heat0}" Margin="1"/>
+                        <Border Width="12" Height="12" CornerRadius="2" Background="{DynamicResource Heat1}" Margin="1"/>
+                        <Border Width="12" Height="12" CornerRadius="2" Background="{DynamicResource Heat2}" Margin="1"/>
+                        <Border Width="12" Height="12" CornerRadius="2" Background="{DynamicResource Heat3}" Margin="1"/>
+                        <Border Width="12" Height="12" CornerRadius="2" Background="{DynamicResource Heat4}" Margin="1"/>
                         <TextBlock Text="Nhiều" FontSize="10" Foreground="{DynamicResource SecondaryText}" VerticalAlignment="Center" Margin="4,0,0,0"/>
                     </StackPanel>
                 </StackPanel>
@@ -242,7 +243,7 @@
                 </Border.Style>
                 <StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="16,15,16,4">
-                        <Border Style="{StaticResource AnSectionTick}" Background="#8B5CF6"/>
+                        <Border Style="{StaticResource AnSectionTick}" Background="{DynamicResource AccentColor}"/>
                         <TextBlock Text="CHI TIẾT THEO MÔN HỌC" Style="{StaticResource AnSectionTitle}"/>
                     </StackPanel>
                     <DataGrid Style="{StaticResource AnDataGrid}" ItemsSource="{Binding SubjectInsights}">

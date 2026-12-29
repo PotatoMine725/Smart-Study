@@ -20,11 +20,11 @@
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
         <conv:SubjectToBrushConverter          x:Key="SubjectBrush"/>
         <conv:ScoreToWidthConverter            x:Key="ScoreWidth"/>
-        <conv:PriorityToBrushConverter         x:Key="PriorityBrush"/>
-        <conv:RiskScoreToBrushConverter        x:Key="RiskBrush"/>
+        <conv:PriorityToBrushKeyConverter      x:Key="PriorityBrushKey"/>
+        <conv:RiskScoreToBrushKeyConverter     x:Key="RiskBrushKey"/>
         <conv:StripLeadingGlyphConverter       x:Key="StripGlyph"/>
         <conv:RatioToLengthConverter           x:Key="RatioLen"/>
-        <conv:StatusKeyToSeverityBrushConverter x:Key="StatusKeyBrush"/>
+        <conv:StatusToBrushKeyConverter    x:Key="StatusBrushKey"/>
     </Page.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
@@ -152,10 +152,10 @@
                                                         Width="{Binding DiemUuTien, Converter={StaticResource ScoreWidth}, ConverterParameter=40}">
                                                     <Border.Style>
                                                         <Style TargetType="Border">
-                                                            <Setter Property="Background" Value="{Binding DiemUuTien, Converter={StaticResource PriorityBrush}}"/>
+                                                            <Setter Property="ctl:ThemeBrush.BackgroundKey" Value="{Binding DiemUuTien, Converter={StaticResource PriorityBrushKey}}"/>
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding MucDoCanhBao}" Value="Quá hạn">
-                                                                    <Setter Property="Background" Value="{DynamicResource SecondaryText}"/>
+                                                                    <Setter Property="ctl:ThemeBrush.BackgroundKey" Value="SecondaryText"/>
                                                                 </DataTrigger>
                                                             </Style.Triggers>
                                                         </Style>
@@ -171,51 +171,11 @@
                             <DataGridTemplateColumn Header="MỨC ĐỘ" Width="104">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <Border>
-                                            <Border.Style>
-                                                <Style TargetType="Border" BasedOn="{StaticResource DashPill}">
-                                                    <Setter Property="Background" Value="{DynamicResource SurfaceHover}"/>
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding MucDoCanhBao}" Value="Quá hạn">
-                                                            <Setter Property="Background" Value="{StaticResource SeverityOverdue}"/>
-                                                        </DataTrigger>
-                                                        <DataTrigger Binding="{Binding MucDoCanhBao}" Value="Khẩn cấp">
-                                                            <Setter Property="Background" Value="{DynamicResource DangerBackground}"/>
-                                                        </DataTrigger>
-                                                        <DataTrigger Binding="{Binding MucDoCanhBao}" Value="Chú ý">
-                                                            <Setter Property="Background" Value="{DynamicResource WarningBackground}"/>
-                                                        </DataTrigger>
-                                                        <DataTrigger Binding="{Binding MucDoCanhBao}" Value="An toàn">
-                                                            <Setter Property="Background" Value="{DynamicResource SuccessBackground}"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Border.Style>
-                                            <TextBlock Text="{Binding MucDoCanhBao}" FontSize="11" FontWeight="SemiBold">
-                                                <TextBlock.Style>
-                                                    <Style TargetType="TextBlock">
-                                                        <Setter Property="Foreground" Value="{DynamicResource SecondaryText}"/>
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding MucDoCanhBao}" Value="Quá hạn">
-                                                                <Setter Property="Foreground" Value="White"/>
-                                                            </DataTrigger>
-                                                            <DataTrigger Binding="{Binding MucDoCanhBao}" Value="Khẩn cấp">
-                                                                <Setter Property="Foreground" Value="{DynamicResource DangerColor}"/>
-                                                            </DataTrigger>
-                                                            <DataTrigger Binding="{Binding MucDoCanhBao}" Value="Chú ý">
-                                                                <Setter Property="Foreground" Value="{DynamicResource WarningColor}"/>
-                                                            </DataTrigger>
-                                                            <DataTrigger Binding="{Binding MucDoCanhBao}" Value="An toàn">
-                                                                <Setter Property="Foreground" Value="{DynamicResource SuccessColor}"/>
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </TextBlock.Style>
-                                                <TextBlock.ToolTip>
-                                                    <ToolTip Content="{Binding RiskScore, StringFormat=Điểm rủi ro: {0:P0}}"/>
-                                                </TextBlock.ToolTip>
-                                            </TextBlock>
-                                        </Border>
+                                        <ContentControl Style="{StaticResource StatusBadge}" Content="{Binding MucDoCanhBao}">
+                                            <ContentControl.ToolTip>
+                                                <ToolTip Content="{Binding RiskScore, StringFormat=Điểm rủi ro: {0:P0}}"/>
+                                            </ContentControl.ToolTip>
+                                        </ContentControl>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
@@ -226,7 +186,7 @@
                                     <DataTemplate>
                                         <TextBlock Text="{Binding MucDoRuiRo}" FontWeight="Bold" FontSize="12.5"
                                                    VerticalAlignment="Center"
-                                                   Foreground="{Binding RiskScore, Converter={StaticResource RiskBrush}}"/>
+                                                   ctl:ThemeBrush.ForegroundKey="{Binding RiskScore, Converter={StaticResource RiskBrushKey}}"/>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
@@ -299,7 +259,7 @@
                                     <DataTemplate>
                                         <StackPanel Orientation="Horizontal" Margin="0,5">
                                             <Border Width="10" Height="10" CornerRadius="2" Margin="0,0,7,0"
-                                                    Background="{Binding Key, Converter={StaticResource StatusKeyBrush}}"/>
+                                                    ctl:ThemeBrush.BackgroundKey="{Binding Key, Converter={StaticResource StatusBrushKey}}"/>
                                             <TextBlock FontSize="11.5" VerticalAlignment="Center"
                                                        Foreground="{DynamicResource SecondaryText}">
                                                 <Run Text="{Binding Label}"/>
@@ -327,7 +287,7 @@
                         <!-- Series legend -->
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
                             <Border Width="10" Height="10" CornerRadius="2" Margin="0,0,5,0"
-                                    Background="{DynamicResource AccentColor}"/>
+                                    Background="{DynamicResource ChartMuted}"/>
                             <TextBlock Text="Kỳ vọng" FontSize="10.5" Foreground="{DynamicResource SecondaryText}"
                                        VerticalAlignment="Center" Margin="0,0,14,0"/>
                             <Border Width="10" Height="10" CornerRadius="2" Margin="0,0,5,0"
@@ -351,7 +311,7 @@
                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom">
                                                 <Border Width="11" Margin="1,0" CornerRadius="2,2,0,0"
                                                         VerticalAlignment="Bottom"
-                                                        Background="{DynamicResource AccentColor}">
+                                                        Background="{DynamicResource ChartMuted}">
                                                     <Border.Height>
                                                         <MultiBinding Converter="{StaticResource RatioLen}" ConverterParameter="148">
                                                             <Binding Path="Expected"/>
