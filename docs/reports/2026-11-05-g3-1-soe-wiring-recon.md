@@ -333,10 +333,10 @@ the obvious candidate; deciding is Q-4.
 
 | # | Item | Owner | Where it belongs | Status |
 |---|---|---|---|---|
-| F-1 | G3-1 decision record (doc-sync **M-2**), written once Q-1..Q-5 are answered | owner (decision) / agent (write-up) | `docs/plans/` | needs owner decision |
-| F-2 | Fix overview §5.11 drift (§3g.6) | agent | `docs/architecture/overview.md` | defect candidate (docs) |
-| F-3 | Roadmap §A.4 G3-1: "effect size does not exist as a durable artifact" is no longer true after this PR merges; point to this report | agent | `docs/specs/system_roadmap.md` | deferred until merge |
-| F-4 | Doc-sync report M-1 closes once this harness is merged | agent | `docs/reports/2026-08-20-doc-synchronization.md` follow-ups | deferred until merge |
+| F-1 | G3-1 decision record (doc-sync **M-2**), written once Q-1..Q-5 are answered | owner (decision) / agent (write-up) | `docs/plans/` | **closed 2026-12-25**: [record](../plans/2026-11-05-g3-1-soe-wiring-decision.md) |
+| F-2 | Fix overview §5.11 drift (§3g.6) | agent | `docs/architecture/overview.md` | **closed 2026-12-25** with G3-1 Phase 1 |
+| F-3 | Roadmap §A.4 G3-1: "effect size does not exist as a durable artifact" is no longer true after this PR merges; point to this report | agent | `docs/specs/system_roadmap.md` | **closed 2026-12-25** |
+| F-4 | Doc-sync report M-1 closes once this harness is merged | agent | `docs/reports/2026-08-20-doc-synchronization.md` follow-ups | **closed 2026-12-25** |
 
 ---
 

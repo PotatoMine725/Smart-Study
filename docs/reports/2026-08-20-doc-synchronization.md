@@ -272,7 +272,9 @@ noted so the next pass does not have to re-derive it.
 ## Follow-ups
 
 1. **M-1** — land the corpus probe as a committed test and file the effect-size result. Gates M-2.
+   *Closed: PR #116, [report](2026-11-05-g3-1-soe-wiring-recon.md).*
 2. **M-2** — write the G3-1 decision record once M-1 exists.
+   *Closed 2026-12-25: [decision record](../plans/2026-11-05-g3-1-soe-wiring-decision.md).*
 3. **M-3** — locate or re-create `Analytics Redesign Proposal.dc.html`.
 4. **M-4** — owner call on a version bump for Epic 3.
 5. **C-1** — de-duplicate the GitNexus count across three files.

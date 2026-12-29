@@ -11,6 +11,7 @@ using SmartStudyPlanner.Services.Analytics;
 using SmartStudyPlanner.Services.ML;
 using SmartStudyPlanner.Services.Pipeline;
 using SmartStudyPlanner.Services.Pipeline.Stages;
+using SmartStudyPlanner.Services.Soe;
 using SmartStudyPlanner.Services.Strategies;
 using SmartStudyPlanner.Services.Telemetry;
 
@@ -33,7 +34,16 @@ namespace SmartStudyPlanner.Services
 
         public static T Get<T>() where T : notnull => Provider.GetRequiredService<T>();
 
-        private static ServiceProvider BuildProvider()
+        /// <summary>
+        /// G3-1 kill switch (owner ruling Q-3, docs/plans/2026-11-05-g3-1-soe-wiring-decision.md): the only place
+        /// that decides whether schedules go through the optimizer. Code-level on purpose, no user-visible toggle.
+        /// </summary>
+        internal static bool ScheduleOptimizerEnabled => true;
+
+        private static ServiceProvider BuildProvider() => BuildServices(ScheduleOptimizerEnabled).BuildServiceProvider();
+
+        /// <summary>The production registrations. Internal so a test can check them without starting the app.</summary>
+        internal static ServiceCollection BuildServices(bool scheduleOptimizerEnabled)
         {
             var services = new ServiceCollection();
 
@@ -76,7 +86,23 @@ namespace SmartStudyPlanner.Services
             services.AddSingleton<ITaskTypeWeightProvider, DefaultTaskTypeWeightProvider>();
             services.AddSingleton<WeightConfig>(_ => WeightConfigStore.Load());
             services.AddSingleton<IDecisionEngine, DecisionEngineService>();
-            services.AddSingleton<IWorkloadService, WorkloadServiceImpl>();
+            if (scheduleOptimizerEnabled)
+            {
+                services.AddSingleton<WorkloadServiceImpl>();
+                // new SoeWeights(): the ratified defaults (G3 weight governance).
+                services.AddSingleton<IScheduleOptimizer>(_ => new ScheduleOptimizer(
+                    new IOptimizerStage[] { new LoadRebalanceStage() },
+                    new ConstraintValidator(),
+                    new ObjectiveEvaluator(),
+                    new SoeWeights()));
+                services.AddSingleton<IOptimizerRunLogWriter>(_ => new OptimizerRunLogWriter(ctxFactory));
+                services.AddSingleton(sp => new OptimizerRunTelemetry(sp.GetRequiredService<IOptimizerRunLogWriter>()));
+                services.AddSingleton<IWorkloadService, OptimizingWorkloadService>();
+            }
+            else
+            {
+                services.AddSingleton<IWorkloadService, WorkloadServiceImpl>();
+            }
             services.AddSingleton<IRiskAnalyzer, RiskOrchestrator>();
 
             services.AddSingleton<IModelStorageProvider, LocalModelStorageProvider>();
@@ -119,7 +145,7 @@ namespace SmartStudyPlanner.Services
                     sp.GetRequiredService<IWeightChangeLogRepository>(),
                     sp.GetRequiredService<IStudyTaskRepository>()));
 
-            return services.BuildServiceProvider();
+            return services;
         }
     }
 }

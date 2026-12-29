@@ -34,8 +34,8 @@ This folder contains all living documentation for Smart Study Planner. Outdated/
    [Data Maturation proposal](plans/2026-08-26-data-maturation-coverage-expansion.md) is written but
    **not authorized**.
    The next epic per the master plan (E1 → E3 → E2 → E4)
-   is the LAN-sync epic, which has not been started; the largest piece of deferred work is **G3-1**,
-   wiring the Epic 3 optimizer into production — it has no production call site today. Queued but
+   is the LAN-sync epic, which has not been started; **G3-1**, wiring the Epic 3
+   optimizer into production, is implemented ([report](reports/2026-12-25-g3-1-soe-wiring.md)). Queued but
    unstarted: the Analytics two-section redesign (design brief + a delivered, un-integrated
    implementation package) and UI mobile-ready polish (proposed). See
    [active/README.md](active/README.md) and [specs/system_roadmap.md](specs/system_roadmap.md) §A.3–A.4.

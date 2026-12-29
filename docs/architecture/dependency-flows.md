@@ -33,7 +33,7 @@ Highest service density.
 DashboardViewModel
   ├── IHocKyRepository            → SqliteHocKyRepository (seed-filtered, clone-dedup read)
   ├── IDecisionEngine             → DecisionEngineService → SchedulingOrchestrator
-  ├── IWorkloadService            → WorkloadServiceImpl
+  ├── IWorkloadService            → OptimizingWorkloadService → WorkloadServiceImpl (§4b)
   ├── IRiskAnalyzer               → Core/Risk/RiskOrchestrator
   ├── IPipelineOrchestrator       → PipelineOrchestrator + 5 stages
   ├── IStudyTelemetry             → DebugStudyTelemetry
@@ -63,24 +63,23 @@ capacity that does not pass the task's `HanChot`, falling back to the earliest d
 none qualifies. The deadline tier is **provably output-inert today** — see
 [`../plans/2026-08-06-deadline-tier-provably-inert.md`](../plans/2026-08-06-deadline-tier-provably-inert.md).
 
-### 4b. The SOE seam is built but not connected
+### 4b. The SOE runs on the allocator's output (G3-1, 2026-12-25)
 
 ```text
-Services/Soe/  ──  IScheduleOptimizer.Optimize(schedule, weights) → (schedule, OptimizeReport)
-                     ├── IOptimizerStage  → LoadRebalanceStage (the only stage, N=1)
-                     ├── IConstraintValidator (hard filter: deadline / capacity / calendar)
-                     ├── IObjectiveEvaluator (quality-only objective over SoeWeights w1…w5)
-                     └── OptimizerRunLogWriter → OptimizerRunLogs table (T3.7 telemetry)
-
-                     ▲
-                     └── no caller.  Nothing in the scheduling chain above enters this box.
+OptimizingWorkloadService.GenerateSchedule(hocKy, capacityHours)      ← IWorkloadService in production
+  ├── WorkloadServiceImpl.GenerateScheduleWithIdentity → (days, items)  (the chain above)
+  ├── IScheduleOptimizer.Optimize(items) → (items, OptimizeReport)
+  │     ├── IOptimizerStage      → LoadRebalanceStage (the only stage, N=1)
+  │     ├── IConstraintValidator → deadline only (capacity is kept by the stage's gap rule)
+  │     └── IObjectiveEvaluator  → quality-only objective over SoeWeights w1…w5 (constructor argument)
+  ├── OptimizerRunTelemetry → (thread pool) OptimizerRunLogWriter → OptimizerRunLogs table
+  └── ScheduleProjection.Project(days, items) → List<ScheduleDay>
 ```
 
-`WorkloadBalancerViewModel` (UC-08) and `BalanceWorkloadStage` (§5) both call
-`IWorkloadService.GenerateSchedule` directly, and no SOE type is registered in `ServiceLocator`.
-Wiring the seam is unscheduled integration work outside every Epic 3 task card — roadmap §A.3.
-This is why `OptimizerRunLogs` is **expected to be empty** at runtime (manual gate scenario B2:
-0 rows *is* the pass).
+`WorkloadBalancerViewModel` (UC-08) and `BalanceWorkloadStage` (§5) both call `IWorkloadService.GenerateSchedule`,
+so both get the optimized schedule. With the kill switch off (`ServiceLocator.ScheduleOptimizerEnabled`),
+`IWorkloadService` is `WorkloadServiceImpl` and nothing in this box runs. `OptimizerRunLogs` is therefore no longer
+expected to be empty; manual gate scenario B2 (0 rows) described the unwired state.
 
 ## 5. Pipeline (`PipelineOrchestrator`)
 

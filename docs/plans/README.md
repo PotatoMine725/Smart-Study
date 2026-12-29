@@ -157,4 +157,5 @@ execution plan, a decision/handoff record, and a report. When it ends, walk the 
 > allocator classification, the deadline-tier proof) — same class as the Epic 1 decision records kept
 > in the 2026-07-26/08-02 sweeps — and `2026-08-10-epic-3-manual-qa-runbook.md`, exempt by the
 > explicit runbook rule above. `g3-weight-vector-governance.md` additionally stays because it is the
-> load-bearing origin of the still-open roadmap deferred item G3-1.
+> load-bearing origin of the roadmap item G3-1 (wired by
+> `2026-11-05-g3-1-soe-wiring-decision.md`).

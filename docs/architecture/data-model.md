@@ -42,11 +42,11 @@ Standalone tables, **no FK** to domain tables (`MaTask` is a nullable reference 
 | `WeightChangeLog` | `WeightOptimizerViewModel.ApplySuggestion` | before/after weights, confidence, rationale, baseline `UserStatsSnapshot` fields, open-task cohort (JSON); outcome columns (`OutcomeMissRate`, …) filled by `OutcomeMaturationService` after the 14-day window |
 | `OptimizerRunLogRow` → **`OptimizerRunLogs`** *(T3.7, Epic 3)* | `OptimizerRunLogWriter`, from `IScheduleOptimizer.Optimize` | one flat row per **checkpoint** of one **pass** of one `Optimize` call. `RunId` groups every row of a single call (`Id` is the PK); `Termination`/`PassCount` are call-level and deliberately denormalized onto every row so a tuning reader needs no join. Per-checkpoint: `PassIndex`, `KStar`, `CheckpointIndex` (0 = C₀, the state on entry), `ViolationCount`, `OverdueMinutes`, `Score`, and a nullable `Reason` (`null` **is correct** for C₀). Entity lives in `Services/Soe/`, not `Models/Telemetry/`; DbSet at `Data/AppDbContext.cs:45` |
 
-> **`OptimizerRunLogs` is expected to be empty in a running install, and 0 rows *is* the pass.**
-> Nothing calls `Optimize` in production (see [`dependency-flows.md`](dependency-flows.md) §4b), so
-> the writer never fires. This was verified deliberately as manual-gate scenario B2 — see the
-> [gate closure](../reports/2026-08-19-epic3-manual-gate-closure.md). A non-empty table would mean
-> the seam had been wired; the table exists ahead of its caller on purpose.
+> **`OptimizerRunLogs` fills up since G3-1 (2026-12-25).** Every schedule build whose input differs from the last
+> persisted one adds one run (2 rows per pass), written in the background; see
+> [`dependency-flows.md`](dependency-flows.md) §4b. There is no retention cap (owner ruling Q-4). Before G3-1 the
+> table was empty by design, which is what manual-gate scenario B2 verified
+> ([gate closure](../reports/2026-08-19-epic3-manual-gate-closure.md)).
 
 ### Pipeline / display structures
 
