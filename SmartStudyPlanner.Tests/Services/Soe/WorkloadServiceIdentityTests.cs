@@ -97,6 +97,30 @@ namespace SmartStudyPlanner.Tests.Services.Soe
                 items.Select(i => i.TenHienThi).ToList());
         }
 
+        [Theory]
+        [InlineData("Toán", "Toán")]
+        [InlineData("Toán", "Lý")]
+        public void GenerateSchedule_HaiTaskTrungTen_MoiPhanVanMangDungMaTask(string mon1, string mon2)
+        {
+            var hocKy = new HocKy("HK Identity", Today);
+            foreach (string tenMon in new[] { mon1, mon2 }.Distinct())
+                hocKy.DanhSachMonHoc.Add(new MonHoc(tenMon, 3) { MaHocKy = hocKy.MaHocKy });
+            var a = new StudyTask("Bài tập", FixedNow.AddDays(5), LoaiCongViec.BaiTapVeNha, 2);
+            var b = new StudyTask("Bài tập", FixedNow.AddDays(5), LoaiCongViec.BaiTapVeNha, 2);
+            hocKy.DanhSachMonHoc.First(m => m.TenMonHoc == mon1).DanhSachTask.Add(a);
+            hocKy.DanhSachMonHoc.First(m => m.TenMonHoc == mon2).DanhSachTask.Add(b);
+
+            var engine = new StubDecisionEngine();
+            engine.Priorities["Bài tập"] = 50;
+            engine.Minutes["Bài tập"] = 90; // 60 phút/ngày: mỗi bài bị cắt thành nhiều phần
+
+            var rows = Sut(engine).GenerateSchedule(hocKy, capacityHours: 1.0).SelectMany(d => d.Tasks).ToList();
+
+            Assert.Equal(90, rows.Where(r => r.MaTask == a.MaTask).Sum(r => r.SoPhut));
+            Assert.Equal(90, rows.Where(r => r.MaTask == b.MaTask).Sum(r => r.SoPhut));
+            Assert.Equal(180, rows.Sum(r => r.SoPhut));
+        }
+
         [Fact]
         public void GenerateScheduleWithIdentity_TaskDaHoanThanh_KhongCoItem()
         {

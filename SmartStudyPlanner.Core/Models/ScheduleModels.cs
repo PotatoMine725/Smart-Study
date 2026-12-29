@@ -6,6 +6,8 @@ namespace SmartStudyPlanner.Models
     /// <summary>Một task đã được lên lịch (chỉ dùng để hiển thị, không lưu DB).</summary>
     public class ScheduledTask
     {
+        /// <summary>Bài gốc của phần học này. Dùng ID để mở bài: tên có thể trùng và có thể kèm "(Phần n)".</summary>
+        public Guid MaTask { get; set; }
         public string TenTask { get; set; } = string.Empty;
         public string TenMon { get; set; } = string.Empty;
         public int SoPhut { get; set; }
