@@ -26,6 +26,7 @@ namespace SmartStudyPlanner
             _viewModel.PropertyChanged += FocusFormWhenOpened;
             DataContext = _viewModel;
             Loaded += (_, _) => _viewModel.Refresh(); // số bài có thể đã đổi khi quay lại trang
+            PageEditRefresh.Attach(this, ServiceLocator.Get<TaskEditorHost>(), _viewModel.Refresh);
         }
 
         private void FocusFormWhenOpened(object? sender, PropertyChangedEventArgs e)

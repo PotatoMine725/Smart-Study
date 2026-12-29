@@ -190,7 +190,7 @@ namespace SmartStudyPlanner.ViewModels
 
             foreach (var mon in _hocKyHienTai.DanhSachMonHoc)
             {
-                monLabels.Add(TruncateLabel(mon.TenMonHoc));
+                monLabels.Add(mon.TenMonHoc);
 
                 int taskCount = 0;
                 double expected = 0;
@@ -293,11 +293,6 @@ namespace SmartStudyPlanner.ViewModels
         }
 
         private void ApplyStreak() => ChuoiNgayHoc = $"Chuỗi {_streak.GetCurrentStreak().StreakCount} ngày học";
-
-        private static string TruncateLabel(string label)
-        {
-            return label.Length > 15 ? label[..12] + "..." : label;
-        }
 
         /// <summary>Học ngay. Chỉ dùng ID: tên có thể trùng và có thể kèm "(Phần n)".</summary>
         [RelayCommand]

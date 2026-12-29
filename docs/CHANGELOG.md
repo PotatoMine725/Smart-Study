@@ -9,6 +9,7 @@
 | Area | Change | Verification |
 |---|---|---|
 | Workload, theme | Long schedules show 14 days of detail at a time (300 tasks: 9,441 to 2,297 elements). Longer scrollbar thumbs. Long subject names in the Dashboard hero. Unused styles, converters and the LiveCharts package removed. [Closing report](reports/2026-12-29-ui-rollout-s00-s12.md) | WorkloadBalancerViewModelTests, SharedStyleTests, five window sizes, both themes |
+| Final review fixes | "Tiếp tục" reads the semester again, so an edit made while the picker was shown is no longer lost. Windows sign-out waits for a study session or unsaved text. Tasks due today no longer count as overdue in the weight statistics. Subjects page refresh, Top 5 wording, wheel over the workload chart, full subject names in charts, Enter in the side panel | RepositoriesTests, DashboardPlanTests, InputRoutingTests, TaskDashboardItemFactoryTests |
 
 ## 2026-12-29 — UI/UX rollout S11: analytics and weights
 

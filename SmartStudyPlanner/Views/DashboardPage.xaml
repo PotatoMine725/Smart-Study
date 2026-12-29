@@ -174,7 +174,7 @@
                                                     <TextBlock Text="Rủi ro: " Style="{StaticResource MutedText}" VerticalAlignment="Center"/>
                                                     <TextBlock Text="{Binding MucDoRuiRo, Converter={StaticResource StripGlyph}}" Style="{StaticResource MutedText}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0"
                                                                ctl:ThemeBrush.ForegroundKey="{Binding RiskScore, Converter={StaticResource RiskBrushKey}}" ToolTip="{Binding RiskScore, StringFormat=Điểm rủi ro: {0:P0}}"/>
-                                                    <TextBlock Style="{StaticResource MutedText}" VerticalAlignment="Center" Text="{Binding ThoiGianGoiY, StringFormat=Cần thêm {0}}"/>
+                                                    <TextBlock Style="{StaticResource MutedText}" VerticalAlignment="Center" Text="{Binding ThoiGianGoiY}"/>
                                                     <TextBlock Style="{StaticResource MutedText}" Foreground="{DynamicResource AccentColor}" FontWeight="Bold" Text=" *" ToolTip="Dự đoán AI dựa trên lịch sử học"
                                                                Visibility="{Binding IsMLPrediction, Converter={StaticResource BoolVis}}"/>
                                                 </WrapPanel>

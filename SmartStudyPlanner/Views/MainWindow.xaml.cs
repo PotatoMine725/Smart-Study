@@ -56,6 +56,7 @@ namespace SmartStudyPlanner
 
             // 2. Cài đặt vòng lặp kiểm tra ngầm định kỳ
             SetupBackgroundWorker();
+            System.Windows.Application.Current.SessionEnding += Windows_SessionEnding;
         }
 
         private bool _daQuetLanDau;
@@ -215,14 +216,30 @@ namespace SmartStudyPlanner
             this.Activate(); // Bật nó nổi lên trên cùng
         }
 
+        /// <summary>Tắt máy hoặc đăng xuất cũng là thoát: hỏi Windows chờ khi còn thứ chưa lưu.</summary>
+        private void Windows_SessionEnding(object sender, SessionEndingCancelEventArgs e)
+        {
+            if (ConViecChuaLuu()) e.Cancel = true;
+            else ChuanBiThoat();
+        }
+
         private void ThoatHoanToan()
+        {
+            if (ConViecChuaLuu()) return;
+            ChuanBiThoat();
+            // ĐÃ SỬA LỖI 2: Chỉ định rõ Application của thằng WPF
+            System.Windows.Application.Current.Shutdown();
+        }
+
+        /// <summary>True khi còn bài đang nhập dở hoặc phiên học đang mở. Đưa đúng cửa sổ đó lên cho người dùng.</summary>
+        private bool ConViecChuaLuu()
         {
             // Bài đang nhập dở: mở lại cửa sổ và hỏi, không thoát ngay.
             if (_shell.Editor.Editor?.CoThayDoi == true)
             {
                 HienThiUngDung();
                 _shell.Editor.RequestClose();
-                return;
+                return true;
             }
 
             // Đang có phiên học: đưa cửa sổ học lên, để số phút được ghi trước khi thoát.
@@ -232,9 +249,13 @@ namespace SmartStudyPlanner
                     HienThiUngDung();
                     window.Activate();
                     _shell.ShowNotice("Kết thúc phiên học trước khi thoát.");
-                    return;
+                    return true;
                 }
+            return false;
+        }
 
+        private void ChuanBiThoat()
+        {
             _thucSuMuonTat = true;
             // Nhớ dọn dẹp cái icon rác dưới khay hệ thống trước khi ngắt thở
             if (_notifyIcon != null)
@@ -242,9 +263,6 @@ namespace SmartStudyPlanner
                 _notifyIcon.Visible = false;
                 _notifyIcon.Dispose();
             }
-
-            // ĐÃ SỬA LỖI 2: Chỉ định rõ Application của thằng WPF
-            System.Windows.Application.Current.Shutdown();
         }
 
         // ── Khung ứng dụng ──

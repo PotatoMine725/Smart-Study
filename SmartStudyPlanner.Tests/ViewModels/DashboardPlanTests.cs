@@ -94,6 +94,18 @@ namespace SmartStudyPlanner.Tests.ViewModels
             Assert.Equal(("2 bài", "110 phút"), (vm.SoBaiHomNay, vm.SoPhutHomNay));
         }
 
+        /// <summary>Tên cắt ngắn làm hai môn trông như một và đổi màu môn, vì màu tính từ tên.</summary>
+        [Fact]
+        public void Charts_KeepTheFullSubjectName()
+        {
+            const string x = "Lập trình ứng dụng web", y = "Lập trình ứng dụng di động";
+            Add(Subject(x), "1", 5);
+            Add(Subject(y), "2", 5);
+            var vm = Open();
+            Assert.Contains(x, vm.KhoiLuongMonHoc.Select(m => m.Subject));
+            Assert.Contains(y, vm.TienDoThoiGian.Select(m => m.Subject));
+        }
+
         [Fact]
         public void ScheduleStartingTomorrow_IsNotShownAsToday()
         {
