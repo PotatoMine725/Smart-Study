@@ -104,6 +104,10 @@ namespace SmartStudyPlanner.Tests.ViewModels
             Assert.All(vm.Subjects, s => Assert.False(s.IsActive));
             Assert.Equal(AppPage.Subjects, vm.ActivePage);
             Assert.Equal("Môn học & bài tập", vm.PageTitle);
+
+            nav.Navigate(new(AppPage.Tasks));
+            Assert.Equal(AppPage.Subjects, vm.ActivePage);
+            Assert.Equal(("Môn học & bài tập", "HK1 · 2 bài tập"), (vm.PageTitle, vm.PageSubtitle));
         }
 
         [Fact]

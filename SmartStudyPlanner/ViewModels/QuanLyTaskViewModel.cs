@@ -37,7 +37,7 @@ namespace SmartStudyPlanner.ViewModels
         private string tieuDe;
 
         [ObservableProperty]
-        private string tenTask;
+        private string tenTask = string.Empty;
 
         [ObservableProperty]
         private DateTime? hanChot;
@@ -46,21 +46,15 @@ namespace SmartStudyPlanner.ViewModels
         private int loaiTaskIndex = 0;
 
         [ObservableProperty]
-        private string doKho;
+        private string doKho = string.Empty;
 
         [ObservableProperty]
-        private string textNutThem = "Thêm Deadline";
-
-        [ObservableProperty]
-        private string mauNutThem = "#9B59B6";
+        private string textNutThem = "Thêm bài";
 
         [ObservableProperty]
         private string vanBanNhapNhanh;
-        [ObservableProperty] private bool isLoading;
-        [ObservableProperty] private bool hasData = true;
-        [ObservableProperty] private bool hasError;
-        [ObservableProperty] private string emptyStateMessage = "Chưa có task nào cho môn học này.";
-        [ObservableProperty] private string quickInputHint = "Parser chỉ tự điền thông tin cốt lõi. Hãy thêm Notes/Links ở các vùng bên dưới.";
+        [ObservableProperty] private bool laBaiMoi = true;
+        [ObservableProperty] private string quickInputHint = "Nhận diện tên bài, hạn chót, loại sự kiện và độ khó. Kiểm tra lại trước khi lưu.";
 
         // M6.1 — Notes & Links
         [ObservableProperty]
@@ -75,7 +69,10 @@ namespace SmartStudyPlanner.ViewModels
         public ObservableCollection<TaskReferenceLinkItemVm> StudyLinks { get; } = [];
 
         // 2. LOA THÔNG BÁO CHO VIEW
-        public Action OnGoBack { get; set; }
+        public Action? OnDong { get; set; }
+
+        /// <summary>Gọi sau khi cả hai bước lưu thành công, kèm câu thông báo.</summary>
+        public Action<string>? OnDaLuu { get; set; }
         public Action OnRefreshGrid { get; set; }
 
         public QuanLyTaskViewModel(HocKy hocKy, MonHoc monHoc)
@@ -94,10 +91,9 @@ namespace SmartStudyPlanner.ViewModels
             _parsingOrchestrator = parsingOrchestrator;
             _difficultyLogRepo = difficultyLogRepo;
             _clock = clock ?? new SystemClock();
-            TieuDe = $"QUẢN LÝ DEADLINE - MÔN {MonHocHienTai.TenMonHoc.ToUpper()}";
+            TieuDe = "Thêm bài tập";
 
             TinhDiemVaSapXep();
-            HasData = MonHocHienTai.DanhSachTask.Count > 0;
         }
 
         /// <summary>Tính lại điểm và nhãn khi sang ngày mới. Giữ nguyên form đang sửa, không lưu.</summary>
@@ -122,49 +118,15 @@ namespace SmartStudyPlanner.ViewModels
                 MonHocHienTai.DanhSachTask.Add(task);
         }
 
+        /// <summary>Mã bài đang sửa, null khi đang thêm bài mới.</summary>
+        public Guid? BaiDangSua => _editingTaskId;
+
         /// <summary>Form đang có nội dung chưa lưu, hoặc đang sửa một bài.</summary>
         public bool CoNhapLieu => _taskDangSua != null || !string.IsNullOrWhiteSpace(TenTask);
 
         // 3. CÁC NÚT BẤM (COMMANDS)
         [RelayCommand]
-        private void QuayLai() => OnGoBack?.Invoke();
-
-        [RelayCommand]
-        private async Task XoaTask(StudyTask taskCanXoa)
-        {
-            if (taskCanXoa != null)
-            {
-                if (System.Windows.MessageBox.Show($"Xóa bài tập '{taskCanXoa.TenTask}'?", "Xác nhận", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
-                    await XoaTaskDaXacNhanAsync(taskCanXoa);
-            }
-        }
-
-        // XoaTask after the confirmation (internal: the MessageBox cannot run in a test).
-        internal async Task XoaTaskDaXacNhanAsync(StudyTask taskCanXoa)
-        {
-            MonHocHienTai.DanhSachTask.Remove(taskCanXoa);
-            await _hocKyRepository.LuuHocKyAsync(HocKyHienTai);
-            HasData = MonHocHienTai.DanhSachTask.Count > 0;
-
-            // Owner ruling Q-1 on review #114 (2026-10-16): deleting the task being edited leaves edit mode
-            // and clears the form, as a successful ThemTask does -- otherwise the next click saves the
-            // editor onto a deleted task. Only after the delete persisted: a failed or rejected delete
-            // leaves the task live, and the form keeps editing it.
-            if (_editingTaskId == taskCanXoa.MaTask)
-                RoiCheDoSuaVaDonForm();
-        }
-
-        [RelayCommand]
-        private async Task HoanThanhTask(StudyTask taskDaXong)
-        {
-            if (taskDaXong != null && taskDaXong.TrangThai != StudyTaskStatus.HoanThanh)
-            {
-                taskDaXong.TrangThai = StudyTaskStatus.HoanThanh;
-                TinhDiemVaSapXep();
-                OnRefreshGrid?.Invoke();
-                await _hocKyRepository.LuuHocKyAsync(HocKyHienTai);
-            }
-        }
+        private void Dong() => OnDong?.Invoke();
 
         [RelayCommand]
         private async Task SuaTask(StudyTask taskCanSua)
@@ -180,8 +142,9 @@ namespace SmartStudyPlanner.ViewModels
             LoaiTaskIndex = (int)_taskDangSua.LoaiTask;
             DoKho = _taskDangSua.DoKho.ToString();
 
-            TextNutThem = "Cập Nhật";
-            MauNutThem = "#3498DB";
+            TextNutThem = "Lưu thay đổi";
+            TieuDe = "Sửa bài tập";
+            LaBaiMoi = false;
 
             // Load notes & links for the task being edited
             var bundle = await _taskEditorRepository.GetBundleAsync(taskCanSua.MaTask);
@@ -207,6 +170,7 @@ namespace SmartStudyPlanner.ViewModels
             LoaiCongViec loaiTask = (LoaiCongViec)LoaiTaskIndex;
 
             StudyTask savedTask;
+            bool themMoi = LaBaiMoi;
             if (_taskDangSua == null)
             {
                 savedTask = new StudyTask(TenTask, HanChot.Value, loaiTask, doKhoInt)
@@ -229,7 +193,6 @@ namespace SmartStudyPlanner.ViewModels
             TinhDiemVaSapXep();
             OnRefreshGrid?.Invoke();
             await _hocKyRepository.LuuHocKyAsync(HocKyHienTai);
-            HasData = MonHocHienTai.DanhSachTask.Count > 0;
 
             // Ground-truth instrumentation: fire-and-forget, never blocks save
             _ = CrashLogger.Observe(LogDifficultyLabelAsync(loaiTask, doKhoInt, TenTask, savedTask.MaTask), "DifficultyLabelLog");
@@ -244,8 +207,7 @@ namespace SmartStudyPlanner.ViewModels
             {
                 _taskDangSua = savedTask;
                 _editingTaskId = savedTask.MaTask;
-                TextNutThem = "Cập Nhật";
-                MauNutThem = "#3498DB";
+                TextNutThem = "Lưu thay đổi";
             }
 
             // Save notes & links (for both new and existing tasks): one fenced transaction (E2, owner
@@ -262,16 +224,17 @@ namespace SmartStudyPlanner.ViewModels
             }
 
             RoiCheDoSuaVaDonForm();
+            OnDaLuu?.Invoke(themMoi ? "Đã thêm bài." : "Đã lưu thay đổi.");
         }
 
-        // Leave edit mode and clear the form: the end of a successful ThemTask, and XoaTask of the task
-        // being edited.
+        // Leave edit mode and clear the form: the end of a successful ThemTask.
         private void RoiCheDoSuaVaDonForm()
         {
             _taskDangSua = null;
             _editingTaskId = null;
-            TextNutThem = "Thêm Deadline";
-            MauNutThem = "#9B59B6";
+            LaBaiMoi = true;
+            TextNutThem = "Thêm bài";
+            TieuDe = "Thêm bài tập";
 
             // Dọn dẹp form
             TenTask = string.Empty;
@@ -299,8 +262,6 @@ namespace SmartStudyPlanner.ViewModels
             LoaiTaskIndex = (int)loai;
             DoKho = doKho.ToString();
 
-            TextNutThem = "Lưu Deadline (Hãy kiểm tra lại)";
-            MauNutThem = "#E67E22";
             QuickInputHint = ketQua is { Source: ParseSource.MlAugmented, Confidence: { } conf }
                 ? $"AI gợi ý Loại: {loai} ({conf:P0}) — hãy kiểm tra lại. Bổ sung ghi chú/link bên dưới nếu cần."
                 : "Đã điền nhanh xong. Tiếp theo: bổ sung ghi chú và link học tập bên dưới (nếu cần).";

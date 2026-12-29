@@ -79,7 +79,7 @@ namespace SmartStudyPlanner.Tests.ViewModels
 
             var first = await Assert.ThrowsAsync<MutationRejectedException>(() => vm.ThemTaskCommand.ExecuteAsync(null));
             Assert.Equal("S1CR.NonStructuralFields", LocalSaveDriver.SingleBlocking(first).RuleId);
-            Assert.Equal("Cập Nhật", vm.TextNutThem);                              // still editing T
+            Assert.Equal("Lưu thay đổi", vm.TextNutThem);                              // still editing T
             await _save.AssertGraphMatchesPersistedAsync(graph);                    // R2 restored the model graph
 
             var second = await Assert.ThrowsAsync<MutationRejectedException>(() => vm.ThemTaskCommand.ExecuteAsync(null));
@@ -91,7 +91,7 @@ namespace SmartStudyPlanner.Tests.ViewModels
             Assert.Empty(editor.NoteTargets);                                       // no follow-up for a rejected save
             Assert.Empty(editor.LinkTargets);
             Assert.True(await _save.BaseStillMatchesAsync(record, task.MaTask));
-            Assert.Equal("Cập Nhật", vm.TextNutThem);
+            Assert.Equal("Lưu thay đổi", vm.TextNutThem);
         }
 
         /// <summary>
@@ -134,8 +134,7 @@ namespace SmartStudyPlanner.Tests.ViewModels
         {
             var (_, hocKy, monHoc) = await StageS1CrOnMonHocAsync();
             var graph = await _save.LoadAsync(hocKy.MaHocKy);
-            var thongBao = new List<string>();
-            var vm = new QuanLyMonHocViewModel(graph, _save.Repo) { OnThongBao = thongBao.Add };
+            var vm = new QuanLyMonHocViewModel(graph, _save.Repo);
             var monsBefore = await LiveMonHocCountAsync(hocKy.MaHocKy);
 
             vm.SuaMonCommand.Execute(LocalSaveDriver.Mon(graph, monHoc.MaMonHoc));
@@ -143,7 +142,7 @@ namespace SmartStudyPlanner.Tests.ViewModels
 
             var first = await Assert.ThrowsAsync<MutationRejectedException>(() => vm.ThemMonCommand.ExecuteAsync(null));
             Assert.Equal("S1CR.NonStructuralFields", LocalSaveDriver.SingleBlocking(first).RuleId);
-            Assert.Equal("Cập Nhật", vm.TextNutThem);
+            Assert.Equal("Lưu thay đổi", vm.TextNutThem);
             await _save.AssertGraphMatchesPersistedAsync(graph);
 
             var second = await Assert.ThrowsAsync<MutationRejectedException>(() => vm.ThemMonCommand.ExecuteAsync(null));
@@ -151,8 +150,8 @@ namespace SmartStudyPlanner.Tests.ViewModels
 
             Assert.Equal(monsBefore, await LiveMonHocCountAsync(hocKy.MaHocKy));   // no duplicate MonHoc
             Assert.DoesNotContain(graph.DanhSachMonHoc, m => m.TenMonHoc == "renamed while held" && m.MaMonHoc != monHoc.MaMonHoc);
-            Assert.Empty(thongBao);
-            Assert.Equal("Cập Nhật", vm.TextNutThem);
+            Assert.Null(vm.LoiNhap);
+            Assert.Equal("Lưu thay đổi", vm.TextNutThem);
         }
     }
 }

@@ -79,8 +79,13 @@ namespace SmartStudyPlanner.ViewModels
         private async Task Save()
         {
             await _repository.LuuHocKyAsync(_navigation.CurrentSemester!);
-            Notice = null; // saving twice shows the message twice
-            Notice = "Đã lưu tiến trình.";
+            ShowNotice("Đã lưu tiến trình.");
+        }
+
+        public void ShowNotice(string message)
+        {
+            Notice = null; // the same message twice in a row shows twice
+            Notice = message;
         }
 
         [RelayCommand(CanExecute = nameof(HasSemester))]
@@ -145,7 +150,8 @@ namespace SmartStudyPlanner.ViewModels
             var current = _navigation.Current;
             Watch(semester);
             HasSemester = semester != null;
-            ActivePage = current == null || current.Page == AppPage.Tasks ? null : current.Page;
+            // The task list of the whole semester is the second tab of the subjects page.
+            ActivePage = current?.Page != AppPage.Tasks ? current?.Page : current.SubjectId == null ? AppPage.Subjects : null;
             if (semester == null) return;
 
             var subjects = semester.DanhSachMonHoc.Where(m => !m.IsDeleted).ToList();
@@ -160,6 +166,7 @@ namespace SmartStudyPlanner.ViewModels
                 AppPage.Dashboard => ("Dashboard", $"Hôm nay, {_clock.Now:dd'/'MM'/'yyyy} · {semester.Ten}"),
                 AppPage.Subjects => ("Môn học & bài tập", $"{semester.Ten} · {subjects.Count} môn học"),
                 AppPage.Tasks when opened != null => (opened.TenMonHoc, $"{opened.SoTinChi} tín chỉ · {CountTasks(opened)} bài tập"),
+                AppPage.Tasks when current.SubjectId == null => ("Môn học & bài tập", $"{semester.Ten} · {tasks} bài tập"),
                 AppPage.Workload => ("Cân bằng tải", "Trợ lý xếp lịch tự động"),
                 AppPage.Analytics => ("Analytics", $"Nhật ký học tập · {semester.Ten}"),
                 _ => (string.Empty, string.Empty)

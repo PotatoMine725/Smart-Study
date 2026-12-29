@@ -1,40 +1,39 @@
-﻿using SmartStudyPlanner.Models;
+using System.ComponentModel;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Threading;
+using SmartStudyPlanner.Models;
 using SmartStudyPlanner.Services;
 using SmartStudyPlanner.ViewModels;
-using System.Windows.Controls;
 
 namespace SmartStudyPlanner
 {
     public partial class QuanLyMonHocPage : Page
     {
-        private QuanLyMonHocViewModel _viewModel;
+        private readonly INavigationService _navigation = ServiceLocator.Get<INavigationService>();
+        private readonly QuanLyMonHocViewModel _viewModel;
 
-        public QuanLyMonHocPage(HocKy hocKyTruyenSang)
+        public QuanLyMonHocPage(HocKy hocKy)
         {
             InitializeComponent();
-
-            _viewModel = new QuanLyMonHocViewModel(hocKyTruyenSang);
-
-            var navigation = ServiceLocator.Get<INavigationService>();
-
-            // 1. Lắng nghe chuyển trang
-            _viewModel.OnGoBack = navigation.GoBack;
-
-            _viewModel.OnNavigateToTask = (hk, mh) =>
-                navigation.Navigate(new NavigationRequest(AppPage.Tasks, mh.MaMonHoc));
-
-            // 2. Lắng nghe lệnh vẽ lại bảng khi sửa dữ liệu
-            _viewModel.OnRefreshGrid = () =>
+            _viewModel = new QuanLyMonHocViewModel(hocKy)
             {
-                dgDanhSachMon.Items.Refresh();
-                navigation.NotifySemesterEdited(); // tên môn không tự báo thay đổi
+                OnNavigateToTask = mon => _navigation.Navigate(new NavigationRequest(AppPage.Tasks, mon.MaMonHoc)),
+                OnSubjectEdited = _navigation.NotifySemesterEdited,
+                OnNotice = ServiceLocator.Get<ShellViewModel>().ShowNotice,
+                Confirm = ConfirmDelete.Ask
             };
-
-            // 3. Loa thông báo (vd: cảnh báo trùng môn học ở prevent-at-source)
-            _viewModel.OnThongBao = msg =>
-                System.Windows.MessageBox.Show(msg, "Trùng môn học", System.Windows.MessageBoxButton.OK);
-
-            this.DataContext = _viewModel;
+            _viewModel.PropertyChanged += FocusFormWhenOpened;
+            DataContext = _viewModel;
+            Loaded += (_, _) => _viewModel.Refresh(); // số bài có thể đã đổi khi quay lại trang
         }
+
+        private void FocusFormWhenOpened(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(QuanLyMonHocViewModel.IsFormOpen) && _viewModel.IsFormOpen)
+                Dispatcher.BeginInvoke(DispatcherPriority.Input, () => txtTenMon.Focus());
+        }
+
+        private void TasksTab_Click(object sender, RoutedEventArgs e) => _navigation.Navigate(new NavigationRequest(AppPage.Tasks));
     }
 }

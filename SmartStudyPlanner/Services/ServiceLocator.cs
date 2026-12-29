@@ -46,7 +46,7 @@ namespace SmartStudyPlanner.Services
             => request.Page switch
             {
                 AppPage.Subjects => new QuanLyMonHocPage(semester),
-                AppPage.Tasks => new QuanLyTaskPage(semester, semester.DanhSachMonHoc.First(m => m.MaMonHoc == request.SubjectId)),
+                AppPage.Tasks => new QuanLyTaskPage(semester, request.SubjectId),
                 AppPage.Workload => new SmartStudyPlanner.Views.WorkloadBalancerPage(semester),
                 AppPage.Analytics => new AnalyticsPage(semester),
                 _ => new DashboardPage(semester)

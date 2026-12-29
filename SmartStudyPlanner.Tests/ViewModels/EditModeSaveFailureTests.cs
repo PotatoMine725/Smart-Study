@@ -122,7 +122,7 @@ namespace SmartStudyPlanner.Tests.ViewModels
 
             await Assert.ThrowsAsync<InvalidOperationException>(() => vm.ThemTaskCommand.ExecuteAsync(null));
 
-            Assert.Equal("Cập Nhật", vm.TextNutThem);                       // still editing T
+            Assert.Equal("Lưu thay đổi", vm.TextNutThem);                       // still editing T
             Assert.Empty(editor.NoteTargets);
             Assert.Empty(editor.LinkTargets);
             Assert.Equal("Bai tap goc", Assert.Single(await LiveTasksAsync(monHoc.MaMonHoc)).TenTask);
@@ -135,7 +135,7 @@ namespace SmartStudyPlanner.Tests.ViewModels
             Assert.Single(monHoc.DanhSachTask);
             Assert.Equal(new[] { task.MaTask }, editor.NoteTargets);
             Assert.Equal(new[] { task.MaTask }, editor.LinkTargets);
-            Assert.Equal("Thêm Deadline", vm.TextNutThem);                    // edit mode left after success
+            Assert.Equal("Thêm bài", vm.TextNutThem);                    // edit mode left after success
         }
 
         [Fact]
@@ -144,8 +144,7 @@ namespace SmartStudyPlanner.Tests.ViewModels
             var real = new SqliteHocKyRepository(_factory);
             var (hocKy, monHoc, _) = await SeedAndReloadAsync(real);
             var repo = new FailNextSaveRepository(real);
-            var thongBao = new List<string>();
-            var vm = new QuanLyMonHocViewModel(hocKy, repo) { OnThongBao = thongBao.Add };
+            var vm = new QuanLyMonHocViewModel(hocKy, repo);
 
             vm.SuaMonCommand.Execute(monHoc);
             vm.TenMon = "Toán cao cấp";
@@ -153,7 +152,7 @@ namespace SmartStudyPlanner.Tests.ViewModels
 
             await Assert.ThrowsAsync<InvalidOperationException>(() => vm.ThemMonCommand.ExecuteAsync(null));
 
-            Assert.Equal("Cập Nhật", vm.TextNutThem);
+            Assert.Equal("Lưu thay đổi", vm.TextNutThem);
             Assert.Equal("Toán", Assert.Single(await LiveMonHocsAsync(hocKy.MaHocKy)).TenMonHoc);
 
             await vm.ThemMonCommand.ExecuteAsync(null);
@@ -162,9 +161,9 @@ namespace SmartStudyPlanner.Tests.ViewModels
             Assert.Equal(monHoc.MaMonHoc, live.MaMonHoc);
             Assert.Equal("Toán cao cấp", live.TenMonHoc);                    // the retry saved the edit ...
             Assert.Equal(4, live.SoTinChi);
-            Assert.Empty(thongBao);                                           // ... instead of "đã tồn tại"
+            Assert.Null(vm.LoiNhap);                                           // ... instead of "đã tồn tại"
             Assert.Single(hocKy.DanhSachMonHoc);
-            Assert.Equal("Thêm Môn", vm.TextNutThem);
+            Assert.Equal("Thêm môn", vm.TextNutThem);
         }
 
         // D-5: the create-mode tests need the failure INSIDE the executor (a context whose SaveChanges
@@ -217,8 +216,7 @@ namespace SmartStudyPlanner.Tests.ViewModels
         {
             var real = new SqliteHocKyRepository(ScriptedContext);
             var (hocKy, _, _) = await SeedAndReloadAsync(real);
-            var thongBao = new List<string>();
-            var vm = new QuanLyMonHocViewModel(hocKy, real) { OnThongBao = thongBao.Add, TenMon = "Lý", SoTinChi = "2" };
+            var vm = new QuanLyMonHocViewModel(hocKy, real) { TenMon = "Lý", SoTinChi = "2" };
 
             _failNextContextSave = true;
             await Assert.ThrowsAsync<InvalidOperationException>(() => vm.ThemMonCommand.ExecuteAsync(null));
@@ -229,7 +227,7 @@ namespace SmartStudyPlanner.Tests.ViewModels
 
             await vm.ThemMonCommand.ExecuteAsync(null);                         // the user clicks again
 
-            Assert.Empty(thongBao);
+            Assert.Null(vm.LoiNhap);
             Assert.Single(await LiveMonHocsAsync(hocKy.MaHocKy), m => m.TenMonHoc == "Lý");
             Assert.Single(hocKy.DanhSachMonHoc, m => m.TenMonHoc == "Lý");
         }
