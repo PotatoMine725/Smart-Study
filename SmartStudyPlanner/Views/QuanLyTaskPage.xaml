@@ -75,7 +75,7 @@
 
                         <StackPanel Grid.Column="0" Margin="0,0,11,0">
                             <TextBlock Text="Tên bài tập" Style="{StaticResource WsFieldLabel}"/>
-                            <TextBox Style="{StaticResource WsInput}"
+                            <TextBox x:Name="txtTenTask" Style="{StaticResource WsInput}"
                                      Text="{Binding TenTask, UpdateSourceTrigger=PropertyChanged}"/>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Margin="0,0,11,0">

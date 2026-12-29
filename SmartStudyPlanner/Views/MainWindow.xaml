@@ -195,23 +195,137 @@
 
         <!-- ── Nội dung ── -->
         <DockPanel Grid.Column="1">
-            <StackPanel DockPanel.Dock="Top" Margin="26,20,26,0">
-                <StackPanel.Style>
-                    <Style TargetType="StackPanel">
+            <Grid DockPanel.Dock="Top" Margin="26,20,26,0">
+                <Grid.Style>
+                    <Style TargetType="Grid">
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding PageTitle}" Value="">
                                 <Setter Property="Visibility" Value="Collapsed"/>
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>
-                </StackPanel.Style>
-                <TextBlock Text="{Binding PageTitle}" Style="{StaticResource PageTitle}"
-                           TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding PageTitle}"
-                           AutomationProperties.HeadingLevel="Level1"/>
-                <TextBlock Text="{Binding PageSubtitle}" Style="{StaticResource MutedText}" Margin="0,4,0,0"/>
-            </StackPanel>
+                </Grid.Style>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Margin="0,0,16,0">
+                    <TextBlock Text="{Binding PageTitle}" Style="{StaticResource PageTitle}"
+                               TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding PageTitle}"
+                               AutomationProperties.HeadingLevel="Level1"/>
+                    <TextBlock Text="{Binding PageSubtitle}" Style="{StaticResource MutedText}" Margin="0,4,0,0"/>
+                </StackPanel>
+                <Button Grid.Column="1" Command="{Binding OpenSearchCommand}" VerticalAlignment="Top" Margin="0,0,12,0"
+                        ToolTip="Tìm bài tập (/ hoặc Ctrl+K)" AutomationProperties.Name="Tìm bài tập">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource AppButtonBase}">
+                            <Setter Property="Background" Value="{DynamicResource CardBackground}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource SecondaryText}"/>
+                            <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}"/>
+                            <Setter Property="BorderThickness" Value="1"/>
+                            <Setter Property="Height" Value="42"/>
+                            <Setter Property="Width" Value="230"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsNarrow}" Value="True">
+                                    <Setter Property="Width" Value="42"/>
+                                    <Setter Property="Padding" Value="0"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" FontSize="15" VerticalAlignment="Center"/>
+                        <StackPanel Orientation="Horizontal">
+                            <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsNarrow}" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </StackPanel.Style>
+                            <TextBlock Text="Tìm bài tập" FontSize="{StaticResource FontBody}" Width="130" Margin="10,0,0,0"/>
+                            <Border Background="{DynamicResource ChartBackground}" CornerRadius="5" Padding="7,1">
+                                <TextBlock Text="/" FontSize="{StaticResource FontSmall}"/>
+                            </Border>
+                        </StackPanel>
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="2" Command="{Binding NewTaskCommand}" Style="{StaticResource AppPrimaryButton}"
+                        VerticalAlignment="Top" Height="42" FontSize="{StaticResource FontBody}"
+                        ToolTip="Thêm bài (N hoặc Ctrl+N)" AutomationProperties.Name="Thêm bài">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE710;" FontFamily="Segoe MDL2 Assets" FontSize="13" VerticalAlignment="Center" Margin="0,0,9,0"/>
+                        <TextBlock Text="Thêm bài"/>
+                    </StackPanel>
+                </Button>
+            </Grid>
             <Frame x:Name="MainFrame" NavigationUIVisibility="Hidden" Focusable="False"/>
         </DockPanel>
+
+        <!-- ── Tìm kiếm: phủ lên cả cửa sổ, Tab chỉ đi trong khung này ── -->
+        <Grid Grid.ColumnSpan="2" Visibility="{Binding IsOpen, Converter={StaticResource BoolVis}}"
+              DataContext="{Binding Search}" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle">
+            <Border Background="Black" Opacity="0.35" MouseLeftButtonDown="SearchBackdrop_Click"/>
+            <Border Style="{StaticResource SectionCard}" MaxWidth="620" Margin="24,60,24,24" VerticalAlignment="Top">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Command="{Binding CloseCommand}"
+                                Content="&#xE711;" ToolTip="Đóng (Esc)" AutomationProperties.Name="Đóng tìm kiếm"/>
+                        <TextBlock Text="Tìm bài tập" Style="{StaticResource SectionTitle}"/>
+                    </DockPanel>
+                    <TextBox x:Name="SearchBox" DockPanel.Dock="Top" Style="{StaticResource WsInput}" Height="42" FontSize="{StaticResource FontBody}"
+                             Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" PreviewKeyDown="SearchBox_PreviewKeyDown"
+                             AutomationProperties.Name="Tên bài, tên môn hoặc ghi chú"/>
+                    <TextBlock DockPanel.Dock="Top" Text="Tên bài, tên môn hoặc ghi chú. Enter mở kết quả đang chọn."
+                               Style="{StaticResource MutedText}" Margin="2,8,0,8"/>
+                    <TextBlock DockPanel.Dock="Top" Text="Không tìm thấy bài phù hợp." Style="{StaticResource BodyText}" Margin="2,10"
+                               Visibility="{Binding ShowNoResults, Converter={StaticResource BoolVis}}"/>
+                    <ListBox x:Name="SearchResults" ItemsSource="{Binding Results}" SelectedIndex="{Binding SelectedIndex}" MaxHeight="420"
+                             Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Stretch" IsTabStop="False"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Kết quả tìm kiếm">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="Focusable" Value="False"/>
+                                <Setter Property="AutomationProperties.Name" Value="{Binding Name}"/>
+                                <EventSetter Event="PreviewMouseLeftButtonUp" Handler="SearchResult_Click"/>
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ListBoxItem">
+                                            <Border x:Name="Row" Background="Transparent" CornerRadius="{DynamicResource RadiusControl}" Padding="12,9" Cursor="Hand">
+                                                <ContentPresenter/>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="Row" Property="Background" Value="{DynamicResource SurfaceHover}"/>
+                                                </Trigger>
+                                                <Trigger Property="IsSelected" Value="True">
+                                                    <Setter TargetName="Row" Property="Background" Value="{DynamicResource SidebarActiveBackground}"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel>
+                                    <ContentControl DockPanel.Dock="Right" Style="{StaticResource StatusBadge}" Content="{Binding Status}" Margin="12,0,0,0"/>
+                                    <Border Style="{StaticResource SubjectIndicator}" Background="{Binding Subject, Converter={StaticResource SubjectBrush}}"/>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Name}" Style="{StaticResource BodyText}" FontWeight="SemiBold"/>
+                                        <TextBlock Style="{StaticResource MutedText}" Margin="0,2,0,0"><Run Text="{Binding Subject, Mode=OneWay}"/> · Hạn <Run Text="{Binding Due, Mode=OneWay}"/></TextBlock>
+                                    </StackPanel>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Border>
+        </Grid>
 
         <!-- ── Thông báo ngắn ── -->
         <Border Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="20" IsHitTestVisible="False"

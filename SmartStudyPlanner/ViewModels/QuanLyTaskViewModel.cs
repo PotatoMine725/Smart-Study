@@ -122,6 +122,9 @@ namespace SmartStudyPlanner.ViewModels
                 MonHocHienTai.DanhSachTask.Add(task);
         }
 
+        /// <summary>Form đang có nội dung chưa lưu, hoặc đang sửa một bài.</summary>
+        public bool CoNhapLieu => _taskDangSua != null || !string.IsNullOrWhiteSpace(TenTask);
+
         // 3. CÁC NÚT BẤM (COMMANDS)
         [RelayCommand]
         private void QuayLai() => OnGoBack?.Invoke();

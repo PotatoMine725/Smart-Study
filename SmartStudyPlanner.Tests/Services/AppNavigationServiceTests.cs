@@ -13,7 +13,8 @@ namespace SmartStudyPlanner.Tests.Services
         private sealed class TaskPage : Page, ITaskPage
         {
             public Guid? Shown;
-            public bool ShowTask(Guid taskId) { Shown = taskId; return true; }
+            public TaskIntent Intent;
+            public void Open(Guid? taskId, TaskIntent intent) { Shown = taskId; Intent = intent; }
         }
 
         private sealed class Setup
@@ -104,6 +105,16 @@ namespace SmartStudyPlanner.Tests.Services
                 s.Go(new NavigationRequest(AppPage.Tasks, s.A.MaMonHoc, second));
                 Assert.Same(page, s.Frame.Content);
                 Assert.Equal(second, page.Shown);
+            });
+
+        [Fact]
+        public void NewTask_ReachesThePage_WithoutATaskId()
+            => RunSta(() =>
+            {
+                var s = new Setup();
+                s.Go(() => s.Nav.OpenSemester(s.Semester));
+                s.Go(new NavigationRequest(AppPage.Tasks, s.A.MaMonHoc, Intent: TaskIntent.New));
+                Assert.Equal(TaskIntent.New, ((TaskPage)s.Frame.Content).Intent);
             });
 
         [Fact]

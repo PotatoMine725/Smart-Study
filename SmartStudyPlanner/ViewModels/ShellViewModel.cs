@@ -34,7 +34,7 @@ namespace SmartStudyPlanner.ViewModels
         private readonly List<INotifyCollectionChanged> _watched = new();
 
         [ObservableProperty]
-        [NotifyCanExecuteChangedFor(nameof(OpenPageCommand), nameof(OpenSubjectCommand), nameof(SaveCommand), nameof(ChangeSemesterCommand))]
+        [NotifyCanExecuteChangedFor(nameof(OpenPageCommand), nameof(OpenSubjectCommand), nameof(SaveCommand), nameof(ChangeSemesterCommand), nameof(OpenSearchCommand), nameof(NewTaskCommand))]
         private bool hasSemester;
 
         [ObservableProperty] private string semesterName = "Chưa chọn học kỳ";
@@ -48,17 +48,24 @@ namespace SmartStudyPlanner.ViewModels
         /// <summary>The window is narrow: the sidebar shows icons only.</summary>
         [ObservableProperty] private bool isCompact;
 
+        /// <summary>The window is too narrow for the text of the search button.</summary>
+        [ObservableProperty] private bool isNarrow;
+
         /// <summary>Short confirmation at the bottom of the window. The window clears it after a while.</summary>
         [ObservableProperty] private string? notice;
 
         public ObservableCollection<SidebarSubject> Subjects { get; } = new();
 
-        public ShellViewModel(INavigationService navigation, IHocKyRepository repository, IClock clock)
+        public SearchViewModel Search { get; }
+
+        public ShellViewModel(INavigationService navigation, IHocKyRepository repository, ITaskEditorRepository editorRepository, IClock clock)
         {
             _navigation = navigation;
             _repository = repository;
             _clock = clock;
             _navigation.Changed += Refresh;
+            Search = new SearchViewModel(editorRepository, clock, (subjectId, taskId) =>
+                _navigation.Navigate(new NavigationRequest(AppPage.Tasks, subjectId, taskId, TaskIntent.Edit)));
         }
 
         [RelayCommand(CanExecute = nameof(HasSemester))]
@@ -74,6 +81,53 @@ namespace SmartStudyPlanner.ViewModels
             await _repository.LuuHocKyAsync(_navigation.CurrentSemester!);
             Notice = null; // saving twice shows the message twice
             Notice = "Đã lưu tiến trình.";
+        }
+
+        [RelayCommand(CanExecute = nameof(HasSemester))]
+        private Task OpenSearch() => Search.IsOpen ? Task.CompletedTask : Search.OpenAsync(_navigation.CurrentSemester!);
+
+        /// <summary>Adds to the open subject, or to the only one. Otherwise the user picks a subject first.</summary>
+        [RelayCommand(CanExecute = nameof(HasSemester))]
+        private void NewTask()
+        {
+            Guid? subjectId = _navigation.Current?.SubjectId ?? (Subjects.Count == 1 ? Subjects[0].Id : null);
+            if (subjectId != null)
+            {
+                _navigation.Navigate(new NavigationRequest(AppPage.Tasks, subjectId, Intent: TaskIntent.New));
+                return;
+            }
+            _navigation.Navigate(new NavigationRequest(AppPage.Subjects));
+            Notice = Subjects.Count == 0 ? "Thêm môn học trước khi thêm bài." : "Mở một môn để thêm bài.";
+        }
+
+        /// <summary>Runs a shortcut. False when it does not apply, so the key goes on to the control.</summary>
+        public bool Run(ShellShortcut shortcut)
+        {
+            if (Search.IsOpen)
+            {
+                if (shortcut == ShellShortcut.Close) Search.Close();
+                return shortcut != ShellShortcut.None;
+            }
+
+            var form = _navigation.CurrentForm;
+            switch (shortcut)
+            {
+                case ShellShortcut.Search: return Execute(OpenSearchCommand);
+                case ShellShortcut.NewTask: return Execute(NewTaskCommand);
+                case ShellShortcut.Submit when form != null:
+                case ShellShortcut.Save when form?.HasDraft == true:
+                    form.Submit();
+                    return true;
+                case ShellShortcut.Save: return Execute(SaveCommand);
+                default: return false;
+            }
+        }
+
+        private static bool Execute(IRelayCommand command)
+        {
+            if (!command.CanExecute(null)) return false;
+            command.Execute(null);
+            return true;
         }
 
         /// <summary>Setup reloads semesters from the database, so what is in memory is saved first.</summary>

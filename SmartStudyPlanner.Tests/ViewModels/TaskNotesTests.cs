@@ -67,6 +67,25 @@ namespace SmartStudyPlanner.Tests.ViewModels
             Assert.Equal("Updated", reloaded.Content);
         }
 
+        [Fact]
+        public async Task GetNotes_ReturnsOnlyLiveNotesWithText_OfTheAskedTasks()
+        {
+            using var ctx = NewCtx();
+            var tasks = new System.Collections.Generic.List<StudyTask>();
+            for (int i = 0; i < 4; i++) tasks.Add(await TestDb.SeedTaskAsync(ctx));
+            ctx.TaskNotes.AddRange(
+                new TaskNote { MaTask = tasks[0].MaTask, Content = "Có chữ" },
+                new TaskNote { MaTask = tasks[1].MaTask, Content = "" },
+                new TaskNote { MaTask = tasks[2].MaTask, Content = "Đã xóa", IsDeleted = true },
+                new TaskNote { MaTask = tasks[3].MaTask, Content = "Không hỏi tới" });
+            await ctx.SaveChangesAsync();
+
+            var repository = new SmartStudyPlanner.Infrastructure.Persistence.SQLite.Repositories.SqliteTaskEditorRepository(NewCtx);
+            var notes = await repository.GetNotesAsync(tasks.Take(3).Select(t => t.MaTask).ToList());
+            Assert.Equal("Có chữ", Assert.Single(notes).Value);
+            Assert.True(notes.ContainsKey(tasks[0].MaTask));
+        }
+
         // ── Links ──────────────────────────────────────────────────────────────
 
         [Fact]

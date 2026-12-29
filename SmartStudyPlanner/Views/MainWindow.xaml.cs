@@ -9,11 +9,18 @@ using SmartStudyPlanner.Views;
 using System;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Threading;
 using System.Threading.Tasks;
 
 // Sử dụng alias để phân biệt các hàm của WPF và Windows Forms
 using WinForms = System.Windows.Forms;
+using Calendar = System.Windows.Controls.Calendar;
+using ComboBox = System.Windows.Controls.ComboBox;
+using IInputElement = System.Windows.IInputElement;
+using KeyEventArgs = System.Windows.Input.KeyEventArgs;
+using TextBoxBase = System.Windows.Controls.Primitives.TextBoxBase;
 
 namespace SmartStudyPlanner
 {
@@ -39,6 +46,7 @@ namespace SmartStudyPlanner
             _navigation.Attach(MainFrame);
             _shell = ServiceLocator.Get<ShellViewModel>();
             _shell.PropertyChanged += Shell_PropertyChanged;
+            _shell.Search.PropertyChanged += Search_PropertyChanged;
             _noticeTimer.Tick += (_, _) => _shell.Notice = null;
             DataContext = _shell;
 
@@ -224,12 +232,63 @@ namespace SmartStudyPlanner
 
         /// <summary>Hẹp hơn mức này thì sidebar chỉ còn biểu tượng.</summary>
         internal const double CompactBelow = 1100;
+        internal const double NarrowBelow = 850;
 
         protected override void OnRenderSizeChanged(SizeChangedInfo sizeInfo)
         {
             base.OnRenderSizeChanged(sizeInfo);
             _shell.IsCompact = ActualWidth < CompactBelow;
+            _shell.IsNarrow = ActualWidth < NarrowBelow;
         }
+
+        protected override void OnPreviewKeyDown(KeyEventArgs e)
+        {
+            // Bộ gõ tiếng Việt giữ phím thật trong ImeProcessedKey; Alt đưa phím vào SystemKey.
+            var key = e.Key == Key.ImeProcessed ? e.ImeProcessedKey : e.Key == Key.System ? e.SystemKey : e.Key;
+            if (!e.IsRepeat && _shell.Run(ShellShortcuts.Resolve(key, Keyboard.Modifiers, IsTyping(Keyboard.FocusedElement))))
+                e.Handled = true;
+            base.OnPreviewKeyDown(e);
+        }
+
+        // ComboBox và lịch cũng dùng phím chữ để chọn mục.
+        private static bool IsTyping(IInputElement? focused)
+            => focused is TextBoxBase or PasswordBox or ComboBox or ComboBoxItem or DatePicker or Calendar or CalendarDayButton;
+
+        private IInputElement? _focusBeforeSearch;
+
+        private void Search_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName != nameof(SearchViewModel.IsOpen)) return;
+            if (_shell.Search.IsOpen)
+            {
+                _focusBeforeSearch = Keyboard.FocusedElement;
+                Dispatcher.BeginInvoke(DispatcherPriority.Input, () => SearchBox.Focus());
+            }
+            else
+            {
+                _focusBeforeSearch?.Focus();
+                _focusBeforeSearch = null;
+            }
+        }
+
+        private void SearchBox_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (Keyboard.Modifiers != ModifierKeys.None) return;
+            if (e.Key == Key.Down) _shell.Search.Move(1);
+            else if (e.Key == Key.Up) _shell.Search.Move(-1);
+            else if (e.Key == Key.Enter) _shell.Search.OpenSelectedCommand.Execute(null);
+            else return;
+            if (SearchResults.SelectedItem != null) SearchResults.ScrollIntoView(SearchResults.SelectedItem);
+            e.Handled = true;
+        }
+
+        private void SearchResult_Click(object sender, MouseButtonEventArgs e)
+        {
+            _shell.Search.SelectedIndex = SearchResults.Items.IndexOf(((ListBoxItem)sender).DataContext);
+            _shell.Search.OpenSelectedCommand.Execute(null);
+        }
+
+        private void SearchBackdrop_Click(object sender, MouseButtonEventArgs e) => _shell.Search.Close();
 
         protected override void OnActivated(EventArgs e)
         {
