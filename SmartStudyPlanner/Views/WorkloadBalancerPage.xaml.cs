@@ -38,7 +38,10 @@ namespace SmartStudyPlanner.Views
         // Bấm cột: cuộn tới ngày đó và đưa focus vào phần học đầu tiên.
         private void Day_Click(object sender, RoutedEventArgs e)
         {
-            if (DayList.ItemContainerGenerator.ContainerFromItem(((FrameworkElement)sender).DataContext) is not FrameworkElement day) return;
+            var item = (WorkloadDay)((FrameworkElement)sender).DataContext;
+            _viewModel.ShowDays(_viewModel.Days.IndexOf(item) + 1);
+            DayList.UpdateLayout(); // ngày vừa được thêm chưa có phần tử trên trang
+            if (DayList.ItemContainerGenerator.ContainerFromItem(item) is not FrameworkElement day) return;
             day.BringIntoView();
             day.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
         }

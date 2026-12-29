@@ -4,6 +4,12 @@
 >
 > Format: one row per shipped change, newest first. Verification column shows the test count at the time of merge.
 
+## 2026-12-29 — UI/UX rollout S12: clean-up and regression
+
+| Area | Change | Verification |
+|---|---|---|
+| Workload, theme | Long schedules show 14 days of detail at a time (300 tasks: 9,441 to 2,297 elements). Longer scrollbar thumbs. Long subject names in the Dashboard hero. Unused styles, converters and the LiveCharts package removed. [Closing report](reports/2026-12-29-ui-rollout-s00-s12.md) | WorkloadBalancerViewModelTests, SharedStyleTests, five window sizes, both themes |
+
 ## 2026-12-29 — UI/UX rollout S11: analytics and weights
 
 | Area | Change | Verification |

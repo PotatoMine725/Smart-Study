@@ -74,9 +74,12 @@
                                        Foreground="{DynamicResource PrimaryText}"
                                        Text="{Binding PhanTiepTheo.Title, FallbackValue='Hôm nay chưa có lịch học', TargetNullValue='Hôm nay chưa có lịch học'}"/>
                             <WrapPanel Style="{StaticResource WhenPlanned}">
-                                <Border Style="{StaticResource SubjectIndicator}" Background="{Binding PhanTiepTheo.Subject, Converter={StaticResource SubjectBrush}}"/>
-                                <TextBlock Text="{Binding PhanTiepTheo.Subject}" Style="{StaticResource BodyText}" Margin="0,0,14,0"/>
-                                <TextBlock Text="{Binding PhanTiepTheo.Minutes}" Style="{StaticResource BodyText}" FontWeight="SemiBold"/>
+                                <DockPanel>
+                                    <Border Style="{StaticResource SubjectIndicator}" Background="{Binding PhanTiepTheo.Subject, Converter={StaticResource SubjectBrush}}"/>
+                                    <TextBlock Style="{StaticResource BodyText}">
+                                        <Run Text="{Binding PhanTiepTheo.Subject, Mode=OneWay}"/><Run Text="  ·  "/><Run Text="{Binding PhanTiepTheo.Minutes, Mode=OneWay}" FontWeight="SemiBold"/>
+                                    </TextBlock>
+                                </DockPanel>
                             </WrapPanel>
                             <WrapPanel Margin="0,20,0,0" Style="{StaticResource WhenPlanned}">
                                 <Button Style="{StaticResource AppPrimaryButton}" Height="42" Margin="0,0,10,0" Padding="20,8"

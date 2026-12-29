@@ -114,7 +114,7 @@
                     <StackPanel>
                         <TextBlock Text="Lịch học chi tiết" Style="{StaticResource SectionTitle}"/>
                         <TextBlock Text="{Binding TongKet}" Style="{StaticResource MutedText}" Margin="0,4,0,4"/>
-                        <ItemsControl x:Name="DayList" ItemsSource="{Binding Days}" IsTabStop="False">
+                        <ItemsControl x:Name="DayList" ItemsSource="{Binding ShownDays}" IsTabStop="False">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <StackPanel Margin="0,14,0,0">
@@ -165,6 +165,13 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+                        <Button Content="{Binding XemThemText}" Command="{Binding XemThemNgayCommand}" HorizontalAlignment="Center" Margin="0,16,0,0">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource LineButton}">
+                                    <Style.Triggers><DataTrigger Binding="{Binding XemThemText}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
                     </StackPanel>
                 </Border>
             </StackPanel>

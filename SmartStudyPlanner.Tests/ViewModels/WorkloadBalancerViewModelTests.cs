@@ -182,6 +182,22 @@ namespace SmartStudyPlanner.Tests.ViewModels
         }
 
         [Fact]
+        public void LichDai_HienTungPhan_VaGiuSoNgayDangXem()
+        {
+            var (vm, _, _, _, _) = Real(60 * 40, 1.0); // 40 ngày
+            Assert.Equal(40, vm.Days.Count);
+            Assert.Equal(vm.Days.Take(14), vm.ShownDays);
+            Assert.Equal("Xem thêm 14 ngày (còn 26 ngày)", vm.XemThemText);
+            vm.ShowDays(35); // bấm cột của ngày 35
+            Assert.Equal("Xem thêm 5 ngày (còn 5 ngày)", vm.XemThemText);
+            vm.LamMoi();
+            Assert.Equal(35, vm.ShownDays.Count);
+            vm.XemThemNgayCommand.Execute(null);
+            Assert.Equal(vm.Days, vm.ShownDays);
+            Assert.Null(vm.XemThemText);
+        }
+
+        [Fact]
         public async Task HocNgay_MoDungBai_RoiDungLaiLich()
         {
             var (vm, _, task, sessions, _) = Real(117, 1.0);
