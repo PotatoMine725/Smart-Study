@@ -30,6 +30,7 @@ namespace SmartStudyPlanner.ViewModels
         private readonly IStudyTelemetry _telemetry;
         private readonly IParsingOrchestrator _parsingOrchestrator;
         private readonly IDifficultyLabelLogRepository? _difficultyLogRepo;
+        private readonly IClock _clock;
 
         // 1. DỮ LIỆU HIỂN THỊ (BINDING)
         [ObservableProperty]
@@ -78,11 +79,11 @@ namespace SmartStudyPlanner.ViewModels
         public Action OnRefreshGrid { get; set; }
 
         public QuanLyTaskViewModel(HocKy hocKy, MonHoc monHoc)
-            : this(hocKy, monHoc, ServiceLocator.Get<IHocKyRepository>(), ServiceLocator.Get<ITaskEditorRepository>(), ServiceLocator.Get<IDecisionEngine>(), ServiceLocator.Get<IStudyTelemetry>(), ServiceLocator.Get<IParsingOrchestrator>(), ServiceLocator.Get<IDifficultyLabelLogRepository>()) { }
-        public QuanLyTaskViewModel(HocKy hocKy, MonHoc monHoc, IHocKyRepository hocKyRepository, ITaskEditorRepository taskEditorRepository, IDecisionEngine decisionEngine, IParsingOrchestrator parsingOrchestrator)
-            : this(hocKy, monHoc, hocKyRepository, taskEditorRepository, decisionEngine, new NullStudyTelemetry(), parsingOrchestrator) { }
+            : this(hocKy, monHoc, ServiceLocator.Get<IHocKyRepository>(), ServiceLocator.Get<ITaskEditorRepository>(), ServiceLocator.Get<IDecisionEngine>(), ServiceLocator.Get<IStudyTelemetry>(), ServiceLocator.Get<IParsingOrchestrator>(), ServiceLocator.Get<IDifficultyLabelLogRepository>(), ServiceLocator.Get<IClock>()) { }
+        public QuanLyTaskViewModel(HocKy hocKy, MonHoc monHoc, IHocKyRepository hocKyRepository, ITaskEditorRepository taskEditorRepository, IDecisionEngine decisionEngine, IParsingOrchestrator parsingOrchestrator, IClock? clock = null)
+            : this(hocKy, monHoc, hocKyRepository, taskEditorRepository, decisionEngine, new NullStudyTelemetry(), parsingOrchestrator, clock: clock) { }
 
-        public QuanLyTaskViewModel(HocKy hocKy, MonHoc monHoc, IHocKyRepository hocKyRepository, ITaskEditorRepository taskEditorRepository, IDecisionEngine decisionEngine, IStudyTelemetry telemetry, IParsingOrchestrator parsingOrchestrator, IDifficultyLabelLogRepository? difficultyLogRepo = null)
+        public QuanLyTaskViewModel(HocKy hocKy, MonHoc monHoc, IHocKyRepository hocKyRepository, ITaskEditorRepository taskEditorRepository, IDecisionEngine decisionEngine, IStudyTelemetry telemetry, IParsingOrchestrator parsingOrchestrator, IDifficultyLabelLogRepository? difficultyLogRepo = null, IClock? clock = null)
         {
             HocKyHienTai = hocKy;
             MonHocHienTai = monHoc;
@@ -92,22 +93,27 @@ namespace SmartStudyPlanner.ViewModels
             _telemetry = telemetry;
             _parsingOrchestrator = parsingOrchestrator;
             _difficultyLogRepo = difficultyLogRepo;
+            _clock = clock ?? new SystemClock();
             TieuDe = $"QUẢN LÝ DEADLINE - MÔN {MonHocHienTai.TenMonHoc.ToUpper()}";
 
             TinhDiemVaSapXep();
             HasData = MonHocHienTai.DanhSachTask.Count > 0;
         }
 
+        /// <summary>Tính lại điểm và nhãn khi sang ngày mới. Giữ nguyên form đang sửa, không lưu.</summary>
+        public void LamMoiTheoNgay()
+        {
+            TinhDiemVaSapXep();
+            OnRefreshGrid?.Invoke();
+        }
+
         private void TinhDiemVaSapXep()
         {
+            var today = _clock.Now.Date;
             foreach (var task in MonHocHienTai.DanhSachTask)
             {
                 task.DiemUuTien = _decisionEngine.CalculatePriority(task, MonHocHienTai);
-
-                if (task.TrangThai == StudyTaskStatus.HoanThanh) task.MucDoCanhBao = "Đã xong";
-                else if (task.DiemUuTien >= 80) task.MucDoCanhBao = "Khẩn cấp";
-                else if (task.DiemUuTien >= 50) task.MucDoCanhBao = "Chú ý";
-                else task.MucDoCanhBao = "An toàn";
+                task.MucDoCanhBao = TaskStatusPresentation.Label(TaskStatusEvaluator.Evaluate(task, today));
             }
 
             var danhSachDaSapXep = MonHocHienTai.DanhSachTask.OrderByDescending(t => t.DiemUuTien).ToList();

@@ -1,6 +1,8 @@
 # Design plan — Analytics page, two-section restructure
 
 **Date:** 2026-07-20
+**Partly superseded 2026-12-29** by [the desktop UI/UX rollout](2026-12-29-wpf-ui-ux-rollout.md) (S11): colours and card
+styles follow that plan. Still in force: the two-section structure.
 **Status:** design brief (owner will deliver to a design tool). Post-release feature — Epic 1 is
 released (`docs/plans/2026-07-11-epic-1-closure-gate.md` B4 re-decision), so feature work is unblocked.
 **Origin:** owner request 2026-07-20, on top of the Step-2 findings in

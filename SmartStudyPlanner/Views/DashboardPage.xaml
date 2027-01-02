@@ -54,8 +54,8 @@
                         </StackPanel>
                         <Border Width="1" Background="{DynamicResource BorderColor}" Margin="0,12"/>
                         <StackPanel Margin="22,13" MinWidth="116">
-                            <TextBlock Text="HOÀN THÀNH · TOP 5" Style="{StaticResource DashKpiLabel}"/>
-                            <TextBlock Text="{Binding TyLeHoanThanhText}" Style="{StaticResource DashKpiValue}"/>
+                            <TextBlock Text="AN TOÀN TRONG TOP 5" Style="{StaticResource DashKpiLabel}"/>
+                            <TextBlock Text="{Binding TyLeAnToanTop5Text}" Style="{StaticResource DashKpiValue}"/>
                         </StackPanel>
                         <Border Width="1" Background="{DynamicResource BorderColor}" Margin="0,12"/>
                         <StackPanel Margin="22,13" MinWidth="116">
@@ -149,8 +149,18 @@
                                                     ClipToBounds="True"
                                                     Background="{DynamicResource BorderColor}">
                                                 <Border HorizontalAlignment="Left" CornerRadius="3"
-                                                        Background="{Binding DiemUuTien, Converter={StaticResource PriorityBrush}}"
-                                                        Width="{Binding DiemUuTien, Converter={StaticResource ScoreWidth}, ConverterParameter=40}"/>
+                                                        Width="{Binding DiemUuTien, Converter={StaticResource ScoreWidth}, ConverterParameter=40}">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Setter Property="Background" Value="{Binding DiemUuTien, Converter={StaticResource PriorityBrush}}"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding MucDoCanhBao}" Value="Quá hạn">
+                                                                    <Setter Property="Background" Value="{DynamicResource SecondaryText}"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                </Border>
                                             </Border>
                                         </StackPanel>
                                     </DataTemplate>
@@ -166,6 +176,9 @@
                                                 <Style TargetType="Border" BasedOn="{StaticResource DashPill}">
                                                     <Setter Property="Background" Value="{DynamicResource SurfaceHover}"/>
                                                     <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding MucDoCanhBao}" Value="Quá hạn">
+                                                            <Setter Property="Background" Value="{StaticResource SeverityOverdue}"/>
+                                                        </DataTrigger>
                                                         <DataTrigger Binding="{Binding MucDoCanhBao}" Value="Khẩn cấp">
                                                             <Setter Property="Background" Value="{DynamicResource DangerBackground}"/>
                                                         </DataTrigger>
@@ -183,6 +196,9 @@
                                                     <Style TargetType="TextBlock">
                                                         <Setter Property="Foreground" Value="{DynamicResource SecondaryText}"/>
                                                         <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding MucDoCanhBao}" Value="Quá hạn">
+                                                                <Setter Property="Foreground" Value="White"/>
+                                                            </DataTrigger>
                                                             <DataTrigger Binding="{Binding MucDoCanhBao}" Value="Khẩn cấp">
                                                                 <Setter Property="Foreground" Value="{DynamicResource DangerColor}"/>
                                                             </DataTrigger>

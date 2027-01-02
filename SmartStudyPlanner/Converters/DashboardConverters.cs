@@ -74,8 +74,8 @@ namespace SmartStudyPlanner.Converters
 
     /// <summary>
     /// Priority score (0–100, DiemUuTien) → semantic brush.
-    /// ≥80 urgent · ≥50 attention · else safe. Mirrors GetWarningLevel() in
-    /// DashboardViewModel so the meter colour matches the "Mức độ" pill.
+    /// ≥80 urgent · ≥50 attention · else safe. Colours the score meter only: an overdue task can
+    /// score 0, so the pages override it with a neutral brush when the status is "Quá hạn".
     /// </summary>
     public sealed class PriorityToBrushConverter : System.Windows.Data.IValueConverter
     {
@@ -183,7 +183,7 @@ namespace SmartStudyPlanner.Converters
     }
 
     /// <summary>
-    /// Maps a StatusSegment.Key string ("Urgent","Warn","Safe","Done") to the
+    /// Maps a StatusSegment.Key string (a TaskDisplayStatus name) to the
     /// corresponding SeverityXxx brush from SubjectPalette.xaml.
     /// Used in the donut legend ItemsControl so legend swatches match arc colours.
     /// </summary>
@@ -191,15 +191,7 @@ namespace SmartStudyPlanner.Converters
     {
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
-            var key = value as string ?? string.Empty;
-            var resKey = key switch
-            {
-                "Urgent" => "SeverityUrgent",
-                "Warn"   => "SeverityWarn",
-                "Safe"   => "SeveritySafe",
-                "Done"   => "SeverityDone",
-                _        => "SeveritySafe"
-            };
+            var resKey = SmartStudyPlanner.Services.TaskStatusPresentation.BrushKey(value as string);
             return System.Windows.Application.Current.TryFindResource(resKey) as System.Windows.Media.Brush
                 ?? System.Windows.Media.Brushes.Gray;
         }

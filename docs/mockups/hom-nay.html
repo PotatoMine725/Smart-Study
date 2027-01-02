@@ -1,0 +1,992 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hôm nay · Smart Study Planner</title>
+<style>
+:root{--bg:#f5f8f8;--paper:white;--ink:#1c3034;--muted:#617479;--line:#e0e8e8;--primary:#116752;--mint:#e1f3eb;--green:#209778;--red:#c24a34;--r:18px;--shadow:0 2px 4px #16353003}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.48 "Segoe UI Variable Text","Segoe UI",Arial,sans-serif}
+button,input,textarea,select{font:inherit;color:inherit}
+button{border:0;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:9px;font-weight:550;cursor:pointer;padding:0;transition:background .15s,color .15s}
+button:hover{color:var(--primary);background:#ecf5f1}
+:focus-visible{outline:3px solid #348aaf;outline-offset:3px}
+button:disabled{opacity:.4;cursor:default}
+svg{flex:none;display:block}
+.i{width:1.3em;height:1.3em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+h1,h2,h3,p{margin:0}
+h1,h2,h3,strong,b{font-weight:650}
+h1{font-size:32px;letter-spacing:-1px;line-height:1.22}
+h2{font-size:19px;letter-spacing:-.35px}
+h3{font-size:16px}
+small,.muted{color:var(--muted);font-size:13px}
+.row,.spread,.meta,.btn,.nav,.field{display:flex;align-items:center;gap:10px}
+.spread{justify-content:space-between}
+.grow{flex:1;min-width:0}
+.stack{display:grid;gap:18px}
+.ellipsis{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.btn,.field,.icon{border-radius:10px;min-height:42px;padding:0 16px;font-size:14px}
+.icon{width:36px;min-height:36px;padding:0;flex:none;color:var(--muted);font-size:16px}
+.btn.line,.field,.panel{border:1px solid var(--line);background:var(--paper);box-shadow:var(--shadow)}
+.btn.line:hover,.field:hover{border-color:#91b9af;background:#f7fdfb}
+.primary{color:white;background:var(--primary)}
+.primary:hover{background:#0b503f;color:white}
+.link{color:var(--primary);font-size:14px;border-radius:6px;padding:6px 8px}
+.danger{color:var(--red)}
+.panel{border-radius:var(--r);min-width:0}
+aside{width:clamp(219px,17.7vw,266px);background:white;border-right:1px solid var(--line);height:100vh;position:fixed;inset:0 auto auto 0;padding:30px 18px 16px;display:flex;flex-direction:column;z-index:2;overflow-y:auto;gap:26px}
+.brand{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:720;letter-spacing:-.8px;padding-left:9px;white-space:nowrap;color:#123f35}
+.brand svg{width:38px}
+.term{justify-content:flex-start;width:100%;font-size:13px;padding:10px 11px;border-radius:11px;background:#f6f9f9;border:1px solid var(--line);text-align:left;gap:10px}
+.term b{font-size:14px}
+.term small{display:block;font-size:12px;font-weight:400}
+.term .i:first-child{font-size:18px}
+.nav{padding:0 14px;justify-content:flex-start;height:45px;width:100%;border-radius:10px;gap:13px;font-weight:500;color:#465a60;white-space:nowrap;text-align:left}
+.nav.on{background:var(--mint);color:var(--primary);font-weight:650}
+nav{display:grid;gap:5px}
+nav .i{font-size:16px}
+.courses{border-top:1px solid var(--line);padding-top:16px}
+.courses .spread{padding-left:12px;color:var(--muted);font-size:13px;font-weight:600;margin-bottom:4px}
+.courses .nav{font-size:14px;height:40px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);flex:none}
+.courses .dot{margin:0 3px}
+.foot{margin-top:auto}
+main{margin-left:clamp(219px,17.7vw,266px)}
+.wrap{max-width:1430px;margin:auto;padding:clamp(26px,2.8vw,48px) clamp(24px,3vw,54px) 40px}
+header{margin-bottom:27px;gap:16px}
+header p{font-size:14px;color:var(--muted);margin-top:6px}
+header .row{gap:14px}
+.search{color:var(--muted);width:clamp(200px,18vw,292px);justify-content:flex-start;padding:0 12px;font-weight:400}
+kbd{font:12px "Segoe UI",sans-serif;background:#f6f8f8;padding:2px 6px;border:1px solid var(--line);border-radius:5px;color:#657579;margin-left:auto}
+.columns{display:grid;grid-template-columns:minmax(0,1fr) clamp(272px,23vw,350px);gap:24px;align-items:start}
+.feature{position:relative;isolation:isolate;overflow:hidden;background:#e4f4ec;border:1px solid #cfe8dc;border-radius:20px;padding:28px 30px;color:#113d33}
+.art{position:absolute;right:0;bottom:0;height:100%;width:100%;z-index:-1;pointer-events:none}
+.label{flex-wrap:wrap;font-size:13px;color:var(--primary);font-weight:650;display:flex;gap:7px;align-items:center}
+.label .i{font-size:15px}.label small{color:#425e54;font-weight:500}.feature h2{display:flex;align-items:center;gap:10px}.feature .check{background:#ffffff96;border-color:#7fa79a}.feature .check:hover{background:#fff;border-color:var(--primary)}.feature .check{margin-top:3px}.feature h2:has(.check){max-width:67%}
+.feature h2{font-size:clamp(23px,1.95vw,31px);line-height:1.24;margin:12px 0 10px;letter-spacing:-.65px;max-width:80%;overflow-wrap:anywhere}
+.meta{font-size:14px;flex-wrap:wrap;gap:8px 13px;color:#405f57}
+.meta span{display:flex;align-items:center;gap:7px}
+.meta .i{width:16px;height:16px}
+.actions{margin-top:27px;display:flex;gap:12px;flex-wrap:wrap}
+.actions .btn{min-height:43px;padding:0 20px}
+.glass{color:#184c3e;background:#ffffffb8;border:1px solid #b7d8cb}
+.glass:hover{background:white}
+.section{margin:26px 0 13px}
+.count{padding:2px 8px;border-radius:7px;background:#e6edee;font-size:13px;font-weight:600;color:#506469}
+.rows{padding:0 20px}
+.task{display:flex;gap:15px;align-items:center;position:relative;min-height:84px}
+.task+.task,.entry+.entry{border-top:1px solid var(--line)}
+.check{width:21px;height:21px;border:1.7px solid #adbfbe;border-radius:7px;flex:none}
+.check:hover{border-color:var(--primary)}
+.check.done{background:#279475;color:white;border-color:transparent}
+.check .i{width:15px;stroke-width:2.6}
+.detail{background:none;justify-content:flex-start;text-align:left;gap:14px;flex:1;min-width:0;border-radius:10px;padding:13px 0}
+.detail:hover{background:transparent;color:var(--primary)}
+.tile{display:grid;place-items:center;width:42px;height:42px;flex:none;background:var(--t);color:var(--c);border-radius:12px;font-size:17px}
+.detail b{display:block;line-height:1.45;font-size:15px;font-weight:600;overflow-wrap:anywhere}
+.detail small{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-weight:400;margin-top:4px}
+.detail small i{width:3px;height:3px;border-radius:50%;background:#acb9bc}
+.finished b{text-decoration:line-through;color:var(--muted)}
+.time{display:flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap;color:#53656c}
+.time .i{width:16px}
+.play{color:var(--primary);border:1px solid var(--line);border-radius:50%;font-size:13px}
+.play:hover{background:var(--mint);border-color:#acd6c4}
+.completed{margin-top:16px}
+.completed>button{color:#536969;justify-content:flex-start;padding:15px 0;width:100%;gap:10px;font-size:14px}
+.completed>button:hover{background:transparent;color:var(--primary)}
+.completeIcon{margin-left:auto}
+.side{display:grid;gap:20px}
+.block{padding:21px 23px}
+.block h2{font-size:17px}
+.ring{display:grid;place-items:center;position:relative;margin:21px auto 22px;width:154px;height:154px}
+.ring svg{position:absolute;inset:0;width:100%;height:100%}
+.ring strong{font-size:34px;line-height:1.2;letter-spacing:-1px;display:block}
+.center{text-align:center}
+.summary{display:grid;grid-template-columns:1fr 1fr;text-align:center}
+.summary>div+div{border-left:1px solid var(--line)}
+.summary strong{display:block;font-size:18px;margin-bottom:2px}
+.bars{height:144px;display:flex;align-items:end;gap:8px;margin:10px 0 22px}
+.day{display:flex;flex:1;flex-direction:column;height:100%;justify-content:end;gap:8px;color:var(--muted);font-size:12px;font-weight:450;border-radius:8px;padding:4px 0}
+.bar{background:#b9dfd1;border-radius:6px 6px 3px 3px;min-height:4px;width:65%;max-width:26px}
+.now .bar{background:#188366}
+.day.now{color:var(--primary);font-weight:700}
+.streak{padding-top:17px;border-top:1px solid var(--line);display:flex;align-items:center;gap:11px;font-size:14px}
+.streak svg{width:32px}
+.streak small{display:block;margin-top:1px}
+.entry{padding:15px 0}
+.field{width:100%;font-weight:400;min-width:0;padding:9px 12px}
+textarea.field{resize:vertical;min-height:82px}
+label{display:grid;gap:7px;font-size:14px;font-weight:600;min-width:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+details summary{cursor:pointer;font-size:14px;color:var(--primary);font-weight:600}
+details[open] summary{margin-bottom:12px}
+dialog{border:none;padding:0;background:white;color:var(--ink);width:min(500px,96vw);max-height:94dvh;border-radius:20px;box-shadow:0 20px 100px #0c313630}
+dialog::backdrop{background:#0d272d52}
+dialog.drawer{margin:0 0 0 auto;border-radius:18px 0 0 18px;max-height:100dvh;height:100dvh}
+body:has(dialog[open]){overflow:hidden}
+.modalHead,.modalFoot{padding:19px 25px;background:white;position:sticky;top:0;z-index:2;border-bottom:1px solid var(--line)}
+.modalFoot{top:auto;bottom:0;border:0;border-top:1px solid var(--line);display:flex;gap:10px;align-items:center;justify-content:flex-end}
+.modalBody{padding:24px 25px}
+.empty{padding:26px 12px;text-align:center;color:var(--muted);font-size:14px}
+.notice{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);color:white;background:#193831;padding:13px 20px;border-radius:12px;display:flex;gap:18px;align-items:center;z-index:5;white-space:nowrap;box-shadow:0 3px 20px #12272520;font-size:14px}
+.notice:empty,body:has(dialog[open]) .notice{display:none}
+.notice button{color:#9ef6cf;background:transparent}
+.selects{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 18px}
+.selects .field{width:auto;max-width:100%}
+.track{height:7px;border-radius:8px;background:#edf2f2;overflow:hidden}
+.track span{display:block;height:100%;background:var(--green);border-radius:8px}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.week button{flex-direction:column;gap:5px;padding:12px 0;border-radius:12px}
+.week button.on{background:var(--primary);color:white}
+.week b{font-size:21px}
+.week .on small{color:white}
+.clock{font-size:68px;line-height:1.5;font-variant-numeric:tabular-nums;letter-spacing:-2px;font-weight:600;color:var(--primary)}
+.mobile{display:none}
+@media(min-width:1500px){.task{min-height:94px}.feature{padding:33px 35px}.side{gap:25px}.block{padding:27px}.ring{width:172px;height:172px}}
+@media(max-width:1200px){.columns{gap:17px;grid-template-columns:minmax(0,1fr) 256px}.feature{padding:24px}.rows{padding:0 16px}.detail,.task{gap:10px}.block{padding:19px 16px}.summary strong{font-size:15px}.wrap{padding:26px 22px}.feature h2{max-width:92%}.meta{font-size:13px}.time .i{display:none}.feature h2:has(.check){max-width:83%}.art{width:92%}}
+@media(max-width:1100px){aside{width:76px;padding:26px 10px}.brand{padding:0;justify-content:center}aside .nav,aside .term{justify-content:center}aside span:not(.dot),aside kbd,.term .i:last-child,.courses .spread{display:none}.courses .dot{width:12px;height:12px}main{margin-left:76px}}
+@media(max-width:850px){.columns{grid-template-columns:1fr}.side{grid-template-columns:1fr 1fr;gap:16px}.search{width:43px;padding:0;justify-content:center}.search span,kbd{display:none}.ring{width:122px;height:122px;margin:14px auto}.ring strong{font-size:29px}.bars{height:115px}.task{min-height:74px}}
+@media(max-width:680px){aside{inset:auto 0 0;height:68px;width:100%;overflow:visible;padding:5px;border-top:1px solid var(--line)}aside>:not(nav){display:none!important}nav{display:flex;gap:2px}nav .nav{flex:1;padding:0;height:56px;gap:4px;font-size:11px;flex-direction:column}nav span{display:block!important}main{margin:0}.wrap{padding:21px 14px 95px}.mobile{display:inline-flex}h1{font-size:25px}header{margin-bottom:19px;gap:8px}header p{font-size:12px}header .row{gap:6px}header .btn{min-height:38px;padding:0 11px;width:auto}header .btn span{display:none}.tile{display:none}.feature{padding:20px 17px}.feature h2{font-size:21px;max-width:100%}.label,.label small{font-size:12px}.feature h2:has(.check){max-width:96%}.feature .check{width:17px;height:17px;border-radius:5px}.actions{gap:7px}.actions .btn{padding:0 13px;min-height:40px}.art{opacity:.65}.time{font-size:12px}.rows{padding:0 11px}.task{gap:9px}.detail b{font-size:14px}.detail small{font-size:12px}.side{grid-template-columns:1fr}.modalBody,.modalFoot,.modalHead{padding:16px}.notice{bottom:82px}.week{gap:1px}.week small{font-size:11px}.block{padding:17px 14px}.summary strong{font-size:16px}.meta{gap:6px 10px}.meta span:last-child{background:#e6f6edba;border-radius:5px}.section{margin:21px 0 10px}.section h2{font-size:17px}.section .link{font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Panels shared by the semester views */
+body{--subtle:#f4f8f7;--soft:#e6efed;--warn:#996013;--high:#bd4939;--active:#18755d;--shade:#8294a7}
+aside{gap:18px;padding-top:23px}
+nav{gap:2px}
+nav .nav,.foot .nav{height:41px;font-size:14px}
+.courses{padding-top:9px}
+.courses .nav{height:36px}
+.courses .spread{margin:0}
+.foot{padding-top:10px;border-top:1px solid var(--line)}
+.nav small{margin-left:auto}
+h2{line-height:1.35}
+.wrap{padding-top:30px}
+header{margin-bottom:22px}
+.panel,.block,.grow,.stack,.columns>*{min-width:0}
+section h2{font-size:18px}
+.stack{align-content:start;gap:20px}
+.wrap>.stack{margin-top:20px}
+.feature{padding:23px 26px}
+.feature h2{font-size:clamp(23px,1.85vw,30px);max-width:68%;margin:10px 0}
+.feature .actions{margin-top:20px}
+.feature .meta{max-width:69%}
+.feature .meta span{overflow-wrap:anywhere}
+.feature .label small{color:#36564a}
+.feature .btn{padding:0 15px}
+.feature .meta,.feature .label,.feature h2,.feature .actions{position:relative}
+.topTitle{padding:18px 21px 6px}
+.topTitle h2{font-size:17px}
+.listLine{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:15px 0;align-items:center}
+.listLine+.listLine{border-top:1px solid var(--line)}
+.listLine .name{justify-content:start;text-align:left;word-break:break-word;border-radius:6px;font-size:15px;font-weight:620}
+.info{display:flex;gap:6px 11px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:4px}
+.info span{display:inline-flex;align-items:center;gap:5px;overflow-wrap:anywhere}
+.info .i{font-size:11px}
+.info .dot{width:8px;height:8px}
+.badge{font-size:12px;font-weight:600;border-radius:7px;padding:2px 8px;display:inline-flex;align-items:center;gap:5px;background:var(--subtle);color:var(--muted);white-space:nowrap}
+.safe{color:var(--primary);background:var(--mint)}
+.warn{color:var(--warn);background:#fdf0d8}
+.high{color:var(--high);background:#ffede8}
+.overdue{color:#aa2440;background:#ffeaee}
+.night .overdue{color:#ffb4c2;background:#572938}
+.overdueLink{grid-column:1/-1;display:flex;justify-content:space-between;padding:6px 8px;margin:0 -8px;border-radius:7px;font-weight:500}
+.overdueLink:hover{outline:1px solid currentColor}
+.info .pastEstimate{color:var(--muted)}
+.neutral{color:var(--muted);background:var(--soft)}
+.inline{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.listLine>.inline{flex-wrap:nowrap}
+.listLine .btn{min-height:35px;font-size:13px;padding:0 10px}
+.listLine .play{border-radius:10px;background:var(--mint);border-color:transparent}
+.listLine .play:hover{background:var(--primary);color:white}
+.risk{font-weight:550;color:var(--warn)}
+.risk.hot{color:var(--high)}
+.info .value{color:var(--primary);font-weight:600}
+.prefix{margin-right:3px;color:var(--muted);font-size:13px;font-weight:500}
+.annotation{padding:11px 0;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+.ring{width:138px;height:138px;margin:14px auto}
+.ring strong{font-size:30px}
+.ring small{font-size:12px;display:block;line-height:1.2}
+.ring .center{z-index:1}
+.night .brand svg{filter:brightness(1.65)}
+.night .feature{background:#22473f;border-color:#3b5b54;color:#f0fffa}
+.night .feature .art{opacity:.28}
+.night .feature .label,.night .feature .label small,.night .feature .meta{color:#ceeee1}
+.night .feature .meta span{background:transparent}
+.night .feature .primary{background:#145d49}
+.night .feature .glass{background:#f7fffa}
+.night dialog .field{color:var(--ink)}
+@media(max-width:1100px) and (min-width:681px){.charts{grid-template-columns:1fr}}
+@media(max-width:680px){nav .nav{min-width:0}nav .nav span{max-width:100%}.nav .ellipsis{font-size:10px}.tallList{overflow-wrap:anywhere}}
+@media(min-width:851px){.charts{align-items:start}.chartRow{grid-template-columns:minmax(70px,1fr) 1fr auto}}
+@media(min-width:1101px) and (max-width:1360px){.charts{grid-template-columns:1fr}}
+@media(max-width:400px){.tabset button{font-size:12px!important}.wrapTitle .btn{font-size:12px;padding:0 9px}}
+@media(max-width:850px){.side{grid-template-columns:1fr 1fr}.side>section:last-child{grid-column:1/-1}}
+@media(max-width:480px){.side{grid-template-columns:1fr}}
+.statusBox{display:flex;align-items:center;flex-direction:column;gap:9px}
+.streak{padding-top:12px;margin-top:16px}
+.metric{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.metric b{font-size:24px;display:block}
+.kv{display:grid;grid-template-columns:1fr auto;align-items:center;gap:7px 11px;width:100%;font-size:14px}
+.kv>span{min-width:0;overflow-wrap:anywhere}
+.kv .track{grid-column:1/-1}
+.block>.kv,.block>.chartRow{margin-top:15px}
+.chartRow{display:grid;grid-template-columns:minmax(90px,1fr) 1.7fr auto;align-items:center;gap:9px;font-size:14px}
+.chartRow small{min-width:40px;text-align:right}
+.chartRow b{font-weight:500;overflow-wrap:anywhere}
+.mini{display:grid;gap:5px}
+.mini .track{height:8px}
+.darkDot{background:var(--shade)!important}
+.advice{display:flex;gap:9px;align-items:baseline;text-align:left;padding:12px 0;color:var(--ink);font-size:14px;width:100%;justify-content:start;font-weight:400}
+.advice+.advice{border-top:1px solid var(--line)}
+.advice .i{margin-left:auto;align-self:center}
+.tabset{display:inline-flex;gap:4px;border-radius:12px;background:var(--soft);padding:4px}
+.tabset button{font-size:14px;border-radius:9px;padding:8px 13px}
+.tabset .on{color:var(--primary);background:var(--paper);box-shadow:0 1px 4px #143a3720}
+.wrapTitle{flex-wrap:wrap;margin-bottom:17px}
+.subjectRow{display:flex;gap:14px;align-items:center;padding:18px 0}
+.subjectRow+.subjectRow{border-top:1px solid var(--line)}
+.subjectRow .name{display:block;text-align:left;overflow-wrap:anywhere}
+.subjectRow .tile{width:44px;height:44px}
+.subjectRow small{display:block;font-weight:400;margin-top:4px}
+.subjectRow .track{max-width:130px;flex:1}
+.noteBox{background:var(--subtle);border-radius:12px;padding:14px;display:grid;gap:9px;font-size:14px}
+.noteBox p{font-size:13px;color:var(--muted)}
+.drawer{width:min(540px,100vw)}
+.drawer[open]{display:flex;flex-direction:column}
+.drawer .modalBody{flex:1}
+.drawer .modalHead,.drawer .modalFoot{flex:none}
+.drawer .stack{gap:15px}
+.drawer textarea.field{min-height:66px}
+.modalBody h2,.modalBody p{overflow-wrap:anywhere}
+.modalBody small{overflow-wrap:anywhere}
+.modalFoot{flex-wrap:wrap}
+.modalBody a{color:var(--primary);overflow-wrap:anywhere;font-weight:600}
+.row .field{min-width:0}
+.formError{color:var(--red);font-size:13px}
+.capRow{display:grid;grid-template-columns:auto minmax(160px,1fr) auto;gap:35px;align-items:center}
+input[type=range]{width:100%;accent-color:var(--primary);margin:0}
+.loadChart{display:flex;position:relative;overflow-x:auto;gap:12px;margin-top:16px}
+.loadChart>button{flex:1;min-width:62px;flex-direction:column;border-radius:10px;gap:7px;padding:9px 0 5px;font-size:14px}
+.loadChart>button>span{display:flex;justify-content:center;align-items:flex-end;height:117px;position:relative;width:100%}
+.loadChart>button>span:before{position:absolute;content:"";top:0;border-top:2px dashed var(--shade);width:100%}
+.loadChart .bar{max-width:50px;width:41%;background:var(--green);min-height:0}
+.loadChart .bar.full{background:#dc7953}
+.loadChart .on{background:var(--subtle);color:var(--primary)}
+.dayPlan{scroll-margin-top:16px}
+.dayPlan+.dayPlan{border-top:1px solid var(--line);margin-top:10px;padding-top:16px}
+.heat{display:grid;grid-template-columns:repeat(52,1fr);grid-template-rows:repeat(7,1fr);grid-auto-flow:column;gap:3px;margin:15px 0}
+.heat div{aspect-ratio:1;background:var(--soft);border-radius:2px}
+.bars .bar{background:var(--green)}
+.bars .day{padding:0;gap:4px}
+.stack .empty{padding:16px 8px}
+.danger:hover{color:var(--red)}
+.notice{max-width:94vw;white-space:normal}
+.notice button{flex:none}
+.empty button{margin:10px auto 0}
+#view input:focus-visible,dialog :focus-visible{outline-width:2px;outline-offset:1px}
+body.night{color-scheme:dark;--bg:#12201f;--paper:#1c2d2c;--ink:#e8f3ef;--line:#334a48;--muted:#aabfbb;--mint:#23483e;--primary:#88e0bc;--subtle:#263c38;--soft:#2f4440;--red:#ff9984;--warn:#fada95;--high:#ffac93;--green:#47ba98;--shade:#93a8bb}
+.night :is(aside,dialog,.modalHead,.modalFoot){background:var(--paper)}
+.night :is(.nav,.brand,.time,.detail,.modalHead){color:var(--ink)}
+.night :is(.term,kbd,.track,.count){background:var(--soft);color:var(--ink)}
+.night :is(.nav.on,button:hover,.field:hover){color:var(--primary);background:var(--mint)}
+.night .primary,.night .play:hover{color:#112f25;background:#7cdeb8}
+.night .high{background:#563b34}
+.night .warn{background:#51422c}
+.night .feature .label{color:#13604b}
+.night .feature .primary{background:#116752;color:white}
+.night .feature .glass{color:#184c3e;background:#ffffffd0}
+.night .clock{color:var(--primary)}
+.night .tile{background:var(--soft);color:var(--primary)}
+.night .tabset .on{background:var(--paper)}
+.night .check.done{color:#fff}
+@media(min-width:1550px){.listLine{padding:18px 0}.feature{padding:28px 32px}.topTitle h2,.block h2{font-size:19px}.listLine .name{font-size:16px}.info{font-size:14px}.ring{width:158px;height:158px}}
+@media(max-width:1200px){.listLine>.inline .btn{font-size:0;gap:0}.listLine>.inline .btn .i{font-size:14px}.info{font-size:12px}.nav{gap:9px;padding:0 9px}.feature .btn{padding:0 12px}.feature .meta{max-width:85%}.capRow{gap:18px}.feature{padding:22px}.listLine{gap:8px}.listLine .btn{padding:0 8px}}
+@media(max-width:1100px){aside{gap:13px}.foot{padding-top:5px}.courses{padding-top:4px}.nav small{display:none}.courses .nav{height:31px}.feature h2{max-width:84%}}
+@media(max-width:850px){.capRow{grid-template-columns:auto 1fr}.capRow .btn{grid-column:1/-1}.subjectRow .track{display:none}.two{gap:12px}.subjectRow{gap:8px}}
+@media(max-width:680px){.wrap{padding-top:17px}.two.charts{grid-template-columns:1fr}.feature{padding:19px 15px}.feature .meta,.feature h2{max-width:100%}.feature .meta{font-size:12px}.feature .actions{gap:6px}.feature .btn{font-size:13px}.topTitle{padding:14px 12px 3px}.topTitle h2{font-size:16px}.subjectRow .tile{display:none}.listLine .inline{flex-direction:column;gap:5px}.listLine .name{font-size:14px}.listLine .info{gap:4px 8px}.listLine .btn{min-height:32px}.subjectRow .btn{padding:0 8px;font-size:12px}.subjectRow .icon{width:26px}.subjectRow{gap:5px}.capRow{gap:10px}.week small,.loadChart small{font-size:11px}.tabset button{font-size:13px;padding:8px}.heat{gap:1px}.drawer .two{grid-template-columns:1fr}.drawer .modalFoot{padding:12px}.drawer .modalFoot button{font-size:13px;padding:0 11px}nav .nav{font-size:11px;height:56px;gap:4px;flex:1}nav .nav .i{font-size:15px}aside{padding:5px}.mobile{display:inline-flex}.wrap .section{flex-wrap:wrap}.modalBody .clock{font-size:54px}.term small{display:none}.headerActions{gap:4px!important}h1{font-size:23px}.stack{gap:14px}.loadChart>button{min-width:76px}.summary strong{font-size:14px}}
+.shortLabel{display:none}
+@media(max-width:680px){nav .nav span.wideLabel{display:none!important}}
+</style>
+</head>
+<body>
+<aside id="rail"></aside>
+<main><div class="wrap" id="view"></div></main>
+<dialog id="modal" aria-labelledby="dialogTitle"></dialog>
+<div class="notice" id="notice" role="status"></div>
+<script>
+
+const $=id=>document.getElementById(id)
+const paths={
+edit:"M4 16 16 4l4 4L8 20l-5 1zM13 7l4 4",trash:"M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7",
+moon:"M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z",sun:"M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2",
+home:"M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z",
+tasks:"M10 5h11M10 12h11M10 19h11M2 5l2 2 3-4M2 12l2 2 3-4M2 19l2 2 3-4",
+calendar:"M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM3 10h18M8 3v4m8-4v4M8 14h.1m4 0h.1m4 0h.1M8 17.5h.1m4 0h.1",
+chart:"M4 20V10h3v10zM11 20V4h3v16zM18 20V8h3v12z",
+cap:"m2 9 10-5 10 5-10 5zM6 11v5q6 6 12 0v-5M22 9v7",
+down:"m6 9 6 6 6-6",right:"m9 6 6 6-6 6",left:"m15 6-6 6 6 6",
+plus:"M5 12h14M12 5v14",close:"M6 6l12 12M6 18 18 6",check:"m4 12 5 5L20 6",
+tune:"M3 7h4m4 0h10M3 17h10m4 0h4M7 5h4v4H7zM13 15h4v4h-4z",
+search:"M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0ZM16 16l5 5",
+play:"M7 4.8Q7 3 8.5 4L20 11q1.5 1 0 2L8.5 20Q7 21 7 19.2Z",
+pause:"M8 5v14m8-14v14",clock:"M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 7v5l3 2",
+spark:"M10 3Q9 12 2 13q7 1 8 9 1-8 8-9-7-1-8-10ZM19 2v6m-3-3h6",flag:"M5 22V4q4-3 8 0t7 0v10q-3 3-7 0t-8 0",
+book:"M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14",
+code:"m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16",
+db:"M4 6a8 3 0 1 0 16 0 8 3 0 1 0-16 0ZM4 6v12a8 3 0 1 0 16 0V6M4 12a8 3 0 1 0 16 0",
+math:"M3 7h8M7 3v8M14 7h7M4 14l6 6m-6 0 6-6m8 1h7m-7 4h7",
+globe:"M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM3 12h18M12 3q-8 9 0 18 8-9 0-18",
+network:"M9 3h6v6H9zM2 15h6v6H2zm14 0h6v6h-6zM12 9v3H5v3m7-3h7v3",
+arrow:"M3 12h17m-6-6 6 6-6 6",save:"M4 4h13l3 3v13H4ZM8 4v6h8V4M8 20v-6h8v6",
+sort:"M3 6h12M3 12h9M3 18h6M18 9v11m-3-3 3 3 3-3"}
+const icon=name=>`<svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="${paths[name]}" ${name==='play'?'fill="currentColor" stroke-width="1"':''}/></svg>`
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+const btn=(a,content,cl='btn',title='')=>`<button type="button" class="${cl}" data-action="${esc(a)}" ${title?`aria-label="${esc(title)}" title="${esc(title)}"`:''}>${content}</button>`
+const tool=(a,i,h,cl='')=>btn(a,icon(i),'icon '+cl,h)
+const logo=`<svg viewBox="0 0 42 42" aria-hidden="true"><path fill="#168166" d="M2 11q10 0 17 7v20Q11 32 2 32z"/><path fill="#125542" d="M40 11q-10 0-17 7v20q8-6 17-6z"/><path fill="#56be92" d="M9 3q10 0 12 11Q12 14 9 3Z"/><path fill="#19886b" d="M32 1q-1 10-10 13Q22 3 32 1Z"/></svg>`
+const fire=`<svg viewBox="0 0 32 36" aria-hidden="true"><path fill="#ff993b" d="M17 1q1 9-5 13l-3-6Q-7 29 13 34C35 38 34 13 17 1"/><path fill="#ffdb79" d="M16 17c1 6-8 7-5 14q5 6 11-1 2-6-6-13"/></svg>`
+function landscape(){
+  const trees=(n,x,y,w,h,col,slope)=>Array.from({length:n},(_,i)=>{
+    const k=(Math.sin(i*723+5)*.5+.5),sz=h*(.38+.75*k)
+    return `<use href="#pine" transform="translate(${x+i*w/n} ${y-i*slope/n+2*Math.sin(i)}) scale(${sz*.009} ${sz*.01})" fill="${col}"/>`
+  }).join('')
+  return `<svg class="art" aria-hidden="true" viewBox="0 0 680 240" preserveAspectRatio="none">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#b8e5df"/><stop offset=".58" stop-color="#fff6ce"/></linearGradient>
+      <linearGradient id="mist"><stop stop-color="#e4f4ec"/><stop offset=".43" stop-color="#e4f4ec"/><stop offset=".71" stop-color="#e4f4ec" stop-opacity="0"/></linearGradient>
+      <linearGradient id="lake" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#d3ede1"/><stop offset="1" stop-color="#6bbfb3"/></linearGradient>
+      <path id="pine" d="M0-100l-9 30 5-3-12 26 8-4-13 25 10-4-15 25 23-3v9h6v-9l23 3-15-25 10 4L8-51l8 4L4-73l5 3Z"/>
+    </defs>
+    <path fill="url(#sky)" d="M0 0h680v240H0z"/>
+    <circle fill="#fffae9" cx="528" cy="72" r="36"/><circle fill="#ffe5a0" cx="528" cy="72" r="31"/>
+    <path fill="#fff" opacity=".65" d="M368 54q10-7 24-6 10-19 28-8 10-3 18 7l36 7zm160 25 23-4q9-10 24-7 7-16 26-7 14-5 21 9l45 8z"/>
+    <path fill="#acd9c9" d="M293 130l84-47 28 11 40-28 14 3 18-12 10 5 52 40 32-15 39-37 11 3 31-26 28 10v121H293Z"/>
+    <path fill="#88c5b7" d="M314 139l72-51 35 16 43-20 15 6 57 27 38-14 63-39 17 3 26-10v96H314Z"/>
+    <path fill="#63afa2" d="M680 69l-49 17-33 23-46 12-28 16-99 12h255Z"/>
+    <path fill="#439789" d="M680 92q-56 12-85 33t-92 24h177Z"/>
+    ${trees(45,570,143,115,24,'#439789',34)}
+    <path fill="#6cb4a1" d="M288 71q61 2 98 31t66 26l51 24H288Z"/>
+    <path fill="#418f80" d="M295 123l60-16 67 24 41 20H295Z"/>
+    ${trees(33,347,121,112,24,'#418f80',-30)}
+    <path fill="url(#lake)" d="M0 148h680v92H0z"/>
+    <path fill="#fff5cf" opacity=".85" d="M498 151h62l-24 3 15 2h-56l28-3zm-8 11h65l-42 2zm12 6h39l14 2h-52zm-18 9h56l-17 2h-35zm11 13 54-2-20 3z"/>
+    <path fill="#58a393" opacity=".5" d="m680 149-116 2 49 4-20 4 60 6-31 8 58 2zM335 148h135l-49 4 20 5-106 8z"/>
+    <path fill="none" stroke="#fafefa" opacity=".8" stroke-width="1.5" d="M409 169h42m81 29h43m-9-26h18m-127 13h27m-62 22h92m27-22h34"/>
+    <path fill="#fffdf4" d="M514 159v26h-16zm3 7v18h10z"/><path fill="#185d55" d="M496 187h34l-5 4h-23z"/>
+    <path stroke="#326c62" stroke-width="1.6" stroke-linecap="round" fill="none" d="M549 31q5-1 8 3 3-6 8-6m10 16q4-1 6 2 3-5 7-4m-99-14q4 0 6 3 2-4 6-4"/>
+    <path fill="#398876" d="M296 167q63-24 116 8l58 13-77 5-97 39Z"/>
+    ${trees(22,338,173,94,39,'#398876',-14)}
+    <path fill="#256e63" d="M680 151q-56 3-88 35l-25 15 113 11Z"/>
+    ${trees(19,594,188,91,65,'#256e63',24)}
+    <path fill="#155a50" d="M680 167q-33 21-59 26l-56 22-74 25h189Z"/>
+    ${trees(13,587,220,104,105,'#155a50',10)}
+    <path fill="#193f3b" d="M680 197q-58 9-106 43h106Z"/>
+    ${trees(7,626,228,62,123,'#193f3b',0)}
+    <path fill="#267767" d="M276 179q80-16 153 34l122 27H276Z"/>
+    ${trees(11,344,216,80,64,'#267767',-8)}
+    <path fill="url(#mist)" d="M0 0h680v240H0z"/>
+  </svg>`
+}
+const scene=landscape()
+
+const base=new Date()
+base.setHours(12,0,0,0)
+function date(n){const d=new Date(base);d.setDate(d.getDate()+Number(n));return d}
+const pad=n=>String(n).padStart(2,'0')
+const iso=n=>`${date(n).getFullYear()}-${pad(date(n).getMonth()+1)}-${pad(date(n).getDate())}`
+const offset=s=>Math.round((new Date(s+'T12:00:00')-base)/86400000)
+const short=n=>`${pad(date(n).getDate())}/${pad(date(n).getMonth()+1)}`
+const full=n=>short(n)+'/'+date(n).getFullYear()
+const dow=n=>['CN','T2','T3','T4','T5','T6','T7'][date(n).getDay()]
+const when=n=>n===0?'Hôm nay':n===1?'Ngày mai':short(n)
+const duration=m=>m<60?`${m} phút`:`${Math.floor(m/60)} giờ${m%60?' '+m%60+' phút':''}`
+const sum=a=>a.reduce((n,t)=>n+t.m,0)
+const options=(values,chosen)=>values.map(([v,label])=>`<option value="${esc(v)}" ${v==chosen?'selected':''}>${esc(label)}</option>`).join('')
+const foldText=s=>s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/đ/g,'d').trim()
+const kinds=['Bài tập về nhà','Kiểm tra thường xuyên','Thi giữa kỳ','Đồ án cuối kỳ','Thi cuối kỳ']
+const palette=['#189bab','#8662d0','#327cc0','#d38c39','#566aea','#dd6f88','#28a277']
+const term='225'
+const sample={
+ subjects:['Lập Trình Nâng Cao','Toán Rời Rạc','A','B','A1'].map((name,i)=>({id:i+1,name,credits:[4,2,2,1,2][i],color:palette[i]})),
+ tasks:[
+ ['Task A',1,12,1,3,false,67.99,3,1],
+ ['Task B',1,19,0,3,true],
+ ['Task Lập Trình Nâng Cao K5',1,-201,3,5,true],
+ ['Task Lập Trình Nâng Cao K5',1,-201,4,5,true],
+ ['Task Lập Trình Nâng Cao K5',1,-201,2,5,false,0,0,2],
+ ['Task Lập Trình Nâng Cao K4',1,-201,1,4,false,0,0,2],
+ ['Task Toán Rời Rạc K5',2,-180,4,5,false,0,0,2],
+ ['Task Toán Rời Rạc K2',2,-180,0,2,false,0,0,1],
+ ['Bài tập đồ thị',2,-181,0,3,false,0,0,1],
+ ['Quan hệ tương đương',2,-182,0,2,false,0,0,1],
+ ['Ôn tập chương 1',2,-195,1,4,false,0,0,2],
+ ['Bài tập A',3,-175,0,1,true],
+ ['Bài tập A1',5,-150,0,1,false,0,0,1],
+ ['Thực hành A1',5,-142,1,2,false,0,0,1]
+ ].map(([name,s,due,kind,level,done,score=0,studied=0,risk=0],i)=>({id:i+1,name,s,due:iso(due),kind,level,done,score,studied,risk,note:'',links:[],prediction:i===0?114:null})),
+ // A past session gives the 90-day filter data, independently of today's schedule.
+ logs:[{id:1,date:iso(-40),m:3,done:false}],capacity:1,nextId:15,night:false,weights:null
+}
+const storageKey='smart-study.mock.v2'
+let state=structuredClone(sample)
+try{const saved=JSON.parse(localStorage.getItem(storageKey));if(saved?.tasks&&saved?.subjects)state=saved}catch{}
+let page=0,filter=-1,status='all',tab='subjects',range=30,analysisSubject=-1,session,restore,toastTimer,editBaseline,undo
+const pages=['Dashboard','Môn học & bài tập','Cân bằng tải','Analytics']
+const navIcons=['home','book','calendar','chart']
+const get=id=>state.tasks.find(t=>t.id===+id)
+const subject=id=>state.subjects.find(s=>s.id===+id)
+const course=id=>`<i class="dot" style="--c:${subject(id).color}"></i>${esc(subject(id).name)}`
+const byCourse=id=>state.tasks.filter(t=>id<0||t.s===id)
+const courseOptions=()=>state.subjects.map(s=>[s.id,s.name])
+const pending=list=>list.filter(t=>!t.done)
+const sorted=list=>list.slice().sort((a,b)=>b.score-a.score)
+const topFive=()=>sorted(pending(state.tasks)).slice(0,5)
+// Evaluate the local calendar day separately from priority and the risk assessment.
+const categories={
+ overdue:{label:'Quá hạn',color:'#c93757'},
+ high:{label:'Khẩn cấp',color:'#ea7947'},
+ warn:{label:'Chú ý',color:'#e3a447'},
+ safe:{label:'An toàn',color:'var(--green)'},
+ neutral:{label:'Đã xong',color:'var(--shade)'}
+}
+function warning(t){
+ if(t.done)return 'neutral'
+ if(t.due && t.due<iso(0))return 'overdue'
+ return t.score>=80?'high':t.score>=50?'warn':'safe'
+}
+function badge(t){
+ const key=warning(t)
+ return `<span class="badge ${key}">${categories[key].label}</span>`
+}
+const streak=()=>{const days=new Set(state.logs.map(l=>l.date));let n=0;while(days.has(iso(-n)))n++;return n}
+const raw=t=>t.done||t.score<=0?0:Math.round(Math.floor(t.score*1.2+t.level*12)/15)*15
+const remaining=t=>Math.max(0,raw(t)-t.studied)
+function plan(){
+ const days=[]
+ const cap=state.capacity*60
+ for(const task of sorted(pending(state.tasks))){
+  let minutes=remaining(task)
+  const cuts=[]
+  while(minutes>0){
+   if(!days.length||sum(days.at(-1))===cap)days.push([])
+   const day=days.at(-1)
+   const m=Math.min(minutes,cap-sum(day))
+   const cut={task,m,part:cuts.length+1}
+   day.push(cut);cuts.push(cut);minutes-=m
+  }
+  cuts.forEach(c=>c.parts=cuts.length)
+ }
+ return days
+}
+const partName=c=>esc(c.task.name)+(c.parts>1?` (Phần ${c.part})`:'')
+function rail(){
+ const nav=(key,i,title,on=false)=>btn(key,icon(i)+`<span class="ellipsis">${title===pages[1]?'<span class="wideLabel">Môn học & bài tập</span><span class="shortLabel">Môn học</span>':title}</span>`,'nav '+(on?'on':''),title)
+ $('rail').innerHTML=`<div class="brand">${logo}<span>Smart Study</span></div>
+ ${btn('term',icon('cap')+`<span class="grow"><b>Học kỳ ${term}</b><small>${state.subjects.length} môn · ${state.tasks.length} bài tập</small></span>`+icon('down'),'term','Học kỳ '+term)}
+ <nav aria-label="Điều hướng chính">${pages.map((p,i)=>nav('page:'+i,navIcons[i],p,page===i&&filter<0)).join('')}${nav('weights','tune','Trọng số AI')}</nav>
+ <div class="courses"><div class="spread">Môn học ${tool('subject','plus','Thêm môn học')}</div>
+ ${state.subjects.map(s=>btn('course:'+s.id,`<i class="dot" style="--c:${s.color}"></i><span class="ellipsis">${esc(s.name)}</span><small>${byCourse(s.id).length}</small>`,'nav '+(page===1&&filter===s.id?'on':''),s.name)).join('')}</div>
+ <div class="foot">${nav('save','save','Lưu tiến trình')}${nav('theme',state.night?'sun':'moon',state.night?'Giao diện sáng':'Giao diện tối')}</div>`
+}
+function taskRow(t,summary=false){
+ const risk=['Thấp','Chú ý','Nguy cơ cao'][t.risk]
+ const info=summary?`<span>${course(t.s)}</span><span>${icon('calendar')}${full(offset(t.due))}</span><span>Đã học ${t.studied} phút</span>`:`<span>${kinds[t.kind]}</span><span>${icon('calendar')}${full(offset(t.due))}</span><span>Độ khó ${t.level}/5</span>`
+ const late=warning(t)==='overdue'
+ const metrics=summary?`<span class="risk ${t.risk===2?'hot':''}">${t.risk===2?'Rủi ro cao':'Rủi ro · '+risk}</span><span class="${late?'pastEstimate':'value'}">Cần thêm ${t.prediction??remaining(t)} phút${t.prediction!=null?' *':''}</span>`:`<span>${course(t.s)}</span>`
+ const actions=summary?btn('start:'+t.id,icon('play')+'Học ngay','btn play','Học ngay · '+t.name)+tool('goto:'+t.id,'arrow','Đi tới bài tập '+t.name):
+ `${t.done?'':tool('check:'+t.id,'check','Hoàn thành '+t.name,'play')}${tool('edit:'+t.id,'edit','Sửa '+t.name)}${tool('delete:'+t.id,'trash','Xóa '+t.name,'danger')}`
+ return `<div class="listLine" id="${summary?'top':$('query')?'found':'task'}-${t.id}"><div class="grow">
+ ${btn('edit:'+t.id,esc(t.name),'name')}
+ <div class="info">${info}</div>
+ <div class="info"><span>${summary?'Độ khẩn '+Math.round(t.score):'Ưu tiên '+t.score.toFixed(2)}</span>${badge(t)}${metrics}</div>
+ </div><div class="inline">${actions}</div></div>`
+}
+const empty=(message,action='')=>`<div class="empty">${message}${action}</div>`
+function feature(c){
+ const t=c?.task
+ return `<section class="feature">${scene}
+ <div class="label">${icon('spark')}Kế hoạch hôm nay${c?`${warning(t)==='overdue'?badge(t):''}<small>· Hạn ${short(offset(t.due))}</small>`:''}</div>
+ <h2>${c?partName(c):'Chưa có lịch hôm nay'}</h2>
+ ${c?`<div class="meta"><span>${course(t.s)}</span><span>${icon('clock')}${c.m} phút</span></div>`:''}
+ <div class="actions">${c?btn('start:'+t.id,icon('play')+'Học ngay','btn primary')+btn('edit:'+t.id,'Chi tiết','btn glass'):btn('new',icon('plus')+'Thêm bài','btn primary')+btn('page:2','Xem lịch','btn glass')}</div></section>`
+}
+function ring(value,caption,segments){
+ let start=0
+ return `<div class="ring"><svg viewBox="0 0 160 160" aria-hidden="true"><circle cx="80" cy="80" r="70" fill="none" stroke="var(--soft)" stroke-width="13"/>
+ ${segments.map(([n,col])=>{const part=`<circle cx="80" cy="80" r="70" fill="none" stroke="${col}" stroke-width="13" stroke-linecap="${segments.length===1?'round':'butt'}" pathLength="100" stroke-dasharray="${n} 100" stroke-dashoffset="${-start}" transform="rotate(-90 80 80)"/>`;start+=n;return n?part:''}).join('')}</svg>
+ <div class="center"><strong>${value}</strong><small>${caption}</small></div></div>`
+}
+function progress(top,today){
+ const safe=top.filter(t=>warning(t)==='safe').length
+ const p=Math.round(100*safe/(top.length||1))
+ return `<section class="panel block"><h2>Tổng quan học kỳ</h2>
+ ${ring(top.length?p+'%':'—','An toàn<br>trong Top 5',[[p,'var(--green)']])}
+ <div class="summary"><div><strong>${today.length} bài</strong><small>Hôm nay</small></div><div><strong>${sum(today)} phút</strong><small>Đã xếp lịch</small></div></div>
+ <div class="streak">${fire}<div><b>Chuỗi ${streak()} ngày học</b><small>${safe}/${top.length} bài ưu tiên ở mức an toàn</small></div></div></section>`
+}
+function distribution(){
+ const counts=Object.fromEntries(Object.keys(categories).map(key=>[key,0]))
+ for(const t of state.tasks)counts[warning(t)]++
+ const total=state.tasks.length
+ const groups=Object.entries(categories)
+ const legend=groups.map(([key,{label,color}])=>{
+  const entry=`<span class="row"><i class="dot" style="--c:${color}"></i>${label}</span>`
+  return key==='overdue'&&counts[key]
+   ?btn('overdue',entry+`<b class="row">${counts[key]}${icon('right')}</b>`,'overdueLink overdue','Xem '+counts[key]+' bài quá hạn')
+   :entry+`<b>${counts[key]}</b>`
+ }).join('')
+ return `<section class="panel block"><h2>Phân bố trạng thái</h2>
+ ${ring(total,'bài tập',groups.map(([key,{color}])=>[counts[key]*100/(total||1),color]))}
+ <div class="kv">${legend}</div></section>`
+}
+const track=(p,c='var(--green)')=>`<div class="track"><span style="background:${c};width:${Math.min(100,p)}%"></span></div>`
+function comparison(items,time){
+ const list=items.slice().sort((a,b)=>time?Math.max(b.expected,b.actual)-Math.max(a.expected,a.actual):b.count-a.count).slice(0,5)
+ const max=Math.max(1,...list.map(i=>time?Math.max(i.expected,i.actual):i.count))
+ return `<section class="panel block"><h2>${time?'Tiến độ thời gian học':'Khối lượng bài tập'}</h2>
+ ${time?'<div class="info"><span><i class="dot" style="--c:var(--shade)"></i>Kỳ vọng</span><span><i class="dot" style="--c:var(--green)"></i>Thực tế (phút)</span></div>':'<small>Số bài theo môn</small>'}
+ ${list.map(i=>`<div class="chartRow"><b>${esc(i.name)}</b><div class="mini">${time?track(i.expected*100/max,'var(--shade)')+track(i.actual*100/max):track(i.count*100/max,i.color)}</div><small>${time?i.expected+' / '+i.actual:i.count}</small></div>`).join('')||empty('Chưa có môn học.')}</section>`
+}
+function dashboard(){
+ const today=plan()[0]||[],top=topFive()
+ const items=state.subjects.map(s=>{
+  const ts=byCourse(s.id)
+  return {...s,count:ts.length,expected:ts.reduce((n,t)=>n+raw(t),0),actual:ts.reduce((n,t)=>n+t.studied,0),open:pending(ts).length}
+ })
+ const tips=items.filter(i=>i.count>0).slice(0,5)
+ const advice=i=>{
+  if(!i.open)return 'Đã hoàn thành các bài. Có thể giảm tải cho môn này.'
+  if(i.expected>i.actual)return 'Còn '+(i.expected-i.actual)+' phút so với dự kiến. Ưu tiên phần đã xếp hôm nay.'
+  const late=byCourse(i.id).filter(t=>warning(t)==='overdue').length
+  return late?'Rà soát '+late+' bài đã quá hạn trước khi thêm bài mới.':'Kiểm tra hạn nộp của '+i.open+' bài còn lại.'
+ }
+ return `<div class="columns"><div class="stack">${feature(today[0])}
+ ${today.length>1?`<section class="panel rows">${today.slice(1).map(chunkRow).join('')}</section>`:''}
+ <section class="panel"><div class="spread topTitle"><h2>Top 5 hạn chót khẩn cấp</h2>${btn('tasks','Tất cả '+icon('right'),'link')}</div>
+ <div class="rows">${top.map(t=>taskRow(t,true)).join('')||empty('Không còn bài chưa xong.')}
+ ${top.some(t=>t.prediction!=null)?'<p class="annotation">* Dự đoán AI dựa trên lịch sử học. Số phút xếp lịch được tính riêng.</p>':''}</div></section>
+ <div class="two charts">${comparison(items,true)}${comparison(items,false)}</div></div><div class="side">${progress(top,today)}${distribution()}
+ <section class="panel block"><h2>Gợi ý thích nghi</h2>${tips.map(i=>btn('course:'+i.id,`<i class="dot" style="--c:${i.color}"></i><span><b>${esc(i.name)}</b><br>${advice(i)}</span>`+icon('right'),'advice')).join('')||empty('Chưa đủ dữ liệu.')}</section>
+ </div></div>`
+}
+
+function library(){
+ const list=sorted(byCourse(filter).filter(t=>status==='all'||(status==='overdue'?warning(t)==='overdue':t.done===(status==='done'))))
+ const toggle=`<div class="tabset">${btn('page:1','Môn học',tab==='subjects'?'on':'')}${btn('tasks','Bài tập',tab==='tasks'?'on':'')}</div>`
+ if(tab==='subjects')return `<div class="spread wrapTitle">${toggle}${btn('subject',icon('plus')+'Thêm môn','btn line')}</div>
+ <div class="panel rows">${state.subjects.map((s,i)=>{
+ const ts=byCourse(s.id),n=ts.filter(t=>t.done).length
+ return `<div class="subjectRow"><div class="tile" style="--t:${s.color}17;--c:${s.color}">${icon('book')}</div>
+ ${btn('course:'+s.id,esc(s.name)+`<small>${s.credits} tín chỉ · ${ts.length} bài tập · ${n} đã xong</small>`,'name grow')}
+ ${track(n*100/(ts.length||1),s.color)}${btn('course:'+s.id,'Bài tập '+icon('right'),'btn line')}${tool('subject:'+s.id,'edit','Sửa môn '+s.name)}${tool('remove:'+s.id,'trash','Xóa môn '+s.name,'danger')}</div>`
+ }).join('')||empty('Thêm môn học đầu tiên để quản lý bài tập.')}</div>`
+ return `<div class="spread wrapTitle">${toggle}${btn('newFast',icon('spark')+'Nhập nhanh AI','btn line')}</div>
+ <div class="selects"><select class="field" id="courses" aria-label="Môn học">${options([[-1,'Tất cả môn'],...courseOptions()],filter)}</select>
+ <select class="field" aria-label="Trạng thái" id="status">${options([['all','Mọi trạng thái'],['pending','Chưa xong'],['overdue','Quá hạn'],['done','Đã hoàn thành']],status)}</select>
+ <small>${list.length} bài · Theo điểm ưu tiên</small></div>
+ <div class="panel rows">${list.map(t=>taskRow(t)).join('')||empty('Không có bài phù hợp.',btn('new','Thêm bài','btn primary'))}</div>`
+}
+function chunkRow(c){
+ return `<div class="listLine">${btn('edit:'+c.task.id,`<span>${partName(c)}<span class="info"><span>${course(c.task.s)}</span><span>${c.m} phút</span>${warning(c.task)==='overdue'?badge(c.task):''}</span></span>`,'name')}${tool('start:'+c.task.id,'play','Học ngay '+c.task.name,'play')}</div>`
+}
+function agenda(){
+ const days=plan(),cap=state.capacity*60
+ return `<div class="stack"><section class="panel block capRow">
+ <div><small>Sức học mỗi ngày</small><h2 id="budget">${state.capacity} giờ / ngày</h2></div>
+ <div><input type="range" id="cap" aria-label="Sức học mỗi ngày" min="1" max="8" step="1" value="${state.capacity}"><div class="spread"><small>1 giờ</small><small>8 giờ</small></div></div>
+ ${btn('apply','Xếp lịch lại','btn primary')}</section>
+ ${days.length?`<section class="panel block"><h2>Phân bổ tải theo ngày</h2><small>Đường đứt nét là giới hạn ${cap} phút mỗi ngày. Cột cam là ngày đã đầy.</small>
+ <div class="loadChart">${days.map((day,i)=>btn('day:'+i,`<b>${sum(day)} phút</b><span><i class="bar ${sum(day)===cap?'full':''}" style="height:${100*sum(day)/cap}%"></i></span>${when(i)}`,'dayBar',full(i))).join('')}</div></section>
+ <section class="panel block"><h2>Lịch học chi tiết</h2><p class="muted" style="margin:5px 0 18px">Theo điểm ưu tiên · ${days.length} ngày · ${duration(days.reduce((n,d)=>n+sum(d),0))}</p>
+ ${days.map((day,i)=>`<section class="dayPlan" id="day-${i}"><div class="spread"><h3>${when(i)} · ${sum(day)} phút</h3><span class="badge ${sum(day)===cap?'warn':'safe'}">${sum(day)===cap?'Đã đầy':'Còn '+(cap-sum(day))+' phút'}</span></div>${day.map(chunkRow).join('')}</section>`).join('')}</section>`:
+ `<div class="panel">${empty('Chưa có bài cần xếp lịch.',btn('tasks','Xem bài tập','btn line'))}</div>`}
+ <details class="panel block"><summary>Cách xếp lịch trong bản mẫu</summary><p>Bài chưa xong được xếp theo điểm ưu tiên vào ngày sớm nhất còn trống. Thời lượng dự kiến trừ đi số phút đã học, sau đó chia thành các phần theo sức học mỗi ngày. Bản HTML không chạy bộ tối ưu C#.</p></details></div>`
+}
+function analytics(){
+ const logs=state.logs.filter(l=>offset(l.date)>-range&&(analysisSubject<0||get(l.id)?.s===analysisSubject))
+ const total=byCourse(analysisSubject),done=total.filter(t=>t.done).length
+ const score=logs.length?Math.round(50*done/(total.length||1)+Math.min(streak(),30)+20*logs.filter(l=>l.done).length/logs.length):0
+ const minutes=n=>sum(logs.filter(l=>l.date===iso(n)))
+ const week=Array.from({length:7},(_,i)=>minutes(i-6)),prev=sum(logs.filter(l=>offset(l.date)<-6&&offset(l.date)>=-13))
+ const current=week.reduce((a,b)=>a+b,0)
+ const courses=state.subjects.filter(s=>analysisSubject<0||s.id===analysisSubject).map(s=>{
+  const list=byCourse(s.id),n=list.filter(t=>t.done).length
+  return {...s,n,count:list.length,p:Math.round(n*100/(list.length||1)),m:sum(logs.filter(l=>get(l.id)?.s===s.id))}
+ })
+ const weak=courses.filter(s=>s.count>s.n).sort((a,b)=>a.p-b.p)[0]
+ return `<div class="selects"><select class="field" id="range" aria-label="Khoảng thời gian">${options([7,30,90].map(n=>[n,n+' ngày qua']),range)}</select>
+ <select class="field" id="analysisSubject" aria-label="Lọc theo môn">${options([[-1,'Tất cả môn'],...courseOptions()],analysisSubject)}</select></div>
+ <div class="stack"><div class="columns"><div class="panel block stack"><h2>Câu chuyện tuần này</h2>
+ ${logs.length?`<p>7 ngày qua bạn học <b>${current} phút</b>${range>7?', tuần trước '+prev+' phút':''}.</p>
+ <div class="noteBox"><b>Nên làm tiếp</b>${weak?btn('course:'+weak.id,'Ưu tiên '+esc(weak.name)+icon('right'),'link'):'Bạn đã hoàn thành hết bài tập.'}</div>`:
+ `<p>Không có nhật ký học cho bộ lọc hiện tại.</p><div class="inline">${btn('page:0','Về Dashboard','btn primary')}${range<90?btn('extend','Xem 90 ngày','btn line'):''}</div>`}</div>
+ <div class="panel block center"><h2>Điểm năng suất</h2><div style="font-size:36px"><b>${score}</b><small> / 100</small></div>
+ <p class="muted">${logs.length?logs.length+' phiên trong bộ lọc':'Chưa có dữ liệu'}</p>
+ <p class="muted" style="margin:8px 0">Huấn luyện · ${state.logs.length>=50?'Đủ dữ liệu':state.logs.length+'/50 phiên'}</p>${btn('weights',icon('tune')+'Tối ưu AI','btn line').replace('class="btn line"','class="btn line" style="margin:auto"')}</div></div>
+ ${logs.length?`<div class="two charts"><div class="panel block"><h2>Phút học trong 7 ngày</h2><div class="bars">${week.map((m,i)=>`<div class="day">${m}<div class="bar" style="height:${72*m/Math.max(1,...week)}%"></div>${dow(i-6)}</div>`).join('')}</div></div>
+ <div class="panel block"><h2>Tỉ lệ hoàn thành theo môn</h2>${courses.map(s=>`<div class="kv"><span>${esc(s.name)}</span><b>${s.p}%</b>${track(s.p,s.color)}</div>`).join('')}</div></div>
+ <section class="panel block"><h2>Hoạt động trong 52 tuần</h2><div class="heat">${Array.from({length:364},(_,i)=>{
+ const n=i-363,m=minutes(n)
+ return `<div title="${full(n)} · ${m} phút" ${m?`style="background:var(--green);opacity:${Math.min(1,.45+m/120)}"`:''}></div>`}).join('')}</div>
+ <small>Chỉ tô các ngày có nhật ký trong bộ lọc ${range} ngày.</small></section>
+ <section class="panel block"><h2>Chi tiết theo môn</h2>${courses.map(s=>`<div class="spread entry"><span class="row">${course(s.id)}</span><small>${s.n}/${s.count} bài · ${s.p}% · ${s.m} phút</small></div>`).join('')}</section>`:''}</div>`
+}
+function weights(){
+ const count=state.tasks.filter(t=>t.studied>0).length
+ const ready=count>=5
+ const names=['Thời gian','Loại bài','Tín chỉ','Độ khó']
+ const proposed=[40,25,15,20]
+ show('Trọng số ưu tiên AI',`<div class="stack"><div class="spread"><span>Lịch sử của ${count} bài tập</span>${btn('refresh','Làm mới','btn line')}</div>
+ ${ready?`<div class="noteBox">Gợi ý minh họa · Không chạy ML.NET</div>
+ <div class="kv">${names.map((name,i)=>`<span>${name}</span><b>${(state.weights||[35,25,20,20])[i]}% → ${proposed[i]}%</b>`).join('')}</div>
+ ${state.weights?'<p>Đã áp dụng trong bản mẫu.</p>':btn('useWeights','Áp dụng gợi ý','btn primary')}`:
+ `<div class="noteBox"><h3>Cần thêm dữ liệu</h3><p>Ít nhất 5 bài có lịch sử học để đưa ra gợi ý.</p>${track(count*20)}<small>Còn thiếu ${5-count} bài có lịch sử.</small></div>`}<small id="refreshed"></small></div>`)
+}
+function render(){
+ base.setTime(Date.now())
+ base.setHours(12,0,0,0)
+ document.body.classList.toggle('night',state.night)
+ rail()
+ const title=page===1&&filter>0?subject(filter).name:pages[page]
+ document.title=title+' · Smart Study Planner'
+ const sub=['Hôm nay, '+full(0)+' · Học kỳ '+term,filter>0?`${subject(filter).credits} tín chỉ · ${byCourse(filter).length} bài tập`:`Học kỳ ${term} · ${state.subjects.length} môn học`,'Trợ lý xếp lịch tự động','Nhật ký học tập · Học kỳ '+term][page]
+ $('view').innerHTML=`<header class="spread"><div class="grow"><h1 style="overflow-wrap:anywhere">${esc(title)}</h1><p>${sub}</p></div><div class="row headerActions">
+ ${btn('search',icon('search')+'<span>Tìm bài tập</span><kbd>/</kbd>','btn line search','Tìm bài tập (/)')}
+ ${btn('new',icon('plus')+'<span>Thêm bài</span>','btn primary','Thêm bài (N)')}${tool('term','tune','Học kỳ và giao diện','mobile')}</div></header>`+
+ [dashboard,library,agenda,analytics][page]()
+}
+const modal=$('modal')
+function toast(msg,undoFn){
+ clearTimeout(toastTimer)
+ undo=undoFn
+ $('notice').innerHTML=esc(msg)+(undo?btn('undo','Hoàn tác',''):'')
+ toastTimer=setTimeout(()=>{$('notice').innerHTML='';undo=null},6500)
+}
+function show(title,body,drawer=false,footer=''){
+ if(!modal.open)restore=document.activeElement
+ modal.className=drawer?'drawer':''
+ modal.innerHTML=`<div class="modalHead spread"><h2 id="dialogTitle">${title}</h2>${tool('close','close','Đóng')}</div>
+ <div class="modalBody">${body}</div>`+(footer?`<div class="modalFoot">${footer}</div>`:'')
+ if(!modal.open)modal.showModal()
+ modal.scrollTop=0
+ const f=modal.querySelector('[autofocus]')
+ if(f)f.focus()
+}
+function close(){
+ modal.close()
+ modal.innerHTML=''
+ if(restore?.isConnected)restore.focus()
+}
+function finishChange(msg,back){
+ close()
+ render()
+ toast(msg,back)
+}
+
+function save(){
+ try{localStorage.setItem(storageKey,JSON.stringify(state));close();toast('Đã lưu bản mẫu trên trình duyệt này')}
+ catch{close();toast('Trình duyệt không cho phép lưu cục bộ')}
+}
+function navigate(n,s=-1,section='subjects'){
+ close()
+ page=n;filter=s;status='all';tab=section
+ render()
+ window.scrollTo(0,0)
+}
+function mutate(message,change){
+ const before=structuredClone(state)
+ change()
+ if(filter>0&&!subject(filter)){filter=-1;tab='subjects'}
+ if(analysisSubject>0&&!subject(analysisSubject))analysisSubject=-1
+ finishChange(message,()=>{state=before;if(filter>0&&!subject(filter))filter=-1;if(analysisSubject>0&&!subject(analysisSubject))analysisSubject=-1})
+}
+function newSubject(item,thenAdd=false){
+ show(item?'Sửa môn học':'Thêm môn học',`<form id="subjectForm" class="stack">
+ <label>Tên môn<input class="field" name="subject" required maxlength="60" value="${esc(item?.name)}" autofocus></label>
+ <label>Số tín chỉ<input class="field" name="credits" type="number" min="1" max="99" required value="${item?.credits??3}"></label>
+ <p class="formError" id="error"></p></form>`,false,btn('close','Hủy','btn line')+`<button form="subjectForm" class="btn primary">${item?'Lưu thay đổi':'Thêm môn'}</button>`)
+ const f=$('subjectForm')
+ f.onsubmit=e=>{
+  e.preventDefault()
+  const name=f.elements.subject.value.trim(),credits=+f.elements.credits.value
+  if(!name||state.subjects.some(s=>s!==item&&foldText(s.name)===foldText(name))){$('error').textContent='Tên môn trống hoặc đã tồn tại.';return}
+  mutate(item?'Đã cập nhật môn học':'Đã thêm môn học',()=>{
+   if(item)Object.assign(item,{name,credits})
+   else state.subjects.push({id:state.nextId++,name,credits,color:palette[state.subjects.length%palette.length]})
+  })
+  if(thenAdd)editor()
+ }
+}
+function removeCourse(s){
+ show('Xóa môn học?',`<p>Xóa <b>${esc(s.name)}</b> cùng ${byCourse(s.id).length} bài và nhật ký liên quan khỏi bản mẫu?</p>`,false,btn('close','Giữ lại','btn line')+btn('confirm:'+s.id,'Xóa môn','btn danger line'))
+}
+function changeDone(t){
+ if(!t.done)mutate('Đã hoàn thành bài',()=>{t.done=true;t.score=0})
+}
+let draftLinks=[]
+function linkList(){
+ $('links').innerHTML=draftLinks.map(({url,label},i)=>`<div class="row entry"><a class="grow" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="Mở ${esc(label)}">${esc(label)} ↗</a>${btn('copy:'+i,'Sao chép','link')}${tool('unlink:'+i,'trash','Xóa liên kết','danger')}</div>`).join('')
+}
+function addLink(){
+ const url=$('url').value.trim()
+ try{if(!['https:','http:'].includes(new URL(url).protocol))throw Error()}
+ catch{$('linkError').textContent='Nhập địa chỉ http:// hoặc https:// hợp lệ.';$('url').focus();return false}
+ if(draftLinks.some(l=>l.url===url)){$('linkError').textContent='Liên kết đã có trong bài.';return false}
+ draftLinks.push({label:$('linkTitle').value.trim()||url,url})
+ $('url').value=$('linkTitle').value=$('linkError').textContent=''
+ linkList()
+ return true
+}
+function autofill(){
+ const rawText=$('message').value.trim()
+ const hint=$('hint')
+ if(!rawText){hint.textContent='Dán thông báo hoặc thử ví dụ.';return}
+ const fields=$('editor').elements
+ const normalized=foldText(rawText)
+ const match=rawText.match(/\b(\d{1,2})[./-](\d{1,2})(?:[./-](\d{4}))?\b/)
+ let due=''
+ if(match){
+  let year=match[3]||base.getFullYear()
+  due=`${year}-${pad(match[2])}-${pad(match[1])}`
+  if(!match[3]&&due<iso(0))due=`${+year+1}-${pad(match[2])}-${pad(match[1])}`
+  if(iso(offset(due))!==due)due=''
+ }else if(normalized.includes('ngay mai'))due=iso(1)
+ else if(normalized.includes('hom nay'))due=iso(0)
+ const kind=[/bai tap|bai ve nha/,/kiem tra|quiz/,/giua k[yìi]/,/do an|project/,/thi cuoi|thi ket thuc/].findLastIndex(r=>r.test(normalized))
+ const difficulty=normalized.match(/do kho\s*[:=]?\s*([1-5])/)
+ fields.kind.value=String(kind<0?0:kind)
+ fields.level.value=difficulty?.[1]||(/rat kho|nang cao/.test(normalized)?'5':/kho/.test(normalized)?'4':'3')
+ fields.due.value=due
+ const title=rawText.split(/[,;\n]|(?:hạn|trước|ngày mai|hôm nay|độ khó)\b/iu)[0].replace(/^(?:nộp|nhớ nộp)\s+/iu,'').trim()
+ fields.name.value=(title.replace(match?.[0]||'','').trim()||rawText).slice(0,120)
+ hint.textContent=due?'Đã điền thử. Kiểm tra các trường bên dưới trước khi thêm.':'Chưa nhận diện được ngày. Hãy chọn hạn chót.'
+ fields.name.focus()
+}
+const snapshot=()=>JSON.stringify([[...new FormData($('editor'))],draftLinks])
+let updateEditorBadge=()=>{}
+function editor(t,fast=false){
+ if(!state.subjects.length){newSubject(null,true);return}
+ draftLinks=structuredClone(t?.links||[])
+ const s=t?.s??(filter>0?filter:state.subjects[0].id)
+ show(t?'Sửa bài tập':'Thêm bài tập',`<form class="stack" id="editor">
+ ${t?'':`<details class="noteBox" ${fast?'open':''}><summary>✧ Nhập nhanh AI</summary>
+ <textarea class="field" name="message" id="message" aria-label="Thông báo lớp" placeholder="Dán thông báo của lớp…" ${fast?'autofocus':''}></textarea>
+ <div class="spread">${btn('example','Thử ví dụ','link')}${btn('autofill',icon('spark')+'Tự điền','btn line')}</div>
+ <p id="hint" role="status">Mô phỏng nhận diện tên, hạn, loại bài và độ khó. Bạn vẫn có thể chỉnh lại.</p></details>`}
+ <label>Môn học<select name="s" class="field" ${t?'disabled':''}>${options(courseOptions(),s)}</select></label>
+ <label>Tên bài tập<input name="name" required maxlength="120" class="field" ${!t&&!fast?'autofocus':''} value="${esc(t?.name)}" placeholder="Tên bài hoặc nội dung cần ôn"></label>
+ <label>Hạn chót<input class="field" type="date" name="due" required value="${t?.due??iso(0)}"></label>
+ <div class="two" style="grid-template-columns:minmax(0,2fr) minmax(90px,1fr)"><label>Loại sự kiện<select class="field" name="kind">${options(kinds.map((k,i)=>[i,k]),t?.kind??0)}</select></label>
+ <label>Độ khó<select class="field" name="level">${options([1,2,3,4,5].map(n=>[n,n+' / 5']),t?.level??3)}</select></label></div>
+ <div><div class="spread"><label for="note">Ghi chú</label>${btn('clear','Xóa ghi chú','link')}</div>
+ <textarea class="field" name="note" id="note" maxlength="3000" placeholder="Thêm ghi chú…">${esc(t?.note)}</textarea></div>
+ <div><h3>Liên kết học tập</h3><div id="links"></div>
+ <div class="row" style="margin-top:9px"><input class="field" name="linkTitle" id="linkTitle" style="width:30%" aria-label="Tên liên kết" placeholder="Tên">
+ <input class="field grow" name="url" id="url" aria-label="Địa chỉ liên kết" placeholder="https://…">${btn('addLink',icon('plus'),'btn line','Thêm liên kết')}</div>
+ <small id="linkError" role="status"></small></div>
+ ${t?`<div class="noteBox"><div class="spread"><b>Đã học ${t.studied} phút</b><span id="editorBadge">${badge(t)}</span></div><p>Điểm ưu tiên ${t.score.toFixed(2)} · Độ khó ${t.level}/5</p></div>`:''}
+ <small id="formError" class="formError" role="alert"></small></form>`,true,
+ (t&&!t.done?btn('check:'+t.id,icon('check')+'Xong bài','link'):'')+'<span class="grow"></span>'+btn('close','Hủy','btn line')+`<button class="btn primary" form="editor">${t?'Lưu thay đổi':'Thêm bài'}</button>`)
+ linkList()
+ const form=$('editor')
+ editBaseline=snapshot()
+ updateEditorBadge=()=>{
+  if(!t)return
+  const due=form.elements.due.value
+  $('editorBadge').innerHTML=due===t.due||t.done||due<iso(0)?badge({...t,due}):'<small>Tính lại khi lưu</small>'
+ }
+ form.elements.due.oninput=updateEditorBadge
+ form.onsubmit=e=>{
+  e.preventDefault()
+  const fields=form.elements,name=fields.name.value.trim(),s=+fields.s.value,due=fields.due.value,kind=+fields.kind.value,level=+fields.level.value
+  if(!name){fields.name.value='';form.reportValidity();return}
+  if(($('url').value||$('linkTitle').value)&&!addLink())return
+  const unchanged=t&&t.level===level&&t.kind===kind&&t.due===due
+  const score=unchanged?t.score:t?.done||offset(due)<0?0:Math.min(100,Math.round(54/(1+offset(due)*.15)+level*6+kind*3+subject(s).credits*2))
+  const item={name,s,due,level,kind,note:fields.note.value,links:draftLinks,score,risk:unchanged?t.risk:offset(due)<0||score>=80?2:score>=50?1:0,prediction:unchanged?t.prediction:null}
+  mutate(t?'Đã lưu thay đổi':'Đã thêm bài',()=>{
+   if(t)Object.assign(t,item)
+   else state.tasks.push({...item,id:state.nextId++,done:false,studied:0})
+   if(page===1&&tab==='tasks'){if(filter>0)filter=s;status='all'}
+  })
+ }
+}
+function searchBox(){
+ show('Tìm bài tập',`<input class="field" id="query" aria-label="Tìm bài tập" autofocus placeholder="Tên bài, tên môn hoặc ghi chú"><div id="results"></div>`,true)
+ const q=$('query')
+ q.oninput=()=>{
+ const items=state.tasks.filter(t=>foldText([t.name,subject(t.s).name,t.note].join(' ')).includes(foldText(q.value)))
+ $('results').innerHTML=items.map(t=>taskRow(t)).join('')||empty('Không tìm thấy bài tập.',btn('new','Thêm bài','btn primary'))
+ }
+ q.oninput()
+ q.onkeydown=e=>{if(e.key==='Enter')$('results').querySelector('button.name')?.click()}
+}
+
+function clockTick(){
+ const f=session
+ if(!f)return
+ const now=Date.now()
+ let delta=f.paused?0:Math.max(0,now-f.at)
+ f.at=now
+ while(delta>0){
+  const spent=Math.min(f.left,delta)
+  if(!f.rest)f.studied+=spent
+  f.left-=spent;delta-=spent
+  if(f.left===0){f.rest=!f.rest;f.left=(f.rest?5:25)*60000}
+ }
+ const left=Math.ceil(f.left/1000)
+ $('timer').textContent=`${pad(Math.floor(left/60))}:${pad(left%60)}`
+ $('focusState').textContent=f.paused?'Đã tạm dừng':f.rest?'Nghỉ 5 phút':'Tập trung 25 phút'
+ $('studied').textContent=`Đã học ${f.task.studied+Math.floor(f.studied/60000)} phút · Phiên này ${Math.floor(f.studied/60000)} phút`
+}
+function start(t){
+ session={task:t,left:25*60000,paused:false,at:Date.now(),rest:false,studied:0}
+ show('Phiên tập trung',`<div class="center"><div class="row" style="justify-content:center;margin-bottom:10px">${course(t.s)}</div>
+ <h2>${esc(t.name)}</h2><div class="clock" id="timer"></div><p id="focusState"></p><small id="studied"></small>
+ ${t.note?`<p class="entry" style="white-space:pre-wrap">${esc(t.note)}</p>`:''}
+ ${t.links.map(l=>`<p><a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label)} ↗</a></p>`).join('')}
+ <div class="actions" style="justify-content:center"><button id="pause" class="btn line" data-action="pause">${icon('pause')}Tạm dừng</button>
+ ${btn('complete',icon('check')+'Xong bài','btn primary')}</div>
+ <div style="margin-top:18px">${btn('stop','Thoát khẩn cấp','link danger')}</div>
+ <small>Thoát sẽ ghi số phút học trọn vẹn và giữ bài chưa xong.</small></div>`)
+ clockTick()
+ session.interval=setInterval(clockTick,300)
+}
+function stop(done){
+ clockTick()
+ clearInterval(session.interval)
+ const t=session.task,m=Math.floor(session.studied/60000)
+ session=null
+ mutate((done?'Đã hoàn thành bài':'Đã dừng phiên')+` · ${m} phút học`,()=>{
+   if(m>0){t.studied+=m;state.logs.push({id:t.id,date:iso(0),m,done})}
+   if(done){t.done=true;t.score=0}
+ })
+}
+function semester(){
+ show('Học kỳ '+term,`<div class="stack"><p>${state.subjects.length} môn · ${state.tasks.length} bài tập</p>
+ ${btn('save',icon('save')+'Lưu tiến trình','btn line')}${btn('theme',icon('moon')+'Đổi giao diện','btn line')}
+ <div class="spread">Tìm bài tập <kbd>/</kbd></div><div class="spread">Thêm bài <kbd>N</kbd></div><div class="spread">Lưu bản mẫu <kbd>Ctrl S</kbd></div>
+ <p class="muted">Bản HTML lưu riêng trong trình duyệt khi bạn bấm lưu. Điểm ưu tiên, rủi ro, nhập nhanh và dự đoán AI đều là mô phỏng.</p>
+ ${btn('reset','Khôi phục dữ liệu mẫu','link danger')}</div>`)
+}
+function action(a){
+ const [key,val]=a.split(':'),t=get(val)
+ if($('editor')&&['close','check'].includes(key)&&snapshot()!==editBaseline){
+   const bar=modal.querySelector('.modalFoot')
+   if(!bar.querySelector('[data-action="stay"]'))modal.dataset.previous=bar.innerHTML
+   bar.innerHTML=btn('stay','Sửa tiếp','link')+btn('discard','Bỏ thay đổi','link danger')+`<button class="btn primary" form="editor">Lưu</button>`
+   bar.querySelector('button').focus()
+   return
+ }
+ switch(key){
+ case 'page':navigate(+val);break
+ case 'tasks':navigate(1,-1,'tasks');break
+ case 'overdue':page=1;filter=-1;tab='tasks';status='overdue';render();window.scrollTo(0,0);break
+ case 'course':navigate(1,+val,'tasks');break
+ case 'goto':{
+   navigate(1,t.s,'tasks')
+   const row=$('task-'+val)
+   row.scrollIntoView({block:'center'})
+   row.querySelector('.name').focus({preventScroll:true})
+   row.animate([{background:'var(--mint)'},{background:'transparent'}],{duration:1800})
+   break
+ }
+ case 'close':if(session)stop(false);else close();break
+ case 'stay':modal.querySelector('.modalFoot').innerHTML=modal.dataset.previous;$('editor').elements.name.focus();break
+ case 'discard':close();break
+ case 'search':searchBox();break
+ case 'new':editor();break
+ case 'newFast':editor(null,true);break
+ case 'edit':editor(t);break
+ case 'subject':newSubject(subject(val));break
+ case 'remove':removeCourse(subject(val));break
+ case 'confirm':mutate('Đã xóa môn và các bài liên quan',()=>{
+    state.logs=state.logs.filter(l=>get(l.id)?.s!==+val)
+    state.tasks=state.tasks.filter(v=>v.s!==+val)
+    state.subjects=state.subjects.filter(v=>v.id!==+val)
+   });break
+ case 'check':changeDone(t);break
+ case 'delete':mutate('Đã xóa bài',()=>{state.tasks=state.tasks.filter(v=>v!==t);state.logs=state.logs.filter(l=>l.id!==t.id)});break
+ case 'undo':if(undo){undo();render();toast('Đã hoàn tác')}break
+ case 'example':$('message').value='Nộp đồ án cuối kỳ, hạn '+full(5)+', độ khó 4';break
+ case 'autofill':autofill();break
+ case 'clear':$('note').value='';$('note').focus();break
+ case 'addLink':addLink();break
+ case 'unlink':draftLinks.splice(+val,1);linkList();break
+ case 'copy':{
+   const url=draftLinks[+val].url
+   const fallback=()=>{if($('linkError'))$('linkError').textContent='Sao chép địa chỉ này · '+url}
+   if(!navigator.clipboard)fallback()
+   else navigator.clipboard.writeText(url).then(()=>{if($('linkError'))$('linkError').textContent='Đã sao chép địa chỉ'},fallback)
+   break
+ }
+ case 'start':start(t);break
+ case 'complete':stop(true);break
+ case 'stop':stop(false);break
+ case 'pause':
+   clockTick()
+   session.paused=!session.paused
+   $('pause').innerHTML=session.paused?icon('play')+'Tiếp tục':icon('pause')+'Tạm dừng'
+   clockTick()
+   break
+ case 'day':$('day-'+val).scrollIntoView({block:'center'});$('day-'+val).querySelector('button').focus({preventScroll:true});break
+ case 'term':semester();break
+ case 'theme':state.night=!state.night;close();render();break
+ case 'save':save();break
+ case 'reset':show('Khôi phục dữ liệu mẫu?',`<p>Thay thế dữ liệu của bản HTML trong trình duyệt này bằng dữ liệu ban đầu.</p>`,false,btn('close','Hủy','btn line')+btn('resetYes','Khôi phục','btn primary'));break
+ case 'resetYes':try{localStorage.removeItem(storageKey)}catch{}state=structuredClone(sample);range=30;analysisSubject=-1;navigate(0);toast('Đã khôi phục bản mẫu');break
+ case 'apply':mutate('Đã xếp lịch lại',()=>{state.capacity=+$('cap').value});break
+ case 'extend':range=90;render();break
+ case 'weights':weights();break
+ case 'refresh':weights();$('refreshed').textContent='Đã kiểm tra lại lịch sử học.';break
+ case 'useWeights':mutate('Đã áp dụng trọng số mẫu',()=>{state.weights=[40,25,15,20]});break
+ }
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-action]')
+ if(b)action(b.dataset.action)
+ else if(e.target===modal&&!session){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)action('close')}
+})
+modal.addEventListener('cancel',e=>{e.preventDefault();action('close')})
+document.addEventListener('input',e=>{
+ if(e.target.id==='cap')$('budget').textContent=e.target.value+' giờ / ngày'
+})
+document.addEventListener('change',e=>{
+ const {id,value}=e.target
+ if(id==='courses')filter=+value
+ else if(id==='status')status=value
+ else if(id==='range')range=+value
+ else if(id==='analysisSubject')analysisSubject=+value
+ else return
+ render()
+ $(id).focus({preventScroll:true})
+})
+document.addEventListener('keydown',e=>{
+ if(!e.ctrlKey&&!e.metaKey){if(!e.altKey&&!modal.open&&!e.target.matches('input,select,textarea')&&['/','n','N'].includes(e.key)){e.preventDefault();action(e.key==='/'?'search':'new')}return}
+ const key=e.key.toLowerCase()
+ if(['n','k','enter','s'].includes(key)){
+   e.preventDefault()
+   if((key==='enter'||key==='s')&&$('editor'))$('editor').requestSubmit()
+   else if(!modal.open&&key!=='enter'&&key!=='s')action(key==='n'?'new':'search')
+   else if(!modal.open&&key==='s')save()
+ }
+})
+function refreshDay(){
+ if(new Date().toDateString()===base.toDateString())return
+ render()
+ if($('query'))$('query').oninput()
+ if($('editor'))updateEditorBadge()
+}
+function scheduleMidnight(){
+ const next=new Date()
+ next.setHours(24,0,0,0)
+ setTimeout(()=>{refreshDay();scheduleMidnight()},Math.max(1,next.getTime()-Date.now()))
+}
+window.addEventListener('focus',refreshDay)
+scheduleMidnight()
+render()
+
+</script>
+</body>
+</html>

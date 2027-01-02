@@ -27,6 +27,7 @@
     <SolidColorBrush x:Key="SubjectColor6" Color="#06B6D4"/> <!-- cyan    -->
 
     <!-- Severity ramp (fixed) -->
+    <SolidColorBrush x:Key="SeverityOverdue" Color="#C93757"/>
     <SolidColorBrush x:Key="SeverityUrgent" Color="#FB3B53"/>
     <SolidColorBrush x:Key="SeverityWarn"   Color="#F0A92B"/>
     <SolidColorBrush x:Key="SeveritySafe"   Color="#1FB87A"/>

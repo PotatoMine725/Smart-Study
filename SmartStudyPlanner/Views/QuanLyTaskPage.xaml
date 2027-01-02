@@ -155,32 +155,59 @@
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding DiemUuTien}" FontWeight="Bold"
-                                                       Foreground="{Binding DiemUuTien, Converter={StaticResource PriorityBrush}}"
-                                                       Width="32"/>
+                                            <TextBlock Text="{Binding DiemUuTien}" FontWeight="Bold" Width="32">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Foreground" Value="{Binding DiemUuTien, Converter={StaticResource PriorityBrush}}"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding MucDoCanhBao}" Value="Quá hạn">
+                                                                <Setter Property="Foreground" Value="{DynamicResource SecondaryText}"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
                                             <Border Width="40" Height="4" CornerRadius="2"
                                                     Background="{DynamicResource BorderColor}" VerticalAlignment="Center">
                                                 <Border HorizontalAlignment="Left" CornerRadius="2"
-                                                        Background="{Binding DiemUuTien, Converter={StaticResource PriorityBrush}}"
-                                                        Width="{Binding DiemUuTien, Converter={StaticResource ScoreToWidth}, ConverterParameter=40}"/>
+                                                        Width="{Binding DiemUuTien, Converter={StaticResource ScoreToWidth}, ConverterParameter=40}">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Setter Property="Background" Value="{Binding DiemUuTien, Converter={StaticResource PriorityBrush}}"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding MucDoCanhBao}" Value="Quá hạn">
+                                                                    <Setter Property="Background" Value="{DynamicResource SecondaryText}"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                </Border>
                                             </Border>
                                         </StackPanel>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
 
-                            <!-- Mức độ pill (task đã xong → nền xám SeverityDone) -->
+                            <!-- Mức độ pill: màu theo trạng thái, không theo điểm -->
                             <DataGridTemplateColumn Header="Mức độ" Width="110">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <Border>
                                             <Border.Style>
                                                 <Style TargetType="Border" BasedOn="{StaticResource WsPill}">
-                                                    <Setter Property="Background"
-                                                            Value="{Binding DiemUuTien, Converter={StaticResource PriorityBrush}}"/>
+                                                    <Setter Property="Background" Value="{StaticResource SeveritySafe}"/>
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding MucDoCanhBao}" Value="Đã xong">
                                                             <Setter Property="Background" Value="{StaticResource SeverityDone}"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding MucDoCanhBao}" Value="Quá hạn">
+                                                            <Setter Property="Background" Value="{StaticResource SeverityOverdue}"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding MucDoCanhBao}" Value="Khẩn cấp">
+                                                            <Setter Property="Background" Value="{StaticResource SeverityUrgent}"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding MucDoCanhBao}" Value="Chú ý">
+                                                            <Setter Property="Background" Value="{StaticResource SeverityWarn}"/>
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>

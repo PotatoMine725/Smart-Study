@@ -136,7 +136,8 @@ namespace SmartStudyPlanner.Tests.Infrastructure.Persistence.SQLite.Mutations
 
             _ = new QuanLyTaskViewModel(graph, LocalSaveDriver.Mon(graph, monHocA.MaMonHoc), _save.Repo,
                 new FakeTaskEditorRepository(), new FixedPriorityEngine(82),
-                new ParsingOrchestrator(new FakeClock(new DateTime(2026, 9, 10))));
+                new ParsingOrchestrator(new FakeClock(new DateTime(2026, 9, 10))),
+                new FakeClock(2026, 2, 1)); // the staged deadline is 2026-02-02: still open, so the score decides
 
             var held = LocalSaveDriver.Task(graph, task.MaTask);
             Assert.Equal(82, held.DiemUuTien);                                     // recomputed in memory by opening the page
