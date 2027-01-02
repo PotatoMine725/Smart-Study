@@ -37,8 +37,11 @@ namespace SmartStudyPlanner.Tests.ViewModels
 
             public void SaveCapacity(double capacity) => SaveCapacityCalls.Add(capacity);
 
+            public bool Fail;
+
             public List<ScheduleDay> GenerateSchedule(HocKy hocKy, double capacityHours)
             {
+                if (Fail) throw new InvalidOperationException("schedule failed");
                 GenerateScheduleCalls.Add(capacityHours);
                 return new List<ScheduleDay>
                 {
@@ -99,6 +102,32 @@ namespace SmartStudyPlanner.Tests.ViewModels
             Assert.Equal(6.0, vm.RenderedCapacityHours);
             Assert.False(vm.IsScheduleStale);
             Assert.Single(notified);
+        }
+
+        [Fact]
+        public void XepLichLoi_KhongLuuMucMoi()
+        {
+            var (vm, svc, _) = Sut(stored: 3.0);
+            int saved = svc.SaveCapacityCalls.Count;
+            vm.CapacityHours = 6.0;
+            svc.Fail = true;
+
+            Assert.Throws<InvalidOperationException>(() => vm.GenerateScheduleCommand.Execute(null));
+
+            Assert.Equal(saved, svc.SaveCapacityCalls.Count);
+            Assert.Equal(3.0, vm.RenderedCapacityHours);
+        }
+
+        [Fact]
+        public void QuayLaiTrangCu_DungMucVuaLuuOTrangKhac()
+        {
+            var (vm, svc, _) = Sut(stored: 3.0);
+            svc.StoredCapacity = 6.0; // trang mở sau đã áp dụng 6 giờ
+
+            vm.LamMoi();
+
+            Assert.Equal((6.0, 6.0), (vm.CapacityHours, vm.RenderedCapacityHours));
+            Assert.Equal(6.0, svc.GenerateScheduleCalls.Last());
         }
 
         [Fact]

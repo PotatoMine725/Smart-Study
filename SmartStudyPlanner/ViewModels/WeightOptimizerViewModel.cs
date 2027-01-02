@@ -77,6 +77,7 @@ namespace SmartStudyPlanner.ViewModels
         [RelayCommand]
         private async Task LoadSuggestion()
         {
+            if (IsBusy) return; // hai lượt đọc chồng nhau thì lượt cũ có thể ghi đè lượt mới
             IsBusy = true;
             ApplyStatus = string.Empty;
             DangXacNhan = false;

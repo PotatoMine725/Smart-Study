@@ -109,7 +109,7 @@ StudyTimePredictorService  ─ agreement confidence (1 − |ml − formula|/form
 SchedulingOrchestrator     ─ uses predictor as optional input
 ```
 
-Training data: `IStudyTimeOutcomeLogRepository → StudyTimeTrainingDataSource` (real outcome logs, ≥ 50 rows) with `SeedDataGenerator` fallback; retrain triggered by `AnalyticsViewModel.RetrainModel`.
+Training data: `IStudyTimeOutcomeLogRepository → StudyTimeTrainingDataSource` (real outcome logs, ≥ 50 rows) with `SeedDataGenerator` fallback; retrain triggered by `ModelTrainingViewModel.RetrainModel`.
 
 ### Text classifier (M8-A)
 ```text

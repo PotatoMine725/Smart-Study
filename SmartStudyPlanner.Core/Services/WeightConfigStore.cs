@@ -34,7 +34,10 @@ namespace SmartStudyPlanner.Services
         internal static void SaveTo(WeightConfig config, string path)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.WriteAllText(path, JsonSerializer.Serialize(config, JsonOpts));
+            // Write beside the target first: a write that stops half way must not cost the saved weights.
+            string temp = path + ".tmp";
+            File.WriteAllText(temp, JsonSerializer.Serialize(config, JsonOpts));
+            File.Move(temp, path, overwrite: true);
         }
     }
 }

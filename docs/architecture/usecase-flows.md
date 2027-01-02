@@ -112,12 +112,12 @@ Core flows = UC-01, UC-02, UC-06, UC-07, UC-08. Supporting = the rest.
 - **User**: clicks Analytics in the sidebar.
 - **Entry**: `AnalyticsViewModel.LoadAsync()`.
 - **Chain**:
-  1. `IStudyLogRepository` loads logs for the semester → `_allLogs`; `HasEnoughData = _allLogs.Count >= 50` (`AnalyticsViewModel.cs:88`).
+  1. `IStudyLogRepository` loads logs for the semester → `_allLogs`.
   2. `IStudyAnalytics.ComputeWeeklyMinutes(_allLogs, today)` → 7-bar series.
   3. `ComputeSubjectInsights(hocKy, _allLogs)` → subject completion + minutes.
   4. `ComputeProductivityScore(completionRate, streakDays, timeEfficiency)` → 0-100 + label tier (streak via `IStreakManager`).
   5. `BuildHeatmap(_allLogs)` → 52×7 `HeatCell` grid (Monday-aligned).
-  6. **Retrain** command (enabled by `HasEnoughData`): `StudyTimeTrainingDataSource.BuildAsync()` → real `StudyTimeOutcomeLog` rows if ≥ 50, else `SeedDataGenerator.Generate()` → `IMLModelManager.RetrainAsync` (R² ≥ 0.45 acceptance).
+  6. **Retrain** command, `ModelTrainingViewModel.RetrainModel` in the weights window (enabled by `HasEnoughSessions`, ≥ 50 sessions): `StudyTimeTrainingDataSource.BuildAsync()` → real `StudyTimeOutcomeLog` rows if ≥ 50, else `SeedDataGenerator.Generate()` → `IMLModelManager.RetrainAsync` (R² ≥ 0.45 acceptance).
 
 ## UC-10 — Notes + reference links
 - **Entry**: `QuanLyTaskViewModel` commands `AddLink`, `RemoveLink`, `OpenLink`, `CopyLink`, `ClearNote`.

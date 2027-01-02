@@ -50,6 +50,27 @@ namespace SmartStudyPlanner.Tests.Services
         }
 
         [Fact]
+        public void Save_WhenTheNewFileCannotBeWritten_KeepsTheOldWeights()
+        {
+            WeightConfigStore.SaveTo(new WeightConfig { TimeWeight = 0.50 }, _tmpPath);
+            string blocker = _tmpPath + ".tmp"; // a folder here makes writing the new file fail
+            Directory.CreateDirectory(blocker);
+            try
+            {
+                Assert.ThrowsAny<Exception>(() => WeightConfigStore.SaveTo(new WeightConfig { TimeWeight = 0.70 }, _tmpPath));
+                Assert.Equal(0.50, WeightConfigStore.LoadFrom(_tmpPath).TimeWeight, precision: 6);
+            }
+            finally
+            {
+                Directory.Delete(blocker);
+            }
+
+            WeightConfigStore.SaveTo(new WeightConfig { TimeWeight = 0.70 }, _tmpPath);
+            Assert.Equal(0.70, WeightConfigStore.LoadFrom(_tmpPath).TimeWeight, precision: 6);
+            Assert.False(File.Exists(blocker));
+        }
+
+        [Fact]
         public void Load_WhenFileCorrupted_ReturnsDefaults()
         {
             File.WriteAllText(_tmpPath, "not valid json }{");

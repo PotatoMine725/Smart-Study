@@ -79,6 +79,24 @@ namespace SmartStudyPlanner.Tests.ViewModels
         }
 
         [Fact]
+        public void HasUnsavedInput_OnlyWhenSomethingWasTyped()
+        {
+            var (vm, hocKy, _) = TwoSubjects();
+            vm.MoFormThemCommand.Execute(null);
+            Assert.False(vm.HasUnsavedInput);
+            vm.TenMon = "Hóa";
+            Assert.True(vm.HasUnsavedInput);
+
+            vm.SuaMonCommand.Execute(hocKy.DanhSachMonHoc[0]);
+            Assert.False(vm.HasUnsavedInput);
+            vm.SoTinChi = "4";
+            Assert.True(vm.HasUnsavedInput);
+
+            vm.DongFormCommand.Execute(null);
+            Assert.False(vm.HasUnsavedInput);
+        }
+
+        [Fact]
         public void Rows_ShowCreditsTasksAndProgress()
         {
             var (vm, _, _) = TwoSubjects();

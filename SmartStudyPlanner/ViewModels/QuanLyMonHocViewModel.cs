@@ -29,6 +29,11 @@ namespace SmartStudyPlanner.ViewModels
         /// <summary>Lỗi nhập liệu, hiện ngay dưới các ô.</summary>
         [ObservableProperty] private string? loiNhap;
 
+        /// <summary>Đóng form bây giờ sẽ mất chữ người dùng vừa gõ.</summary>
+        public bool HasUnsavedInput => _monDangSua == null
+            ? !string.IsNullOrWhiteSpace(TenMon) || !string.IsNullOrWhiteSpace(SoTinChi)
+            : TenMon != _monDangSua.TenMonHoc || SoTinChi != _monDangSua.SoTinChi.ToString();
+
         public ObservableCollection<SubjectRowItem> Rows { get; } = new();
 
         public Action<MonHoc>? OnNavigateToTask { get; set; }

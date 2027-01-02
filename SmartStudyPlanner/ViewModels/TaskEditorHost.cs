@@ -30,8 +30,7 @@ namespace SmartStudyPlanner.ViewModels
         public bool IsOpen => Editor != null || SubjectForm != null;
 
         /// <summary>Closing now would lose something the user typed.</summary>
-        public bool HasUnsavedInput => Editor?.CoThayDoi == true
-            || !string.IsNullOrWhiteSpace(SubjectForm?.TenMon) || !string.IsNullOrWhiteSpace(SubjectForm?.SoTinChi);
+        public bool HasUnsavedInput => Editor?.CoThayDoi == true || SubjectForm?.HasUnsavedInput == true;
 
         /// <summary>Raised when the panel closed and data may have changed, so pages list again.</summary>
         public event Action? Changed;

@@ -95,14 +95,19 @@ namespace SmartStudyPlanner.ViewModels
         [RelayCommand]
         private void GenerateSchedule()
         {
+            BuildSchedule(CapacityHours); // dựng được lịch rồi mới lưu mức mới
             _workloadService.SaveCapacity(CapacityHours);
-            BuildSchedule(CapacityHours);
             OnNotice?.Invoke($"Đã xếp lại lịch với giới hạn {CapacityHours:0.#} giờ/ngày.");
         }
 
-        /// <summary>Dựng lại sau khi bài thay đổi hoặc sang ngày mới. Giữ mức đang áp dụng: slider có thể
-        /// đang trỏ sang mức người dùng chưa xác nhận.</summary>
-        public void LamMoi() => BuildSchedule(RenderedCapacityHours);
+        /// <summary>Dựng lại sau khi bài thay đổi, sang ngày mới hoặc quay lại trang. Dùng mức đã lưu, vì trang
+        /// khác có thể vừa đổi nó. Slider đang trỏ sang mức chưa xác nhận thì giữ nguyên.</summary>
+        public void LamMoi()
+        {
+            double saved = _workloadService.GetCapacity();
+            if (!IsScheduleStale) CapacityHours = saved;
+            BuildSchedule(saved);
+        }
 
         private void BuildSchedule(double hours)
         {

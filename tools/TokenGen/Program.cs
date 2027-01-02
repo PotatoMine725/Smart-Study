@@ -14,11 +14,8 @@ if (root == null)
 try
 {
     var files = WpfThemeGenerator.Generate(File.ReadAllText(Path.Combine(root.FullName, "design-tokens.json")));
-    foreach (var (name, content) in files)
-    {
-        File.WriteAllText(Path.Combine(root.FullName, "SmartStudyPlanner", "Themes", name), content);
-        Console.WriteLine($"SmartStudyPlanner/Themes/{name}");
-    }
+    WpfThemeGenerator.WriteAll(Path.Combine(root.FullName, "SmartStudyPlanner", "Themes"), files);
+    foreach (var name in files.Keys) Console.WriteLine($"SmartStudyPlanner/Themes/{name}");
     return 0;
 }
 catch (FormatException e)
@@ -28,7 +25,6 @@ catch (FormatException e)
 }
 catch (Exception e) when (e is IOException or UnauthorizedAccessException)
 {
-    // Every file is generated before the first write, so a second run repairs a half-written set.
     Console.Error.WriteLine($"Could not write all theme files: {e.Message} Fix the cause, then run TokenGen again.");
     return 1;
 }
