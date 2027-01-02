@@ -242,6 +242,14 @@ namespace SmartStudyPlanner
                 return true;
             }
 
+            // Form môn nằm ngay trên trang Môn học, không thuộc khung bên.
+            if (MainFrame.Content is FrameworkElement { DataContext: QuanLyMonHocViewModel { HasUnsavedInput: true } })
+            {
+                HienThiUngDung();
+                _shell.ShowNotice("Lưu hoặc đóng môn học đang nhập trước khi thoát.");
+                return true;
+            }
+
             // Đang có phiên học: đưa cửa sổ học lên, để số phút được ghi trước khi thoát.
             foreach (Window window in System.Windows.Application.Current.Windows)
                 if (window is FocusWindow)

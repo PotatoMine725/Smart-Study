@@ -19,8 +19,15 @@ namespace SmartStudyPlanner.Tests.ViewModels
             public WeightConfig Config { get; } = new();
             public WeightConfigSuggestion? SuggestionResult { get; set; }
 
-            public Task<WeightConfigSuggestion?> SuggestWeightConfigAsync(CancellationToken ct = default)
-                => Task.FromResult(SuggestionResult);
+            public Task? Gate;
+            public int Calls;
+
+            public async Task<WeightConfigSuggestion?> SuggestWeightConfigAsync(CancellationToken ct = default)
+            {
+                Calls++;
+                if (Gate != null) await Gate;
+                return SuggestionResult;
+            }
 
             public double CalculatePriority(StudyTask t, MonHoc m) => 0;
             public int CalculateRawSuggestedMinutes(StudyTask t) => 0;
@@ -68,6 +75,22 @@ namespace SmartStudyPlanner.Tests.ViewModels
             Assert.Equal(MlConfidenceDecision.Reject, vm.Decision);
             Assert.False(vm.IsHighConfidence);
             Assert.False(string.IsNullOrWhiteSpace(vm.StatusMessage));
+        }
+
+        [Fact]
+        public async Task LoadSuggestion_WhileOneIsRunning_DoesNotStartAnother()
+        {
+            var gate = new TaskCompletionSource();
+            var engine = new StubDecisionEngine { SuggestionResult = MakeSuggestion(0.87), Gate = gate.Task };
+            var vm = new WeightOptimizerViewModel(engine, new StubPolicy(), _ => { });
+
+            var first = vm.LoadSuggestionCommand.ExecuteAsync(null);
+            var second = vm.LoadSuggestionCommand.ExecuteAsync(null);
+            gate.SetResult();
+            await Task.WhenAll(first, second);
+
+            Assert.Equal(1, engine.Calls);
+            Assert.True(vm.HasSuggestion);
         }
 
         [Fact]

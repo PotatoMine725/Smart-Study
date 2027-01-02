@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.Json;
@@ -53,6 +54,13 @@ namespace TokenGen
             };
         }
 
+        /// <summary>Writes every file next to its target first, so a failed write leaves the old set as it was.</summary>
+        public static void WriteAll(string folder, IReadOnlyDictionary<string, string> files)
+        {
+            foreach (var (name, content) in files) File.WriteAllText(Path.Combine(folder, name) + ".tmp", content);
+            foreach (var name in files.Keys) File.Move(Path.Combine(folder, name) + ".tmp", Path.Combine(folder, name), overwrite: true);
+        }
+
         private static List<(JsonElement Group, List<JsonProperty> Entries)> ReadGroups(
             JsonElement root, string section, string entriesName, HashSet<string> seen)
         {
@@ -67,8 +75,8 @@ namespace TokenGen
                 string name = group.GetProperty("group").GetString() ?? string.Empty;
                 if (name.Contains("--")) // not allowed inside an XML comment
                     throw new FormatException($"Group name \"{name}\" must not contain \"--\".");
-                if (name.Any(char.IsControl)) // not valid in XML
-                    throw new FormatException($"Group name \"{name}\" must not contain control characters.");
+                if (name.Any(c => char.IsControl(c) || c is '\uFFFE' or '\uFFFF')) // not valid in XML
+                    throw new FormatException($"Group name \"{name}\" must not contain characters that XML forbids.");
 
                 var entries = group.GetProperty(entriesName).EnumerateObject().ToList();
                 foreach (var entry in entries)

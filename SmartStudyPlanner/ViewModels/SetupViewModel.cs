@@ -4,6 +4,7 @@ using SmartStudyPlanner.Infrastructure.Persistence.Repositories;
 using SmartStudyPlanner.Models;
 using SmartStudyPlanner.Services;
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
@@ -37,6 +38,7 @@ namespace SmartStudyPlanner.ViewModels
         private bool coHocKyCu = false;
 
         public Action<HocKy> OnSetupCompleted { get; set; }
+        public Action<string>? OnNotice { get; set; }
 
         public SetupViewModel() : this(ServiceLocator.Get<IHocKyRepository>()) { }
 
@@ -47,19 +49,13 @@ namespace SmartStudyPlanner.ViewModels
             CapNhatNgayKetThucMacDinh();
         }
 
-        private async void TaiDanhSachHocKy()
-        {
-            var list = await _hocKyRepository.LayDanhSachHocKyAsync();
-            foreach (var hk in list)
-            {
-                DanhSachHocKyCu.Add(hk);
-            }
+        private async void TaiDanhSachHocKy() => HienDanhSach(await _hocKyRepository.LayDanhSachHocKyAsync());
 
-            if (DanhSachHocKyCu.Count > 0)
-            {
-                CoHocKyCu = true;
-                HocKyDuocChon = DanhSachHocKyCu[0]; // Chọn sẵn mục đầu tiên
-            }
+        private void HienDanhSach(List<HocKy> list)
+        {
+            DanhSachHocKyCu = new ObservableCollection<HocKy>(list);
+            CoHocKyCu = list.Count > 0;
+            if (CoHocKyCu) HocKyDuocChon = list[0]; // Chọn sẵn mục đầu tiên
         }
 
         private void CapNhatNgayKetThucMacDinh()
@@ -100,9 +96,16 @@ namespace SmartStudyPlanner.ViewModels
         private async Task TiepTucHocKyCu()
         {
             if (HocKyDuocChon == null) return;
-            var id = HocKyDuocChon.MaHocKy;
-            var hocKy = (await _hocKyRepository.LayDanhSachHocKyAsync()).FirstOrDefault(h => h.MaHocKy == id);
-            if (hocKy != null) OnSetupCompleted?.Invoke(hocKy);
+            var list = await _hocKyRepository.LayDanhSachHocKyAsync();
+            // So sau khi đọc xong: người dùng có thể đã chọn học kỳ khác trong lúc chờ.
+            var hocKy = list.FirstOrDefault(h => h.MaHocKy == HocKyDuocChon?.MaHocKy);
+            if (hocKy != null)
+            {
+                OnSetupCompleted?.Invoke(hocKy);
+                return;
+            }
+            HienDanhSach(list);
+            OnNotice?.Invoke("Học kỳ này không còn nữa. Danh sách đã được nạp lại.");
         }
 
         partial void OnNgayBatDauChanged(DateTime? value)

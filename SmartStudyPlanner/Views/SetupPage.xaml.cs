@@ -17,6 +17,8 @@ namespace SmartStudyPlanner
             vm.OnSetupCompleted = (hocKyMoi) =>
                 ServiceLocator.Get<INavigationService>().OpenSemester(hocKyMoi);
 
+            vm.OnNotice = ServiceLocator.Get<ShellViewModel>().ShowNotice;
+
             // 3. Gắn bộ não vào giao diện (Bắt buộc phải có dòng này thì các sợi dây Binding mới hoạt động)
             this.DataContext = vm;
         }

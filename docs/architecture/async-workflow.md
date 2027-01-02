@@ -36,7 +36,7 @@ Intent: ML and telemetry maturation must not slow startup, must not block launch
 - **No automatic retrain check anymore** — the old "≥ 50 new logs since `LastRetrainedAt` → background retrain" behavior was replaced by the explicit, user-triggered retrain below.
 
 ### `RetrainAsync(data)`
-- Called from `AnalyticsViewModel.RetrainModel` (`[RelayCommand]`, guarded by `IsRetraining` + `HasEnoughData` = ≥ 50 study logs).
+- Called from `ModelTrainingViewModel.RetrainModel` in the weights window (`[RelayCommand]`, enabled by `HasEnoughSessions` = ≥ 50 study sessions in the semester).
 - Training data is **real-data-first** (commit `2f0e51e`): `StudyTimeTrainingDataSource.BuildAsync()` projects `StudyTimeOutcomeLog` rows into `StudyTimeInput` (needs ≥ `MinRows = 50`, else returns empty) and the caller falls back to seed data; `RetrainAsync` itself also falls back to seed on a null/empty list.
 - Acquires the lifecycle gate; trains on the thread pool via `Task.Run` so the UI doesn't freeze.
 - Accepts the new model only if test-split **R² ≥ 0.45**; writes zip + meta to temp files first, then copies over the canonical names and deletes the temps (atomic-swap pattern).

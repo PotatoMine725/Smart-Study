@@ -126,10 +126,37 @@ namespace SmartStudyPlanner.Tests.Themes
         [InlineData("""{ "themed": [ { "group": "g", "colors": [] } ], "fixed": [], "metrics": [] }""", "structure")]
         [InlineData("""{ "themed": [], "fixed": [], "metrics": [ { "group": "g", "values": { "A": "1" } } ] }""", "structure")]
         [InlineData("""{ "themed": [], "fixed": [ { "group": "a\u0001b", "colors": { "A": "#111111" } } ], "metrics": [] }""", "Group name")]
+        [InlineData("""{ "themed": [], "fixed": [ { "group": "a\uFFFEb", "colors": { "A": "#111111" } } ], "metrics": [] }""", "Group name")]
         [InlineData("""{ "themed": [], "themed": [], "fixed": [], "metrics": [] }""", "themed")]
         [InlineData("""{ "themed": [ { "group": "g", "colors": { "A": { "light": "#111111", "light": "#222222", "dark": "#111111" } } } ], "fixed": [], "metrics": [] }""", "light")]
         [InlineData("""{ "themed": [], "fixed": [], "metrics": [ { "group": "g", "type": "CornerRadius", "values": { "A": "8,2" } } ] }""", "8,2")]
         public void Generate_RejectsBadTokens_NamingTheCulprit(string json, string culprit)
             => Assert.Contains(culprit, Assert.Throws<FormatException>(() => WpfThemeGenerator.Generate(json)).Message);
+
+        [Fact]
+        public void WriteAll_WhenOneFileCannotBeWritten_ChangesNone()
+        {
+            var folder = Directory.CreateTempSubdirectory("tokengen_").FullName;
+            try
+            {
+                string a = Path.Combine(folder, "A.xaml"), b = Path.Combine(folder, "B.xaml");
+                File.WriteAllText(a, "old");
+                File.WriteAllText(b, "old");
+                var files = new Dictionary<string, string> { ["A.xaml"] = "new", ["B.xaml"] = "new" };
+                Directory.CreateDirectory(b + ".tmp"); // writing the new B fails
+
+                Assert.ThrowsAny<Exception>(() => WpfThemeGenerator.WriteAll(folder, files));
+                Assert.Equal(("old", "old"), (File.ReadAllText(a), File.ReadAllText(b)));
+
+                Directory.Delete(b + ".tmp");
+                WpfThemeGenerator.WriteAll(folder, files);
+                Assert.Equal(("new", "new"), (File.ReadAllText(a), File.ReadAllText(b)));
+                Assert.Equal(2, Directory.GetFiles(folder).Length);
+            }
+            finally
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+        }
     }
 }

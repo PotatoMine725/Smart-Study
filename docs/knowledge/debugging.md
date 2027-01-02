@@ -89,7 +89,7 @@ dotnet test --filter "Category=Seed"
 #    Expected: SeedOnly=false, LogsUsedCount=180, ModelVersion >= 2
 ```
 
-If `meta.json` still says `SeedOnly=true`, the manual retrain didn't run — check the click handler and that `HasEnoughData == true`.
+If `meta.json` still says `SeedOnly=true`, the manual retrain didn't run — check the click handler and that `ModelTrainingViewModel.HasEnoughSessions == true`.
 
 ## Test debugging
 
