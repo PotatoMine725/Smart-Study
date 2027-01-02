@@ -27,7 +27,7 @@ namespace SmartStudyPlanner.Tests.Services.ML
             public bool Ready { get; set; }
             public bool IsReady => Ready;
             public Task InitializeAsync(System.Threading.CancellationToken ct = default) => Task.CompletedTask;
-            public Task RetrainAsync(System.Collections.Generic.IReadOnlyList<StudyTimeInput> data, System.Threading.CancellationToken ct = default) => Task.CompletedTask;
+            public Task<bool> RetrainAsync(System.Collections.Generic.IReadOnlyList<StudyTimeInput> data, System.Threading.CancellationToken ct = default) => Task.FromResult(true);
             public Task<float> EvaluateR2Async(System.Threading.CancellationToken ct = default) => Task.FromResult(0.5f);
             public int PredictMinutes(StudyTimeInput input) => -1;
         }

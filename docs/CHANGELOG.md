@@ -4,6 +4,13 @@
 >
 > Format: one row per shipped change, newest first. Verification column shows the test count at the time of merge.
 
+## 2026-12-29 — UI/UX rollout S11: analytics and weights
+
+| Area | Change | Verification |
+|---|---|---|
+| Analytics | One scrolling page in two zones: "Theo môn" follows the subject picker, "Toàn học kỳ" does not; the 7/30/90 day range applies to both. Loading, no history, nothing in range and load error are separate states with their own action. An older load can no longer overwrite a newer one. The comparison with last week is right when the range is 7 days. Subject minutes count only the chosen range. Charts are drawn in XAML and follow the theme | AnalyticsViewModelTests
+| Weights window | Opened from the sidebar and from Analytics. Says what is missing in the unit the rules count (tasks, or confidence below 60%). Applying asks first, and a failed save keeps the old weights. Retraining says beforehand when it would use synthetic data, and reports when the new model was dropped | WeightOptimizerViewModelTests, ModelTrainingViewModelTests, WeightOptimizerTests |
+
 ## 2026-12-29 — UI/UX rollout S10: workload
 
 | Area | Change | Verification |

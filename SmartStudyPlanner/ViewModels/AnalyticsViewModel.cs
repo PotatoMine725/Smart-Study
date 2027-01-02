@@ -1,283 +1,294 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using LiveChartsCore;
-using LiveChartsCore.SkiaSharpView;
-using LiveChartsCore.SkiaSharpView.Painting;
-using SkiaSharp;
 using SmartStudyPlanner.Infrastructure.Persistence.Repositories;
 using SmartStudyPlanner.Models;
 using SmartStudyPlanner.Services;
 using SmartStudyPlanner.Services.Analytics;
 using SmartStudyPlanner.Services.Analytics.Models;
-using SmartStudyPlanner.Services.ML;
+using SmartStudyPlanner.Services.Strategies;
 using SmartStudyPlanner.Services.Telemetry;
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
 
 namespace SmartStudyPlanner.ViewModels
 {
+    public sealed record RangeOption(int Days)
+    {
+        public override string ToString() => $"{Days} ngày qua";
+    }
+
+    /// <summary>Một cột trong biểu đồ phút học. <paramref name="Percent"/> so với ngày học nhiều nhất.</summary>
+    public sealed record StudyDay(int Minutes, double Percent, string Tooltip);
+
+    /// <summary>Tiến độ của một môn. Phút học chỉ tính trong khoảng thời gian đang chọn.</summary>
+    public sealed record SubjectProgress(Guid SubjectId, string Name, double Percent, string Done, string Minutes);
+
+    /// <summary>
+    /// Hai vùng: Theo môn (theo bộ chọn môn) và Toàn học kỳ (không theo bộ chọn môn). Khoảng thời gian
+    /// áp dụng cho cả hai.
+    /// </summary>
     public partial class AnalyticsViewModel : ObservableObject
     {
         private readonly HocKy _hocKy;
         private readonly IStudyLogRepository _studyLogRepository;
         private readonly IStudyAnalytics _analytics;
         private readonly IStudyTelemetry _telemetry;
-        private readonly IStudyTimeTrainingDataSource _trainingDataSource;
-        private readonly IMLModelManager? _mlModelManager;
-        private readonly IStreakManager _streak;
+        private readonly IStreakManager? _streak;
+        private readonly IClock _clock;
         private List<StudyLog> _allLogs = new();
+        private int _loadVersion;
+        private Guid? _monUuTien;
 
-        public HocKy HocKy => _hocKy;
-
-        [ObservableProperty] private ISeries[] weeklyChartSeries = Array.Empty<ISeries>();
-        [ObservableProperty] private Axis[] weeklyChartXAxes = new[] { new Axis() };
-        [ObservableProperty] private ISeries[] subjectChartSeries = Array.Empty<ISeries>();
-        [ObservableProperty] private Axis[] subjectChartXAxes = new[] { new Axis() };
-        [ObservableProperty] private int productivityValue;
-        [ObservableProperty] private string productivityLabel = "Chưa có dữ liệu";
-        [ObservableProperty] private ObservableCollection<SubjectInsight> subjectInsights = new();
-        [ObservableProperty] private bool isRetraining;
-        [ObservableProperty] private bool hasEnoughData;
-        [ObservableProperty] private ObservableCollection<HeatCell> heatmapCells = new();
+        // Trạng thái của cả trang. Tối đa một cái đúng tại một thời điểm.
         [ObservableProperty] private bool isLoading;
-        [ObservableProperty] private bool hasData;
         [ObservableProperty] private bool hasError;
-        [ObservableProperty] private string emptyStateMessage = "Chưa có dữ liệu học tập.";
-        [ObservableProperty] private int selectedRangeDays = 30;
-        [ObservableProperty] private string selectedSubject = "Tất cả";
-        [ObservableProperty] private ObservableCollection<int> rangeOptions = new() { 7, 30, 90 };
-        [ObservableProperty] private ObservableCollection<string> subjectOptions = new() { "Tất cả" };
+        [ObservableProperty] private bool hasNoHistory;
+        [ObservableProperty] private bool hasContent;
+
+        public IReadOnlyList<RangeOption> RangeOptions { get; } = new[] { new RangeOption(7), new RangeOption(30), new RangeOption(90) };
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(CanWidenRange))]
+        private int selectedRangeDays = 30;
+
+        public bool CanWidenRange => SelectedRangeDays < 90;
+
+        // ---- Theo môn ----
+        [ObservableProperty] private IReadOnlyList<string> subjectOptions = Array.Empty<string>();
+        [ObservableProperty] private string? selectedSubject;
+        [ObservableProperty] private SubjectProgress? subject;
+        [ObservableProperty] private bool subjectHasData;
+        [ObservableProperty] private IReadOnlyList<StudyDay> subjectDays = Array.Empty<StudyDay>();
+        [ObservableProperty] private string subjectDaysCaption = string.Empty;
+        [ObservableProperty] private string rangeStartLabel = string.Empty;
+        [ObservableProperty] private string subjectEmptyMessage = string.Empty;
+
+        // ---- Toàn học kỳ ----
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(SemesterIsEmpty))]
+        private bool semesterHasData;
+
+        public bool SemesterIsEmpty => !SemesterHasData;
+        [ObservableProperty] private string semesterEmptyMessage = string.Empty;
         [ObservableProperty] private string weeklyNarrative = string.Empty;
+        [ObservableProperty] private string rangeSummary = string.Empty;
+        [ObservableProperty] private int productivityValue;
+        [ObservableProperty] private string productivityLabel = string.Empty;
         [ObservableProperty] private string recommendedNextAction = string.Empty;
+        [ObservableProperty] private IReadOnlyList<HeatCell> heatmapCells = Array.Empty<HeatCell>();
+        [ObservableProperty] private string heatmapCaption = string.Empty;
+        [ObservableProperty] private IReadOnlyList<SubjectProgress> subjects = Array.Empty<SubjectProgress>();
 
-        // Production: bypass thẳng tới ctor real body với streak thật (disk-backed) + ml=null.
+        public Action<NavigationRequest>? OnNavigate { get; set; }
+
         public AnalyticsViewModel(HocKy hocKy)
-            : this(hocKy, ServiceLocator.Get<IStudyLogRepository>(), ServiceLocator.Get<IStudyAnalytics>(), ServiceLocator.Get<IStudyTelemetry>(), ServiceLocator.Get<IStudyTimeTrainingDataSource>(), null, ServiceLocator.Get<IStreakManager>()) { }
+            : this(hocKy, ServiceLocator.Get<IStudyLogRepository>(), ServiceLocator.Get<IStudyAnalytics>(), ServiceLocator.Get<IStudyTelemetry>(),
+                ServiceLocator.Get<IStreakManager>(), ServiceLocator.Get<IClock>()) { }
 
-        public AnalyticsViewModel(HocKy hocKy, IStudyLogRepository studyLogRepository, IStudyAnalytics analytics, IStudyTelemetry telemetry)
-            : this(hocKy, studyLogRepository, analytics, telemetry, new NullStudyTimeTrainingDataSource()) { }
-
-        public AnalyticsViewModel(HocKy hocKy, IStudyLogRepository studyLogRepository, IStudyAnalytics analytics, IStudyTelemetry telemetry, IStudyTimeTrainingDataSource trainingDataSource)
-            : this(hocKy, studyLogRepository, analytics, telemetry, trainingDataSource, null) { }
-
-        // Ctor test-facing: default streak về NullStreakManager để không chạm đĩa.
-        public AnalyticsViewModel(HocKy hocKy, IStudyLogRepository studyLogRepository, IStudyAnalytics analytics, IStudyTelemetry telemetry, IStudyTimeTrainingDataSource trainingDataSource, IMLModelManager? mlModelManager)
-            : this(hocKy, studyLogRepository, analytics, telemetry, trainingDataSource, mlModelManager, new NullStreakManager()) { }
-
-        public AnalyticsViewModel(HocKy hocKy, IStudyLogRepository studyLogRepository, IStudyAnalytics analytics, IStudyTelemetry telemetry, IStudyTimeTrainingDataSource trainingDataSource, IMLModelManager? mlModelManager, IStreakManager streak)
+        /// <param name="streak">Null: không có chuỗi ngày học, không chạm đĩa.</param>
+        public AnalyticsViewModel(HocKy hocKy, IStudyLogRepository studyLogRepository, IStudyAnalytics analytics, IStudyTelemetry telemetry,
+            IStreakManager? streak = null, IClock? clock = null)
         {
             _hocKy = hocKy;
             _studyLogRepository = studyLogRepository;
             _analytics = analytics;
             _telemetry = telemetry;
-            _trainingDataSource = trainingDataSource;
-            _mlModelManager = mlModelManager;
             _streak = streak;
+            _clock = clock ?? new SystemClock();
         }
 
+        /// <summary>Tải lại nhật ký. Khi nhiều lần tải chồng nhau, chỉ lần gọi sau cùng được ghi kết quả.</summary>
+        [RelayCommand(AllowConcurrentExecutions = true)]
         public async Task LoadAsync()
         {
+            int version = ++_loadVersion;
+            // Tải lại ngầm thì giữ nội dung đang xem, không nháy sang trạng thái đang tải.
+            IsLoading = !HasContent;
+            HasError = false;
+            HasNoHistory = false;
             try
             {
-                IsLoading = true;
-                HasError = false;
-                _allLogs = await _studyLogRepository.GetForHocKyAsync(_hocKy);
-                HasEnoughData = _allLogs.Count >= 50;
-                // Epic 1 / M1.3: Distinct qua MonHocIdentity.NameComparer thay vì raw string,
-                // để "Toán"/"toán " gộp về 1 option thay vì hiện 2 lựa chọn trùng nhau.
-                SubjectOptions = new ObservableCollection<string>(new[] { "Tất cả" }
-                    .Concat(_hocKy.DanhSachMonHoc.Select(m => m.TenMonHoc).Distinct(MonHocIdentity.NameComparer.Instance).OrderBy(x => x)));
-                ApplyFilters();
-                _telemetry.Track("analytics_open", new Dictionary<string, string> { ["semester"] = _hocKy.Ten });
+                var logs = await _studyLogRepository.GetForHocKyAsync(_hocKy);
+                if (version != _loadVersion) return;
+                _allLogs = logs;
+                Rebuild();
+                HasNoHistory = _allLogs.Count == 0;
+                HasContent = !HasNoHistory;
             }
-            catch
+            catch (Exception)
             {
+                if (version != _loadVersion) return;
                 HasError = true;
-                HasData = false;
-                EmptyStateMessage = "Không thể tải analytics. Hãy thử lại.";
+                HasContent = false;
             }
             finally
             {
-                IsLoading = false;
+                if (version == _loadVersion) IsLoading = false;
             }
+            if (HasContent) _telemetry.Track("analytics_open", new Dictionary<string, string> { ["semester"] = _hocKy.Ten });
         }
 
-        partial void OnSelectedRangeDaysChanged(int value) => ApplyFilters();
-        partial void OnSelectedSubjectChanged(string value) => ApplyFilters();
-
-        private void ApplyFilters()
+        partial void OnSelectedRangeDaysChanged(int value)
         {
-            if (_allLogs.Count == 0)
+            Rebuild();
+            TrackFilter();
+        }
+
+        partial void OnSelectedSubjectChanged(string? value)
+        {
+            if (_rebuilding) return;
+            BuildSubjectZone();
+            TrackFilter();
+        }
+
+        private bool _rebuilding;
+
+        private DateTime Today => _clock.Now.Date;
+        private DateTime RangeStart => Today.AddDays(1 - SelectedRangeDays);
+        private IEnumerable<StudyLog> LogsInRange => _allLogs.Where(l => l.NgayHoc.Date >= RangeStart && l.NgayHoc.Date <= Today);
+
+        // Hai môn cùng tên (khác hoa thường, thừa khoảng trắng) được gộp làm một, như ComputeSubjectInsights.
+        private HashSet<Guid> TaskIdsOf(string? subjectName) => _hocKy.DanhSachMonHoc
+            .Where(m => MonHocIdentity.NameComparer.Instance.Equals(m.TenMonHoc, subjectName))
+            .SelectMany(m => m.DanhSachTask).Select(t => t.MaTask).ToHashSet();
+
+        private void Rebuild()
+        {
+            _rebuilding = true;
+            try
             {
-                HasData = false;
-                EmptyStateMessage = "Bạn chưa có log học tập để phân tích.";
-                ResetAnalyticsOutputs();
+                var names = _hocKy.DanhSachMonHoc.Select(m => m.TenMonHoc).Distinct(MonHocIdentity.NameComparer.Instance).OrderBy(x => x).ToList();
+                var keep = SelectedSubject;
+                if (!names.SequenceEqual(SubjectOptions)) SubjectOptions = names;
+                SelectedSubject = names.FirstOrDefault(n => MonHocIdentity.NameComparer.Instance.Equals(n, keep))
+                    ?? names.OrderByDescending(n => { var ids = TaskIdsOf(n); return LogsInRange.Where(l => ids.Contains(l.MaTask)).Sum(l => l.SoPhutHoc); }).FirstOrDefault();
+            }
+            finally
+            {
+                _rebuilding = false;
+            }
+            BuildSemesterZone();
+            BuildSubjectZone();
+        }
+
+        private void BuildSubjectZone()
+        {
+            var ids = TaskIdsOf(SelectedSubject);
+            var logs = LogsInRange.Where(l => ids.Contains(l.MaTask)).ToList();
+            Subject = Subjects.FirstOrDefault(s => MonHocIdentity.NameComparer.Instance.Equals(s.Name, SelectedSubject));
+            SubjectHasData = logs.Count > 0;
+            SubjectEmptyMessage = $"Môn này chưa có phiên học nào trong {SelectedRangeDays} ngày qua";
+            RangeStartLabel = $"{RangeStart:dd'/'MM}";
+            if (!SubjectHasData)
+            {
+                SubjectDays = Array.Empty<StudyDay>();
+                SubjectDaysCaption = string.Empty;
                 return;
             }
 
-            var from = DateTime.Today.AddDays(-Math.Max(1, SelectedRangeDays) + 1);
-            var taskById = _hocKy.DanhSachMonHoc
-                .SelectMany(m => m.DanhSachTask.Select(t => new { t.MaTask, Mon = m.TenMonHoc }))
-                .ToDictionary(x => x.MaTask, x => x.Mon);
-            var filtered = _allLogs
-                .Where(l => l.NgayHoc.Date >= from)
-                .Where(l => SelectedSubject == "Tất cả" || (taskById.TryGetValue(l.MaTask, out var mon) && MonHocIdentity.NameComparer.Instance.Equals(mon, SelectedSubject)))
-                .ToList();
-
-            HasData = filtered.Count > 0;
-            EmptyStateMessage = HasData
-                ? string.Empty
-                : "Không có dữ liệu cho bộ lọc hiện tại.";
-            if (!HasData)
+            var byDate = logs.GroupBy(l => l.NgayHoc.Date).ToDictionary(g => g.Key, g => g.Sum(l => l.SoPhutHoc));
+            int max = byDate.Values.Max();
+            SubjectDays = Enumerable.Range(0, SelectedRangeDays).Select(i =>
             {
-                ResetAnalyticsOutputs();
+                var date = RangeStart.AddDays(i);
+                int minutes = byDate.GetValueOrDefault(date);
+                return new StudyDay(minutes, max == 0 ? 0 : 100.0 * minutes / max, $"{date:dd'/'MM'/'yyyy}: {minutes} phút");
+            }).ToList();
+            SubjectDaysCaption = $"{SelectedRangeDays} ngày qua · {byDate.Values.Sum()} phút · ngày nhiều nhất {max} phút";
+        }
+
+        private void BuildSemesterZone()
+        {
+            var logs = LogsInRange.ToList();
+            var insights = _analytics.ComputeSubjectInsights(_hocKy, logs);
+            Subjects = insights.Select(i =>
+            {
+                var ids = TaskIdsOf(i.SubjectName);
+                // Tự cộng từ nhật ký: TotalStudyMinutes của insight lấy cả số phút ngoài khoảng đang chọn khi bài không có nhật ký.
+                int minutes = logs.Where(l => ids.Contains(l.MaTask)).Sum(l => l.SoPhutHoc);
+                return new SubjectProgress(_hocKy.DanhSachMonHoc.First(m => MonHocIdentity.NameComparer.Instance.Equals(m.TenMonHoc, i.SubjectName)).MaMonHoc,
+                    i.SubjectName, 100 * i.CompletionRate, $"{i.CompletedTaskCount}/{i.TotalTaskCount} bài đã xong", $"{minutes} phút");
+            }).ToList();
+
+            SemesterHasData = logs.Count > 0;
+            SemesterEmptyMessage = $"Chưa có phiên học nào trong {SelectedRangeDays} ngày qua";
+            if (!SemesterHasData)
+            {
+                WeeklyNarrative = RangeSummary = RecommendedNextAction = ProductivityLabel = HeatmapCaption = string.Empty;
+                ProductivityValue = 0;
+                HeatmapCells = Array.Empty<HeatCell>();
+                _monUuTien = null;
                 return;
             }
 
-            var weekly = _analytics.ComputeWeeklyMinutes(filtered, DateTime.Today);
-            WeeklyChartSeries = new ISeries[]
-            {
-                new ColumnSeries<int>
-                {
-                    Values = weekly.MinutesPerDay.ToArray(),
-                    Name   = "Phút học",
-                    Fill   = new SolidColorPaint(SKColors.CornflowerBlue)
-                }
-            };
-            WeeklyChartXAxes = new[] { new Axis { Labels = weekly.DayLabels.ToArray(), LabelsRotation = 15 } };
+            BuildNarrative(logs);
+            BuildProductivity(logs, insights);
+            BuildNextAction(insights);
+            BuildHeatmap(logs);
+        }
 
-            var insights = _analytics.ComputeSubjectInsights(_hocKy, filtered);
-            SubjectInsights = new ObservableCollection<SubjectInsight>(insights);
-            SubjectChartSeries = new ISeries[]
-            {
-                new ColumnSeries<double>
-                {
-                    Values = insights.Select(x => Math.Round(x.CompletionRate * 100, 1)).ToArray(),
-                    Name   = "Tỉ lệ hoàn thành (%)",
-                    Fill   = new SolidColorPaint(SKColors.MediumSeaGreen)
-                }
-            };
-            SubjectChartXAxes = new[] { new Axis { Labels = insights.Select(x => x.SubjectName).ToArray(), LabelsRotation = 15 } };
+        private void BuildNarrative(List<StudyLog> logs)
+        {
+            // So với tuần trước luôn lấy từ toàn bộ nhật ký, kể cả khi bộ lọc chỉ có 7 ngày.
+            int Minutes(int from, int to) => _allLogs.Where(l => l.NgayHoc.Date >= Today.AddDays(from) && l.NgayHoc.Date <= Today.AddDays(to)).Sum(l => l.SoPhutHoc);
+            int current = Minutes(-6, 0), delta = current - Minutes(-13, -7);
+            var trend = delta == 0 ? "bằng" : delta > 0 ? $"nhiều hơn {delta} phút so với" : $"ít hơn {-delta} phút so với";
+            WeeklyNarrative = $"7 ngày qua bạn học {current} phút, {trend} 7 ngày trước đó.";
+            RangeSummary = $"{SelectedRangeDays} ngày qua: {logs.Sum(l => l.SoPhutHoc)} phút trong {logs.Count} phiên.";
+        }
 
-            int totalTasks    = insights.Sum(x => x.TotalTaskCount);
-            int completedTasks = insights.Sum(x => x.CompletedTaskCount);
-            double completionRate = totalTasks == 0 ? 0.0 : (double)completedTasks / totalTasks;
-            int    streakDays     = _streak.GetCurrentStreak().StreakCount;
-            double timeEfficiency = filtered.Count == 0 ? 0.0
-                : filtered.Count(l => l.DaHoanThanh) / (double)filtered.Count;
-
-            var score = _analytics.ComputeProductivityScore(completionRate, streakDays, timeEfficiency);
+        private void BuildProductivity(List<StudyLog> logs, List<SubjectInsight> insights)
+        {
+            int total = insights.Sum(x => x.TotalTaskCount);
+            double completion = total == 0 ? 0 : (double)insights.Sum(x => x.CompletedTaskCount) / total;
+            double efficiency = logs.Count(l => l.DaHoanThanh) / (double)logs.Count;
+            var score = _analytics.ComputeProductivityScore(completion, _streak?.GetCurrentStreak().StreakCount ?? 0, efficiency);
             ProductivityValue = score.Value;
-            ProductivityLabel = score.Label;
-
-            BuildHeatmap(filtered);
-            BuildNarrative(filtered, insights);
-            _telemetry.Track("analytics_filter_changed", new Dictionary<string, string>
-            {
-                ["range_days"] = SelectedRangeDays.ToString(),
-                ["subject"] = SelectedSubject
-            });
+            // Nhãn thấp nhất của ProductivityScore là "Chưa có dữ liệu", không đúng khi đã có phiên học.
+            ProductivityLabel = score.Value < 30 ? "Cần cải thiện" : score.Label;
         }
 
-        // Clears every filter-driven output so a no-data filter renders a truly empty state
-        // instead of leaving the previous filter's charts on screen (Epic 1 reopen / Step 2 fix).
-        private void ResetAnalyticsOutputs()
+        private void BuildNextAction(List<SubjectInsight> insights)
         {
-            WeeklyChartSeries     = Array.Empty<ISeries>();
-            WeeklyChartXAxes      = new[] { new Axis() };
-            SubjectChartSeries    = Array.Empty<ISeries>();
-            SubjectChartXAxes     = new[] { new Axis() };
-            SubjectInsights       = new ObservableCollection<SubjectInsight>();
-            HeatmapCells          = new ObservableCollection<HeatCell>();
-            WeeklyNarrative       = string.Empty;
-            RecommendedNextAction = string.Empty;
-            ProductivityValue     = 0;
-            ProductivityLabel     = "Chưa có dữ liệu";
-        }
-
-        private void BuildNarrative(List<StudyLog> filtered, List<SubjectInsight> insights)
-        {
-            var current7 = filtered.Where(l => l.NgayHoc.Date >= DateTime.Today.AddDays(-6)).Sum(l => l.SoPhutHoc);
-            var prev7 = filtered.Where(l => l.NgayHoc.Date >= DateTime.Today.AddDays(-13) && l.NgayHoc.Date < DateTime.Today.AddDays(-6)).Sum(l => l.SoPhutHoc);
-            var delta = current7 - prev7;
-            var trend = delta >= 0 ? $"tăng {delta} phút" : $"giảm {Math.Abs(delta)} phút";
-            WeeklyNarrative = $"Tuần này bạn học {current7} phút, so với tuần trước {trend}.";
-
-            var weakest = insights
-                .Where(i => i.TotalTaskCount > 0)
-                .OrderBy(i => i.CompletionRate)
-                .ThenByDescending(i => i.TotalTaskCount)
-                .FirstOrDefault();
+            var weakest = insights.Where(i => i.CompletedTaskCount < i.TotalTaskCount)
+                .OrderBy(i => i.CompletionRate).ThenByDescending(i => i.TotalTaskCount).FirstOrDefault();
+            _monUuTien = Subjects.FirstOrDefault(s => s.Name == weakest?.SubjectName)?.SubjectId;
             RecommendedNextAction = weakest == null
-                ? "Tiếp tục duy trì nhịp học hiện tại."
-                : $"Môn cần ưu tiên: {weakest.SubjectName}. Gợi ý: thêm 45-60 phút trong 3 ngày tới.";
+                ? "Bạn đã hoàn thành hết bài tập."
+                : $"Ưu tiên {weakest.SubjectName}: còn {weakest.TotalTaskCount - weakest.CompletedTaskCount} bài chưa xong";
+            XemMonUuTienCommand.NotifyCanExecuteChanged();
         }
 
         private void BuildHeatmap(List<StudyLog> logs)
         {
-            var byDate = logs
-                .GroupBy(l => l.NgayHoc.Date)
-                .ToDictionary(g => g.Key, g => g.Sum(l => l.SoPhutHoc));
+            var byDate = logs.GroupBy(l => l.NgayHoc.Date).ToDictionary(g => g.Key, g => g.Sum(l => l.SoPhutHoc));
+            // Bắt đầu từ thứ Hai, 51 tuần trước tuần này.
+            var start = Today.AddDays(-((int)Today.DayOfWeek + 6) % 7 - 51 * 7);
 
-            // Align to the Monday 51 full weeks before the current week's Monday
-            var today = DateTime.Today;
-            int daysToMonday = ((int)today.DayOfWeek + 6) % 7; // 0=Mon,...,6=Sun
-            var thisMonday = today.AddDays(-daysToMonday);
-            var startDate = thisMonday.AddDays(-51 * 7);
-
-            // UniformGrid Rows=7 is row-major: row 0 = all Mondays, row 1 = all Tuesdays, etc.
-            var cells = new ObservableCollection<HeatCell>();
-            for (int row = 0; row < 7; row++)
+            // UniformGrid điền theo hàng: hàng 0 là mọi thứ Hai, hàng 1 là mọi thứ Ba...
+            HeatmapCells = Enumerable.Range(0, 7 * 52).Select(i =>
             {
-                for (int col = 0; col < 52; col++)
-                {
-                    var date = startDate.AddDays(col * 7 + row);
-                    int minutes = byDate.TryGetValue(date, out int m) ? m : 0;
-                    int level = minutes == 0 ? 0
-                              : minutes <= 30  ? 1
-                              : minutes <= 60  ? 2
-                              : minutes <= 120 ? 3
-                              : 4;
-                    cells.Add(new HeatCell(date, minutes, level));
-                }
-            }
-            HeatmapCells = cells;
+                var date = start.AddDays(i % 52 * 7 + i / 52);
+                int minutes = byDate.GetValueOrDefault(date);
+                return new HeatCell(date, minutes, minutes switch { 0 => 0, <= 30 => 1, <= 60 => 2, <= 120 => 3, _ => 4 });
+            }).ToList();
+            HeatmapCaption = $"52 tuần, mỗi ô là một ngày. Chỉ tô các ngày có phiên học trong {SelectedRangeDays} ngày qua.";
         }
 
-        [RelayCommand]
-        private async Task RetrainModel()
+        private void TrackFilter() => _telemetry.Track("analytics_filter_changed", new Dictionary<string, string>
         {
-            if (IsRetraining || !HasEnoughData) return;
-            IsRetraining = true;
-            try
-            {
-                var predictor = _mlModelManager ?? ServiceLocator.Get<IMLModelManager>();
-                var real = await _trainingDataSource.BuildAsync();
-                var data = real.Count >= StudyTimeTrainingDataSource.MinRows
-                    ? real
-                    : SeedDataGenerator.Generate();
-                await predictor.RetrainAsync(data);
-            }
-            finally
-            {
-                IsRetraining = false;
-            }
-        }
+            ["range_days"] = SelectedRangeDays.ToString(),
+            ["subject"] = SelectedSubject ?? string.Empty
+        });
 
-        private sealed class NullStudyTimeTrainingDataSource : IStudyTimeTrainingDataSource
-        {
-            public Task<System.Collections.Generic.IReadOnlyList<SmartStudyPlanner.Services.ML.Schema.StudyTimeInput>> BuildAsync(System.Threading.CancellationToken ct = default)
-                => Task.FromResult<System.Collections.Generic.IReadOnlyList<SmartStudyPlanner.Services.ML.Schema.StudyTimeInput>>(System.Array.Empty<SmartStudyPlanner.Services.ML.Schema.StudyTimeInput>());
-        }
+        [RelayCommand] private void Xem90Ngay() => SelectedRangeDays = 90;
+        [RelayCommand] private void VeDashboard() => OnNavigate?.Invoke(new NavigationRequest(AppPage.Dashboard));
+        [RelayCommand] private void MoMon(Guid subjectId) => OnNavigate?.Invoke(new NavigationRequest(AppPage.Tasks, subjectId));
 
-        // No-op streak cho ctor test-facing: trả streak rỗng, không chạm đĩa.
-        private sealed class NullStreakManager : IStreakManager
-        {
-            public UserStreakData GetCurrentStreak() => new UserStreakData();
-            public void UpdateStreak() { }
-        }
+        [RelayCommand(CanExecute = nameof(CoMonUuTien))]
+        private void XemMonUuTien() => MoMon(_monUuTien!.Value);
+        private bool CoMonUuTien() => _monUuTien != null;
     }
 }
