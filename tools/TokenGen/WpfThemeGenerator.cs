@@ -38,7 +38,7 @@ namespace TokenGen
 
         private static Dictionary<string, string> GenerateFiles(string json)
         {
-            using var document = JsonDocument.Parse(json);
+            using var document = JsonDocument.Parse(json, new JsonDocumentOptions { AllowDuplicateProperties = false });
             var seen = new HashSet<string>();
             var themed = ReadGroups(document.RootElement, "themed", "colors", seen);
             var fixedColors = ReadGroups(document.RootElement, "fixed", "colors", seen);
