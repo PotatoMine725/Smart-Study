@@ -31,7 +31,7 @@ namespace SmartStudyPlanner
         private void FocusFormWhenOpened(object? sender, PropertyChangedEventArgs e)
         {
             if (e.PropertyName == nameof(QuanLyMonHocViewModel.IsFormOpen) && _viewModel.IsFormOpen)
-                Dispatcher.BeginInvoke(DispatcherPriority.Input, () => txtTenMon.Focus());
+                Dispatcher.BeginInvoke(DispatcherPriority.Input, () => Form.FocusName());
         }
 
         private void TasksTab_Click(object sender, RoutedEventArgs e) => _navigation.Navigate(new NavigationRequest(AppPage.Tasks));

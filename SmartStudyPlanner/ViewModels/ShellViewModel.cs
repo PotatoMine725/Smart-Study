@@ -57,15 +57,17 @@ namespace SmartStudyPlanner.ViewModels
         public ObservableCollection<SidebarSubject> Subjects { get; } = new();
 
         public SearchViewModel Search { get; }
+        public TaskEditorHost Editor { get; }
 
-        public ShellViewModel(INavigationService navigation, IHocKyRepository repository, ITaskEditorRepository editorRepository, IClock clock)
+        public ShellViewModel(INavigationService navigation, IHocKyRepository repository, ITaskEditorRepository editorRepository, TaskEditorHost editor, IClock clock)
         {
             _navigation = navigation;
             _repository = repository;
             _clock = clock;
             _navigation.Changed += Refresh;
-            Search = new SearchViewModel(editorRepository, clock, (subjectId, taskId) =>
-                _navigation.Navigate(new NavigationRequest(AppPage.Tasks, subjectId, taskId, TaskIntent.Edit)));
+            Editor = editor;
+            Editor.OnNotice = ShowNotice;
+            Search = new SearchViewModel(editorRepository, clock, OpenTask);
         }
 
         [RelayCommand(CanExecute = nameof(HasSemester))]
@@ -91,41 +93,41 @@ namespace SmartStudyPlanner.ViewModels
         [RelayCommand(CanExecute = nameof(HasSemester))]
         private Task OpenSearch() => Search.IsOpen ? Task.CompletedTask : Search.OpenAsync(_navigation.CurrentSemester!);
 
-        /// <summary>Adds to the open subject, or to the only one. Otherwise the user picks a subject first.</summary>
+        /// <summary>Adds to the open subject. The form lets the user pick another one.</summary>
         [RelayCommand(CanExecute = nameof(HasSemester))]
-        private void NewTask()
+        private void NewTask() => Editor.OpenNew(_navigation.CurrentSemester!, _navigation.Current?.SubjectId);
+
+        private void OpenTask(Guid subjectId, Guid taskId)
         {
-            Guid? subjectId = _navigation.Current?.SubjectId ?? (Subjects.Count == 1 ? Subjects[0].Id : null);
-            if (subjectId != null)
-            {
-                _navigation.Navigate(new NavigationRequest(AppPage.Tasks, subjectId, Intent: TaskIntent.New));
-                return;
-            }
-            _navigation.Navigate(new NavigationRequest(AppPage.Subjects));
-            Notice = Subjects.Count == 0 ? "Thêm môn học trước khi thêm bài." : "Mở một môn để thêm bài.";
+            var subject = _navigation.CurrentSemester?.DanhSachMonHoc.FirstOrDefault(m => m.MaMonHoc == subjectId);
+            var task = subject?.DanhSachTask.FirstOrDefault(t => t.MaTask == taskId);
+            if (task != null) Editor.OpenTask(_navigation.CurrentSemester!, subject!, task);
         }
 
-        /// <summary>Runs a shortcut. False when it does not apply, so the key goes on to the control.</summary>
+        /// <summary>Runs a shortcut. False when it does not apply, so the key goes on to the control.
+        /// While search or the side panel is open, the page behind it gets no shortcut.</summary>
         public bool Run(ShellShortcut shortcut)
         {
+            if (shortcut == ShellShortcut.None) return false;
             if (Search.IsOpen)
             {
                 if (shortcut == ShellShortcut.Close) Search.Close();
-                return shortcut != ShellShortcut.None;
+                return true;
+            }
+            if (Editor.IsOpen)
+            {
+                if (shortcut == ShellShortcut.Close) Editor.Escape();
+                else if (shortcut is ShellShortcut.Save or ShellShortcut.Submit) Editor.Submit();
+                return true;
             }
 
-            var form = _navigation.CurrentForm;
-            switch (shortcut)
+            return shortcut switch
             {
-                case ShellShortcut.Search: return Execute(OpenSearchCommand);
-                case ShellShortcut.NewTask: return Execute(NewTaskCommand);
-                case ShellShortcut.Submit when form != null:
-                case ShellShortcut.Save when form?.HasDraft == true:
-                    form.Submit();
-                    return true;
-                case ShellShortcut.Save: return Execute(SaveCommand);
-                default: return false;
-            }
+                ShellShortcut.Search => Execute(OpenSearchCommand),
+                ShellShortcut.NewTask => Execute(NewTaskCommand),
+                ShellShortcut.Save => Execute(SaveCommand),
+                _ => false
+            };
         }
 
         private static bool Execute(IRelayCommand command)

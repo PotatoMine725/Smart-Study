@@ -38,6 +38,7 @@ namespace SmartStudyPlanner.Tests.ViewModels
             public readonly Repository Repo = new();
             public readonly FakeClock Clock = new(2026, 12, 29);
             public readonly List<string> Notices = new();
+            public TaskEditorHost Host = null!;
             public readonly List<NavigationRequest> Requests = new();
 
             public Setup()
@@ -61,8 +62,10 @@ namespace SmartStudyPlanner.Tests.ViewModels
             public TaskListViewModel Open(MonHoc? subject = null, TaskFilter filter = TaskFilter.All)
             {
                 var engine = new FakeDecisionEngine();
-                var vm = new TaskListViewModel(Semester, subject?.MaMonHoc, Repo, engine, Clock,
-                    m => new QuanLyTaskViewModel(Semester, m, Repo, new FakeTaskEditorRepository(), engine, new ParsingOrchestrator(Clock), Clock))
+                Host = new TaskEditorHost(
+                    (hk, m) => new QuanLyTaskViewModel(hk, m, Repo, new FakeTaskEditorRepository(), engine, new ParsingOrchestrator(Clock), Clock),
+                    hk => new QuanLyMonHocViewModel(hk, Repo));
+                var vm = new TaskListViewModel(Semester, subject?.MaMonHoc, Repo, engine, Clock, Host)
                 { OnNotice = Notices.Add, OnNavigate = Requests.Add, Confirm = _ => true };
                 vm.Open(new NavigationRequest(AppPage.Tasks, subject?.MaMonHoc, Filter: filter));
                 return vm;
@@ -162,34 +165,14 @@ namespace SmartStudyPlanner.Tests.ViewModels
         }
 
         [Fact]
-        public async Task EditFromTheWholeSemester_UsesTheSubjectOfTheTask_AndReturnsToTheListAfterSaving()
+        public void EditFromTheWholeSemester_UsesTheSubjectOfTheTask()
         {
             var s = new Setup();
             var vm = s.Open();
-            await vm.EditCommand.ExecuteAsync(vm.Rows.Single(r => r.Name == "Trễ B"));
-            Assert.Same(s.B, vm.Editor!.MonHocHienTai);
-            vm.Editor.TenTask = "Đổi tên";
-            await vm.Editor.ThemTaskCommand.ExecuteAsync(null);
-            Assert.Null(vm.Editor);
-            Assert.Contains(vm.Rows, r => r.Name == "Đổi tên" && r.Subject == s.B);
-            Assert.Equal("Đã lưu thay đổi.", Assert.Single(s.Notices));
-        }
-
-        [Fact]
-        public async Task SaveFails_FormStaysOpen()
-        {
-            var s = new Setup();
-            var vm = s.Open(s.A);
-            vm.Open(new NavigationRequest(AppPage.Tasks, s.A.MaMonHoc, Intent: TaskIntent.New));
-            vm.Editor!.TenTask = "Mới";
-            vm.Editor.HanChot = Today;
-            s.Repo.Fail = true;
-            await Assert.ThrowsAsync<InvalidOperationException>(() => vm.Editor.ThemTaskCommand.ExecuteAsync(null));
-            Assert.Equal("Mới", vm.Editor!.TenTask);
-            Assert.Empty(s.Notices);
-
-            vm.Open(new NavigationRequest(AppPage.Tasks, s.A.MaMonHoc, Intent: TaskIntent.New));
-            Assert.Equal("Mới", vm.Editor.TenTask); // pressing N again keeps the draft
+            var row = vm.Rows.Single(r => r.Name == "Trễ B");
+            vm.EditCommand.Execute(row);
+            Assert.Same(s.B, s.Host.Editor!.MonHocHienTai);
+            Assert.Equal(row.Task.MaTask, s.Host.Editor.BaiDangSua);
         }
 
         [Fact]

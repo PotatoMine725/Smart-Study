@@ -265,6 +265,54 @@
             <Frame x:Name="MainFrame" NavigationUIVisibility="Hidden" Focusable="False"/>
         </DockPanel>
 
+        <!-- ── Ngăn bên thêm và sửa bài: phủ lên cả cửa sổ, Tab chỉ đi trong ngăn này ── -->
+        <Grid Grid.ColumnSpan="2" Visibility="{Binding IsOpen, Converter={StaticResource BoolVis}}" DataContext="{Binding Editor}"
+              KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle">
+            <Border Background="Black" Opacity="0.35" MouseLeftButtonDown="EditorBackdrop_Click"/>
+            <Border HorizontalAlignment="Right" MaxWidth="540" Margin="48,0,0,0" Background="{DynamicResource CardBackground}"
+                    CornerRadius="18,0,0,18">
+                <Grid Width="540" MaxWidth="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=Border}}">
+                    <ctl:TaskEditorForm x:Name="EditorForm" DataContext="{Binding Editor}">
+                        <ctl:TaskEditorForm.Style>
+                            <Style TargetType="ctl:TaskEditorForm">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                    <DataTrigger Binding="{Binding DataContext.IsAsking, RelativeSource={RelativeSource AncestorType=Grid}}" Value="True">
+                                        <Setter Property="IsEnabled" Value="False"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ctl:TaskEditorForm.Style>
+                    </ctl:TaskEditorForm>
+
+                    <StackPanel Margin="20,18" DataContext="{Binding SubjectForm}">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <TextBlock Text="Học kỳ chưa có môn nào. Thêm môn trước, sau đó form bài tập sẽ mở ra." Style="{StaticResource MutedText}" Margin="0,0,0,16"/>
+                        <ctl:SubjectForm x:Name="EditorSubjectForm"/>
+                    </StackPanel>
+
+                    <Border VerticalAlignment="Bottom" Background="{DynamicResource CardBackground}" BorderBrush="{DynamicResource BorderColor}"
+                            BorderThickness="0,1,0,0" Padding="20,16" CornerRadius="0,0,0,18"
+                            Visibility="{Binding IsAsking, Converter={StaticResource BoolVis}}" AutomationProperties.LiveSetting="Assertive">
+                        <StackPanel>
+                            <TextBlock Text="Lưu thay đổi trước khi đóng?" Style="{StaticResource SectionTitle}" Margin="0,0,0,12"/>
+                            <WrapPanel>
+                                <Button x:Name="AskSave" Style="{StaticResource AppPrimaryButton}" Content="Lưu" Command="{Binding SaveCommand}" Margin="0,0,10,0"/>
+                                <Button Style="{StaticResource LineButton}" Content="Bỏ thay đổi" Command="{Binding DiscardCommand}" Margin="0,0,10,0"/>
+                                <Button Style="{StaticResource LineButton}" Content="Sửa tiếp" Command="{Binding KeepEditingCommand}"/>
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+        </Grid>
+
         <!-- ── Tìm kiếm: phủ lên cả cửa sổ, Tab chỉ đi trong khung này ── -->
         <Grid Grid.ColumnSpan="2" Visibility="{Binding IsOpen, Converter={StaticResource BoolVis}}"
               DataContext="{Binding Search}" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle">

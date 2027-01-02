@@ -4,6 +4,12 @@
 >
 > Format: one row per shipped change, newest first. Verification column shows the test count at the time of merge.
 
+## 2026-12-29 — UI/UX rollout S06: add and edit panel
+
+| Area | Change | Verification |
+|---|---|---|
+| Task editor | Adding and editing happens in one panel on the right, opened from any page, from search and by `N`. Subject can be chosen for a new task. Closing with changes asks Save / Discard / Keep editing. Errors show next to the field. Clearing the note and the last link is now saved (it was silently skipped). A save is refused until the old note and links are loaded. Quitting from the tray with a draft asks first | TaskEditorHostTests (real SQLite), ShellViewModelTests, TaskListViewModelTests, DeleteEditedTaskTests |
+
 ## 2026-12-29 — UI/UX rollout S05: subjects and tasks
 
 | Area | Change | Verification |

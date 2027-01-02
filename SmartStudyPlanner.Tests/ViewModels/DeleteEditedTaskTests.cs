@@ -25,8 +25,8 @@ namespace SmartStudyPlanner.Tests.ViewModels
     /// review #114 F-3 on base and head). The reset follows a SUCCESSFUL delete only: a failed or rejected
     /// delete leaves the task live, and the form keeps editing it (Q-1′).
     /// <para>
-    /// Since S05 the list (<see cref="TaskListViewModel"/>) deletes and owns the form: "leaves edit mode"
-    /// means that the form closes, and the next one starts empty.
+    /// Since S05/S06 the list (<see cref="TaskListViewModel"/>) deletes and <see cref="TaskEditorHost"/> owns the
+    /// form: "leaves edit mode" means that the form closes, and the next one starts empty.
     /// </para>
     /// </summary>
     public class DeleteEditedTaskTests : IDisposable
@@ -61,10 +61,19 @@ namespace SmartStudyPlanner.Tests.ViewModels
             return (List(graph, mon, repo, new SqliteTaskEditorRepository(_factory), new FakeClock(DateTime.Today)), mon, mon.DanhSachTask.Single(t => t.MaTask == task.MaTask), mon.DanhSachTask.Single(t => t.MaTask == other.MaTask));
         }
 
-        private static TaskListViewModel List(HocKy graph, MonHoc mon, SqliteHocKyRepository repo, SqliteTaskEditorRepository editor, FakeClock clock)
+        private TaskEditorHost _host = null!;
+
+        private TaskListViewModel List(HocKy graph, MonHoc mon, SqliteHocKyRepository repo, SqliteTaskEditorRepository editor, FakeClock clock)
             => new(graph, mon.MaMonHoc, repo, new FakeDecisionEngine(), clock,
-                m => new QuanLyTaskViewModel(graph, m, repo, editor, new FakeDecisionEngine(), new ParsingOrchestrator(clock), clock))
+                _host = new TaskEditorHost((g, m) => new QuanLyTaskViewModel(g, m, repo, editor, new FakeDecisionEngine(), new ParsingOrchestrator(clock), clock),
+                    g => new QuanLyMonHocViewModel(g, repo)))
             { Confirm = _ => true };
+
+        private async Task EditAsync(TaskListViewModel list, StudyTask task)
+        {
+            list.EditCommand.Execute(Row(list, task));
+            await (_host.Editor!.SuaTaskCommand.ExecutionTask ?? Task.CompletedTask);
+        }
 
         private static TaskRowItem Row(TaskListViewModel list, StudyTask task) => list.Rows.Single(r => r.Task == task);
 
@@ -84,20 +93,20 @@ namespace SmartStudyPlanner.Tests.ViewModels
         public async Task EditThenDeleteTheEditedTask_LeavesEditMode_ClearsForm_NextSaveCreatesANewTask_NoUniqueError()
         {
             var (list, _, task, other) = await SeedTwoTasksWithNoteAsync();
-            await list.EditCommand.ExecuteAsync(Row(list, task));
-            var vm = list.Editor!;
+            await EditAsync(list, task);
+            var vm = _host.Editor!;
             Assert.Equal("ghi chu cu", vm.NoteContent);
             vm.NewLinkUrl = "https://example.com/l";
             vm.AddLinkCommand.Execute(null);
 
             await list.DeleteCommand.ExecuteAsync(Row(list, task));
 
-            Assert.Null(list.Editor);
-            list.Open(new NavigationRequest(AppPage.Tasks, list.SubjectId, Intent: TaskIntent.New));
-            vm = list.Editor!;
+            Assert.Null(_host.Editor);
+            _host.OpenNew(vm.HocKyHienTai, list.SubjectId);
+            vm = _host.Editor!;
             Assert.Equal("Thêm bài", vm.TextNutThem);
             Assert.Equal(string.Empty, vm.TenTask);
-            Assert.Equal(string.Empty, vm.DoKho);
+            Assert.Equal("3", vm.DoKho);
             Assert.Null(vm.HanChot);
             Assert.Equal(0, vm.LoaiTaskIndex);
             Assert.Null(vm.NoteContent);
@@ -124,13 +133,13 @@ namespace SmartStudyPlanner.Tests.ViewModels
         public async Task DeleteAnotherTask_WhileEditing_StaysInEditMode_FormKept()
         {
             var (list, _, task, other) = await SeedTwoTasksWithNoteAsync();
-            await list.EditCommand.ExecuteAsync(Row(list, task));
-            var vm = list.Editor!;
+            await EditAsync(list, task);
+            var vm = _host.Editor!;
             vm.TenTask = "Dang sua do";
 
             await list.DeleteCommand.ExecuteAsync(Row(list, other));
 
-            Assert.Same(vm, list.Editor);
+            Assert.Same(vm, _host.Editor);
 
             Assert.Equal("Lưu thay đổi", vm.TextNutThem);
             Assert.Equal("Dang sua do", vm.TenTask);
@@ -155,13 +164,13 @@ namespace SmartStudyPlanner.Tests.ViewModels
             var mon = LocalSaveDriver.Mon(graph, monHocA.MaMonHoc);
             var list = List(graph, mon, save.Repo, new SqliteTaskEditorRepository(fence.Fx.Factory), new FakeClock(new DateTime(2026, 9, 10)));
             var task = LocalSaveDriver.Task(graph, held.MaTask);
-            await list.EditCommand.ExecuteAsync(Row(list, task));
-            var vm = list.Editor!;
+            await EditAsync(list, task);
+            var vm = _host.Editor!;
             vm.TenTask = "Dang sua";
 
             await Assert.ThrowsAsync<MutationRejectedException>(() => list.DeleteCommand.ExecuteAsync(Row(list, task)));
 
-            Assert.Same(vm, list.Editor);
+            Assert.Same(vm, _host.Editor);
             Assert.Contains(list.Rows, r => r.Task.MaTask == held.MaTask);
 
             Assert.Equal("Lưu thay đổi", vm.TextNutThem);

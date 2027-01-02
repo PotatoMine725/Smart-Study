@@ -47,6 +47,7 @@ namespace SmartStudyPlanner
             _shell = ServiceLocator.Get<ShellViewModel>();
             _shell.PropertyChanged += Shell_PropertyChanged;
             _shell.Search.PropertyChanged += Search_PropertyChanged;
+            _shell.Editor.PropertyChanged += Editor_PropertyChanged;
             _noticeTimer.Tick += (_, _) => _shell.Notice = null;
             DataContext = _shell;
 
@@ -216,6 +217,14 @@ namespace SmartStudyPlanner
 
         private void ThoatHoanToan()
         {
+            // Bài đang nhập dở: mở lại cửa sổ và hỏi, không thoát ngay.
+            if (_shell.Editor.Editor?.CoThayDoi == true)
+            {
+                HienThiUngDung();
+                _shell.Editor.RequestClose();
+                return;
+            }
+
             _thucSuMuonTat = true;
             // Nhớ dọn dẹp cái icon rác dưới khay hệ thống trước khi ngắt thở
             if (_notifyIcon != null)
@@ -245,7 +254,8 @@ namespace SmartStudyPlanner
         {
             // Bộ gõ tiếng Việt giữ phím thật trong ImeProcessedKey; Alt đưa phím vào SystemKey.
             var key = e.Key == Key.ImeProcessed ? e.ImeProcessedKey : e.Key == Key.System ? e.SystemKey : e.Key;
-            if (!e.IsRepeat && _shell.Run(ShellShortcuts.Resolve(key, Keyboard.Modifiers, IsTyping(Keyboard.FocusedElement))))
+            // Esc đóng danh sách đang xổ xuống trước, chưa đóng ngăn bên.
+            if (!(key == Key.Escape && IsDropDownOpen(Keyboard.FocusedElement)) && !e.IsRepeat && _shell.Run(ShellShortcuts.Resolve(key, Keyboard.Modifiers, IsTyping(Keyboard.FocusedElement))))
                 e.Handled = true;
             base.OnPreviewKeyDown(e);
         }
@@ -253,6 +263,43 @@ namespace SmartStudyPlanner
         // ComboBox và lịch cũng dùng phím chữ để chọn mục.
         private static bool IsTyping(IInputElement? focused)
             => focused is TextBoxBase or PasswordBox or ComboBox or ComboBoxItem or DatePicker or Calendar or CalendarDayButton;
+
+        private static bool IsDropDownOpen(IInputElement? focused)
+            => focused is ComboBox { IsDropDownOpen: true } or ComboBoxItem or Calendar or CalendarDayButton or CalendarButton;
+
+        private IInputElement? _focusBeforeEditor;
+
+        private void Editor_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            var editor = _shell.Editor;
+            if (e.PropertyName == nameof(TaskEditorHost.IsOpen))
+            {
+                if (editor.IsOpen)
+                {
+                    _focusBeforeEditor ??= Keyboard.FocusedElement;
+                    Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+                    {
+                        if (editor.Editor != null) EditorForm.FocusName();
+                        else EditorSubjectForm.FocusName();
+                    });
+                }
+                else
+                {
+                    _focusBeforeEditor?.Focus();
+                    _focusBeforeEditor = null;
+                }
+            }
+            else if (e.PropertyName == nameof(TaskEditorHost.IsAsking) && editor.IsOpen)
+            {
+                Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+                {
+                    if (editor.IsAsking) AskSave.Focus();
+                    else if (editor.Editor != null) EditorForm.FocusName();
+                });
+            }
+        }
+
+        private void EditorBackdrop_Click(object sender, MouseButtonEventArgs e) => _shell.Editor.RequestClose();
 
         private IInputElement? _focusBeforeSearch;
 
