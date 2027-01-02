@@ -276,7 +276,7 @@
                                 Content="&#xE711;" ToolTip="Đóng (Esc)" AutomationProperties.Name="Đóng tìm kiếm"/>
                         <TextBlock Text="Tìm bài tập" Style="{StaticResource SectionTitle}"/>
                     </DockPanel>
-                    <TextBox x:Name="SearchBox" DockPanel.Dock="Top" Style="{StaticResource WsInput}" Height="42" FontSize="{StaticResource FontBody}"
+                    <TextBox x:Name="SearchBox" DockPanel.Dock="Top" Style="{StaticResource FieldTextBox}" Height="42" FontSize="{StaticResource FontBody}"
                              Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" PreviewKeyDown="SearchBox_PreviewKeyDown"
                              AutomationProperties.Name="Tên bài, tên môn hoặc ghi chú"/>
                     <TextBlock DockPanel.Dock="Top" Text="Tên bài, tên môn hoặc ghi chú. Enter mở kết quả đang chọn."

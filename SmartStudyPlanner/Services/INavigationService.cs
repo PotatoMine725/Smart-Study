@@ -7,9 +7,13 @@ namespace SmartStudyPlanner.Services
 
     public enum TaskIntent { Show, Edit, New }
 
-    /// <summary>Where to go. <see cref="AppPage.Tasks"/> needs a subject; with a task ID that task is
-    /// selected or edited, and <see cref="TaskIntent.New"/> starts an empty form.</summary>
-    public sealed record NavigationRequest(AppPage Page, Guid? SubjectId = null, Guid? TaskId = null, TaskIntent Intent = TaskIntent.Show);
+    /// <summary><see cref="Open"/> is everything not done, overdue tasks included.</summary>
+    public enum TaskFilter { All, Open, Overdue, Done }
+
+    /// <summary>Where to go. <see cref="AppPage.Tasks"/> without a subject shows the whole semester; with a
+    /// task ID that task is selected or edited, and <see cref="TaskIntent.New"/> starts an empty form.</summary>
+    public sealed record NavigationRequest(AppPage Page, Guid? SubjectId = null, Guid? TaskId = null,
+        TaskIntent Intent = TaskIntent.Show, TaskFilter Filter = TaskFilter.All);
 
     /// <summary>Moves between the pages of the current semester. Pages kept in history are the same
     /// objects, so their tabs, scroll position and selection are still there on the way back.</summary>
@@ -40,10 +44,10 @@ namespace SmartStudyPlanner.Services
         void NotifySemesterEdited();
     }
 
-    /// <summary>A page that can bring one task into view, edit it, or start a new one.</summary>
+    /// <summary>A page that can filter its tasks, bring one into view, edit it, or start a new one.</summary>
     public interface ITaskPage
     {
-        void Open(Guid? taskId, TaskIntent intent);
+        void Open(NavigationRequest request);
     }
 
     /// <summary>A page with a form that Ctrl+S and Ctrl+Enter can save.</summary>

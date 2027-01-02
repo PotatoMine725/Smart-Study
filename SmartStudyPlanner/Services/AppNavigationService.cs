@@ -75,12 +75,11 @@ namespace SmartStudyPlanner.Services
 
         private static void Open(object? page, NavigationRequest request)
         {
-            if (page is ITaskPage tasks && (request.TaskId != null || request.Intent == TaskIntent.New))
-                tasks.Open(request.TaskId, request.Intent);
+            if (page is ITaskPage tasks) tasks.Open(request);
         }
 
         private bool Exists(NavigationRequest request)
-            => request.Page != AppPage.Tasks
+            => request.Page != AppPage.Tasks || request.SubjectId == null
                || CurrentSemester!.DanhSachMonHoc.Any(m => m.MaMonHoc == request.SubjectId && !m.IsDeleted);
 
         private void OnNavigated(object sender, NavigationEventArgs e)

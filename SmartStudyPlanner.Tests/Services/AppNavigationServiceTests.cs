@@ -12,9 +12,9 @@ namespace SmartStudyPlanner.Tests.Services
     {
         private sealed class TaskPage : Page, ITaskPage
         {
-            public Guid? Shown;
-            public TaskIntent Intent;
-            public void Open(Guid? taskId, TaskIntent intent) { Shown = taskId; Intent = intent; }
+            public NavigationRequest? Request;
+            public Guid? Shown => Request?.TaskId;
+            public void Open(NavigationRequest request) => Request = request;
         }
 
         private sealed class Setup
@@ -114,7 +114,17 @@ namespace SmartStudyPlanner.Tests.Services
                 var s = new Setup();
                 s.Go(() => s.Nav.OpenSemester(s.Semester));
                 s.Go(new NavigationRequest(AppPage.Tasks, s.A.MaMonHoc, Intent: TaskIntent.New));
-                Assert.Equal(TaskIntent.New, ((TaskPage)s.Frame.Content).Intent);
+                Assert.Equal(TaskIntent.New, ((TaskPage)s.Frame.Content).Request!.Intent);
+            });
+
+        [Fact]
+        public void Tasks_WithoutASubject_ShowsTheWholeSemester_WithTheAskedFilter()
+            => RunSta(() =>
+            {
+                var s = new Setup();
+                s.Go(() => s.Nav.OpenSemester(s.Semester));
+                s.Go(new NavigationRequest(AppPage.Tasks, Filter: TaskFilter.Overdue));
+                Assert.Equal(TaskFilter.Overdue, ((TaskPage)s.Frame.Content).Request!.Filter);
             });
 
         [Fact]

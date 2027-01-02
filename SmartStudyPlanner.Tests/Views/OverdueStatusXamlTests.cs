@@ -15,12 +15,10 @@ namespace SmartStudyPlanner.Tests.Views
         public void Palette_DefinesOverdueBrush()
             => Assert.Contains("x:Key=\"SeverityOverdue\"", Read("Themes", "SubjectPalette.xaml"), StringComparison.Ordinal);
 
-        [Theory]
-        [InlineData("DashboardPage.xaml")]
-        [InlineData("QuanLyTaskPage.xaml")]
-        public void Page_UsesNeutralMeter_ForOverdueTasks(string page)
+        [Fact]
+        public void Dashboard_UsesNeutralMeter_ForOverdueTasks()
         {
-            string xaml = Read("Views", page);
+            string xaml = Read("Views", "DashboardPage.xaml");
             // Mỗi chỗ tô màu theo điểm phải có ngay trigger trung tính cho bài quá hạn.
             string[] byScore = xaml.Split("ctl:ThemeBrush.BackgroundKey\" Value=\"{Binding DiemUuTien, Converter={StaticResource PriorityBrushKey}}\"/>");
             Assert.True(byScore.Length > 1);
@@ -33,12 +31,8 @@ namespace SmartStudyPlanner.Tests.Views
         }
 
         [Fact]
-        public void TaskPage_PillColour_DoesNotComeFromScore()
-        {
-            string xaml = Read("Views", "QuanLyTaskPage.xaml");
-            string pill = xaml[xaml.IndexOf("Header=\"Mức độ\"", StringComparison.Ordinal)..xaml.IndexOf("Header=\"Thao tác\"", StringComparison.Ordinal)];
-            Assert.DoesNotContain("PriorityBrush", pill, StringComparison.Ordinal);
-        }
+        public void TaskPage_TakesNoColourFromTheScore()
+            => Assert.DoesNotContain("PriorityBrush", Read("Views", "QuanLyTaskPage.xaml"), StringComparison.Ordinal);
 
         [Fact]
         public void Dashboard_KpiIsNamedForWhatItCounts()

@@ -4,6 +4,12 @@
 >
 > Format: one row per shipped change, newest first. Verification column shows the test count at the time of merge.
 
+## 2026-12-29 — UI/UX rollout S05: subjects and tasks
+
+| Area | Change | Verification |
+|---|---|---|
+| Subjects and tasks | Two tabs. Tasks can be listed for the whole semester or one subject, with a status filter. Complete, edit and delete act by task. A failed save puts the task or subject back. Renaming a subject to a name already in use is refused. Text boxes, combo boxes and date pickers follow the theme on every page | TaskListViewModelTests, QuanLyMonHocViewModelTests, DeleteEditedTaskTests, AppNavigationServiceTests |
+
 ## 2026-12-29 — UI/UX rollout S04: search and shortcuts
 
 | Area | Change | Verification |

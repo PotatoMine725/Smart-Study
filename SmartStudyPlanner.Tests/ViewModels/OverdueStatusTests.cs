@@ -134,7 +134,7 @@ namespace SmartStudyPlanner.Tests.ViewModels
             Assert.Equal(1, gridRefreshes);
             Assert.Equal("Tên đang gõ dở", vm.TenTask);
             Assert.Equal("ghi chú dở", vm.NoteContent);
-            Assert.Equal("Cập Nhật", vm.TextNutThem);
+            Assert.Equal("Lưu thay đổi", vm.TextNutThem);
             Assert.Empty(repo.SavedHocKys);
         }
 

@@ -142,10 +142,10 @@ namespace SmartStudyPlanner.Tests.Themes
         }
 
         [Theory]
-        [InlineData("DashboardPage.xaml")]
-        [InlineData("QuanLyTaskPage.xaml")]
-        public void Pages_ShowStatusWithTheSharedBadge(string page)
-            => Assert.Contains("Style=\"{StaticResource StatusBadge}\" Content=\"{Binding MucDoCanhBao}\"",
+        [InlineData("DashboardPage.xaml", "MucDoCanhBao")]
+        [InlineData("QuanLyTaskPage.xaml", "Status")]
+        public void Pages_ShowStatusWithTheSharedBadge(string page, string property)
+            => Assert.Contains($"Style=\"{{StaticResource StatusBadge}}\" Content=\"{{Binding {property}}}\"",
                 File.ReadAllText(Path.Combine(App, "Views", page)), StringComparison.Ordinal);
 
         private static void OnSta(Action action)
