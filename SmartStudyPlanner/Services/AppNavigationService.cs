@@ -25,6 +25,7 @@ namespace SmartStudyPlanner.Services
 
         public HocKy? CurrentSemester { get; private set; }
         public NavigationRequest? Current { get; private set; }
+        public IFormPage? CurrentForm => _frame?.Content as IFormPage;
         public event Action? Changed;
 
         public void Attach(Frame frame)
@@ -48,7 +49,7 @@ namespace SmartStudyPlanner.Services
 
             if (request.Page == AppPage.Tasks && Current?.Page == AppPage.Tasks && Current.SubjectId == request.SubjectId)
             {
-                if (request.TaskId is { } id) (_frame?.Content as ITaskPage)?.ShowTask(id);
+                Open(_frame?.Content, request);
                 return true;
             }
 
@@ -69,7 +70,13 @@ namespace SmartStudyPlanner.Services
             var page = _createPage(request, semester);
             _requests.Add(page, request);
             _frame?.Navigate(page);
-            if (request.TaskId is { } id) (page as ITaskPage)?.ShowTask(id);
+            Open(page, request);
+        }
+
+        private static void Open(object? page, NavigationRequest request)
+        {
+            if (page is ITaskPage tasks && (request.TaskId != null || request.Intent == TaskIntent.New))
+                tasks.Open(request.TaskId, request.Intent);
         }
 
         private bool Exists(NavigationRequest request)

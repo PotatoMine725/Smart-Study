@@ -6,11 +6,12 @@ using System;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Threading;
 
 namespace SmartStudyPlanner
 {
-    public partial class QuanLyTaskPage : Page, ITaskPage
+    public partial class QuanLyTaskPage : Page, ITaskPage, IFormPage
     {
         private QuanLyTaskViewModel _viewModel;
 
@@ -31,20 +32,35 @@ namespace SmartStudyPlanner
             PageDayRefresh.Attach(this, ServiceLocator.Get<IClock>(), LamMoiTheoNgay);
         }
 
-        public bool ShowTask(Guid taskId)
+        public bool HasDraft => _viewModel.CoNhapLieu;
+
+        public void Submit() => _viewModel.ThemTaskCommand.Execute(null);
+
+        public void Open(Guid? taskId, TaskIntent intent)
         {
             var task = _viewModel.MonHocHienTai.DanhSachTask.FirstOrDefault(t => t.MaTask == taskId);
-            if (task == null) return false;
+            if (task == null && intent != TaskIntent.New) return;
 
-            dgDanhSachTask.SelectedItem = task;
+            if (task != null) dgDanhSachTask.SelectedItem = task;
+            if (intent == TaskIntent.Edit) _viewModel.SuaTaskCommand.Execute(task);
+
             // Trang mới mở chưa có dòng nào được vẽ, nên chờ dàn trang xong rồi mới cuộn.
             Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
             {
+                if (intent != TaskIntent.Show)
+                {
+                    txtTenTask.BringIntoView();
+                    txtTenTask.Focus();
+                    return;
+                }
                 dgDanhSachTask.UpdateLayout();
                 dgDanhSachTask.ScrollIntoView(task);
-                (dgDanhSachTask.ItemContainerGenerator.ContainerFromItem(task) as FrameworkElement)?.BringIntoView();
+                if (dgDanhSachTask.ItemContainerGenerator.ContainerFromItem(task) is DataGridRow row)
+                {
+                    row.BringIntoView();
+                    row.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next));
+                }
             });
-            return true;
         }
 
         // Danh sách được nạp lại theo điểm mới nên phải chọn lại dòng đang chọn.

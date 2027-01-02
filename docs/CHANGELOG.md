@@ -4,6 +4,12 @@
 >
 > Format: one row per shipped change, newest first. Verification column shows the test count at the time of merge.
 
+## 2026-12-29 — UI/UX rollout S04: search and shortcuts
+
+| Area | Change | Verification |
+|---|---|---|
+| Search, shortcuts | Search over the semester by task name, subject or note, without marks (/ or Ctrl+K). Shortcuts: N or Ctrl+N new task, Ctrl+S save, Ctrl+Enter submit, Esc close. A result opens that task for editing | TaskSearchTests, ShellShortcutsTests, SearchViewModelTests, ShellViewModelTests, TaskNotesTests |
+
 ## 2026-12-29 — UI/UX rollout **S03**: new window frame and navigation — *display change; no schema change*
 
 | Area | Change | Verification |

@@ -5,8 +5,11 @@ namespace SmartStudyPlanner.Services
 {
     public enum AppPage { Dashboard, Subjects, Tasks, Workload, Analytics }
 
-    /// <summary>Where to go. <see cref="AppPage.Tasks"/> needs a subject; a task ID also selects that task.</summary>
-    public sealed record NavigationRequest(AppPage Page, Guid? SubjectId = null, Guid? TaskId = null);
+    public enum TaskIntent { Show, Edit, New }
+
+    /// <summary>Where to go. <see cref="AppPage.Tasks"/> needs a subject; with a task ID that task is
+    /// selected or edited, and <see cref="TaskIntent.New"/> starts an empty form.</summary>
+    public sealed record NavigationRequest(AppPage Page, Guid? SubjectId = null, Guid? TaskId = null, TaskIntent Intent = TaskIntent.Show);
 
     /// <summary>Moves between the pages of the current semester. Pages kept in history are the same
     /// objects, so their tabs, scroll position and selection are still there on the way back.</summary>
@@ -21,6 +24,9 @@ namespace SmartStudyPlanner.Services
         /// <summary>Raised after the page changed and after <see cref="NotifySemesterEdited"/>.</summary>
         event Action? Changed;
 
+        /// <summary>The form on the current page, if that page has one.</summary>
+        IFormPage? CurrentForm { get; }
+
         /// <summary>False when no semester is open or the subject is no longer in it.</summary>
         bool Navigate(NavigationRequest request);
 
@@ -34,10 +40,16 @@ namespace SmartStudyPlanner.Services
         void NotifySemesterEdited();
     }
 
-    /// <summary>A page that can bring one task into view.</summary>
+    /// <summary>A page that can bring one task into view, edit it, or start a new one.</summary>
     public interface ITaskPage
     {
-        /// <summary>False when the task is not on this page.</summary>
-        bool ShowTask(Guid taskId);
+        void Open(Guid? taskId, TaskIntent intent);
+    }
+
+    /// <summary>A page with a form that Ctrl+S and Ctrl+Enter can save.</summary>
+    public interface IFormPage
+    {
+        bool HasDraft { get; }
+        void Submit();
     }
 }
