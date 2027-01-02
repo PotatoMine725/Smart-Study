@@ -248,6 +248,7 @@ namespace SmartStudyPlanner.Services
 
                     targetDay.Tasks.Add(new ScheduledTask
                     {
+                        MaTask = item.MaTask,
                         TenTask = item.TenHienThi,
                         TenMon = item.TenMon,
                         SoPhut = item.SoPhut
