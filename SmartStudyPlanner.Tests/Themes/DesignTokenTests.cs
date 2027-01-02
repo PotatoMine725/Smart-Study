@@ -119,6 +119,16 @@ namespace SmartStudyPlanner.Tests.Themes
         [InlineData("""{ "themed": [], "fixed": [], "metrics": [ { "group": "g", "type": "Brush", "values": { "A": "1" } } ] }""", "Brush")]
         [InlineData("""{ "themed": [], "fixed": [], "metrics": [ { "group": "g", "type": "Double", "values": { "A": "8,2" } } ] }""", "8,2")]
         [InlineData("""{ "themed": [], "fixed": [], "metrics": [ { "group": "g", "type": "Thickness", "values": { "A": "wide" } } ] }""", "wide")]
+        [InlineData("""{ "themed": [""", "JSON")]
+        [InlineData("""[]""", "structure")]
+        [InlineData("""{ "themed": {}, "fixed": [], "metrics": [] }""", "themed")]
+        [InlineData("""{ "themed": [ { "colors": {} } ], "fixed": [], "metrics": [] }""", "structure")]
+        [InlineData("""{ "themed": [ { "group": "g", "colors": [] } ], "fixed": [], "metrics": [] }""", "structure")]
+        [InlineData("""{ "themed": [], "fixed": [], "metrics": [ { "group": "g", "values": { "A": "1" } } ] }""", "structure")]
+        [InlineData("""{ "themed": [], "fixed": [ { "group": "a\u0001b", "colors": { "A": "#111111" } } ], "metrics": [] }""", "Group name")]
+        [InlineData("""{ "themed": [], "themed": [], "fixed": [], "metrics": [] }""", "themed")]
+        [InlineData("""{ "themed": [ { "group": "g", "colors": { "A": { "light": "#111111", "light": "#222222", "dark": "#111111" } } } ], "fixed": [], "metrics": [] }""", "light")]
+        [InlineData("""{ "themed": [], "fixed": [], "metrics": [ { "group": "g", "type": "CornerRadius", "values": { "A": "8,2" } } ] }""", "8,2")]
         public void Generate_RejectsBadTokens_NamingTheCulprit(string json, string culprit)
             => Assert.Contains(culprit, Assert.Throws<FormatException>(() => WpfThemeGenerator.Generate(json)).Message);
     }

@@ -1,6 +1,8 @@
 <UserControl x:Class="SmartStudyPlanner.Controls.SubjectForm"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Không dùng IsDefault: nó nhận Enter của cả cửa sổ, kể cả khi đang gõ trong form khác -->
+    <UserControl.InputBindings><KeyBinding Key="Return" Command="{Binding ThemMonCommand}"/></UserControl.InputBindings>
     <StackPanel>
         <TextBlock Text="{Binding TieuDeForm}" Style="{StaticResource SectionTitle}" Margin="0,0,0,14"/>
         <Grid>
@@ -22,7 +24,7 @@
         <TextBlock Text="{Binding LoiNhap}" Style="{StaticResource FieldError}" AutomationProperties.LiveSetting="Assertive"/>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
             <Button Style="{StaticResource LineButton}" Content="Hủy" Command="{Binding DongFormCommand}" Margin="0,0,10,0"/>
-            <Button Style="{StaticResource AppPrimaryButton}" Content="{Binding TextNutThem}" Command="{Binding ThemMonCommand}" IsDefault="True"/>
+            <Button Style="{StaticResource AppPrimaryButton}" Content="{Binding TextNutThem}" Command="{Binding ThemMonCommand}"/>
         </StackPanel>
     </StackPanel>
 </UserControl>

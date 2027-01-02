@@ -204,6 +204,53 @@ namespace SmartStudyPlanner.Tests.Infrastructure.Persistence
             Assert.Equal(95, snap.TotalStudyMinutesLast30Days);
         }
 
+        /// <summary>Hạn là một ngày, nên bài đến hạn hôm nay chưa quá hạn, giống trạng thái trên các trang.</summary>
+        [Fact]
+        public async Task UserStats_TaskDueToday_IsNotOverdue()
+        {
+            var (conn, factory) = NewDb();
+            using var _ = conn;
+            var now = new DateTime(2026, 12, 29, 15, 0, 0);
+            var hocKy = new HocKy("HK1", now.Date);
+            var monHoc = new MonHoc("Toán", 3) { MaHocKy = hocKy.MaHocKy };
+            foreach (int day in new[] { -1, 0 })
+                monHoc.DanhSachTask.Add(new StudyTask("T" + day, now.Date.AddDays(day), LoaiCongViec.BaiTapVeNha, 2) { MaMonHoc = monHoc.MaMonHoc, MucDoCanhBao = "x" });
+            hocKy.DanhSachMonHoc.Add(monHoc);
+            await new SqliteHocKyRepository(factory).LuuHocKyAsync(hocKy);
+
+            var snap = await new SqliteUserStatsRepository(factory).GetSnapshotAsync(now);
+
+            Assert.Equal((1, 0.5), (snap.OverdueTaskCount, snap.MissRate));
+        }
+
+        /// <summary>Đang ở màn hình chọn học kỳ vẫn thêm bài được bằng Ctrl+N. Bấm Tiếp tục không được mở bản đã cũ,
+        /// vì lần lưu sau sẽ xóa bài vừa thêm.</summary>
+        [Fact]
+        public async Task Setup_ContinueAfterTheSemesterWasEdited_OpensAndKeepsTheEdit()
+        {
+            var (conn, factory) = NewDb();
+            using var _ = conn;
+            var repo = new SqliteHocKyRepository(factory);
+            var open = new HocKy("HK1", DateTime.Today);
+            var monHoc = new MonHoc("Toán", 3) { MaHocKy = open.MaHocKy };
+            open.DanhSachMonHoc.Add(monHoc);
+            await repo.LuuHocKyAsync(open);
+
+            HocKy? opened = null;
+            var setup = new SmartStudyPlanner.ViewModels.SetupViewModel(repo) { OnSetupCompleted = h => opened = h };
+            for (int i = 0; i < 100 && setup.HocKyDuocChon == null; i++) await Task.Delay(10);
+
+            monHoc.DanhSachTask.Add(new StudyTask("Vừa thêm", DateTime.Today, LoaiCongViec.BaiTapVeNha, 2) { MaMonHoc = monHoc.MaMonHoc, MucDoCanhBao = "x" });
+            await repo.LuuHocKyAsync(open);
+            setup.TiepTucHocKyCuCommand.Execute(null);
+            for (int i = 0; i < 100 && opened == null; i++) await Task.Delay(10);
+
+            Assert.NotNull(opened);
+            Assert.Single(opened!.DanhSachMonHoc[0].DanhSachTask);
+            await repo.LuuHocKyAsync(opened);
+            Assert.Single((await repo.LayDanhSachHocKyAsync())[0].DanhSachMonHoc[0].DanhSachTask);
+        }
+
         [Fact]
         public async Task HocKyRepository_LuuVaLayDanhSach_RoundTripVaOverwrite()
         {

@@ -141,6 +141,7 @@ namespace SmartStudyPlanner.ViewModels
         {
             if (_taskDangSua == null) return;
             (_taskDangSua.TenTask, _taskDangSua.HanChot, _taskDangSua.LoaiTask, _taskDangSua.DoKho) = _giaTriDaLuu;
+            TinhDiemVaSapXep();
         }
 
         private void GhiNhoGiaTriDaLuu(StudyTask task) => _giaTriDaLuu = (task.TenTask, task.HanChot, task.LoaiTask, task.DoKho);

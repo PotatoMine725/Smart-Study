@@ -130,6 +130,7 @@ namespace SmartStudyPlanner.ViewModels
             if (LoiNhap != null) return;
 
             bool laMonMoi = _monDangSua == null;
+            var (sua, tenCu, tinChiCu) = (_monDangSua, _monDangSua?.TenMonHoc, _monDangSua?.SoTinChi);
             if (_monDangSua == null)
             {
                 HocKyHienTai.DanhSachMonHoc.Add(new MonHoc(TenMon, tinChi));
@@ -142,7 +143,20 @@ namespace SmartStudyPlanner.ViewModels
 
             // Q-1 (owner ruling 2026-10-03): leave edit mode only once the save succeeded, so a failed
             // or fence-rejected edit is re-submitted to the same MonHoc instead of creating a new one.
-            await _hocKyRepository.LuuHocKyAsync(HocKyHienTai);
+            try
+            {
+                await _hocKyRepository.LuuHocKyAsync(HocKyHienTai);
+            }
+            catch
+            {
+                // Closing the form now must drop the edit. A rejected save has already restored the subject.
+                if (sua != null && sua.TenMonHoc == TenMon && sua.SoTinChi == tinChi)
+                {
+                    sua.TenMonHoc = tenCu!;
+                    sua.SoTinChi = tinChiCu!.Value;
+                }
+                throw;
+            }
 
             DongForm();
             Refresh();

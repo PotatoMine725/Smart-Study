@@ -46,6 +46,16 @@ namespace SmartStudyPlanner.ViewModels
         /// <summary>Các ngày có bài, theo thứ tự ngày.</summary>
         public ObservableCollection<WorkloadDay> Days { get; } = new();
 
+        /// <summary>Phần đầu của <see cref="Days"/> hiện trong lịch chi tiết. Danh sách nằm trong trang cuộn chung
+        /// nên WPF không ảo hóa được; học kỳ vài trăm bài sẽ dựng hàng nghìn phần tử nếu hiện hết ngay.</summary>
+        public ObservableCollection<WorkloadDay> ShownDays { get; } = new();
+
+        public const int DaysPerStep = 14;
+        private int _shownCount = DaysPerStep;
+
+        /// <summary>Null khi đã hiện hết.</summary>
+        [ObservableProperty] private string? xemThemText;
+
         /// <summary>
         /// Biểu đồ đang mô tả một mức sức học khác mức slider đang trỏ tới. 0.01 là chặn
         /// so-sánh-float, không phải ngưỡng: slider snap theo tick nguyên (IsSnapToTickEnabled,
@@ -112,6 +122,9 @@ namespace SmartStudyPlanner.ViewModels
                     day.Tasks.Where(p => tasks.ContainsKey(p.MaTask)).Select(p => StudyPart.Of(p, tasks[p.MaTask], today)).ToList()));
             }
 
+            ShownDays.Clear();
+            ShowDays(_shownCount);
+
             // Sau điểm này biểu đồ mới được phép đo theo mức vừa dùng.
             RenderedCapacityHours = hours;
             IsEmpty = Days.Count == 0;
@@ -119,6 +132,17 @@ namespace SmartStudyPlanner.ViewModels
             TongKet = $"Theo điểm ưu tiên · {generated.Count} ngày · {total / 60} giờ {total % 60} phút";
             BaiTreChuaXepLich = TaskStatusPresentation.LateTasksLine(tasks.Values, today);
         }
+
+        /// <summary>Hiện ít nhất <paramref name="count"/> ngày đầu.</summary>
+        public void ShowDays(int count)
+        {
+            _shownCount = Math.Max(_shownCount, count);
+            foreach (var day in Days.Skip(ShownDays.Count).Take(_shownCount - ShownDays.Count).ToList()) ShownDays.Add(day);
+            int rest = Days.Count - ShownDays.Count;
+            XemThemText = rest == 0 ? null : $"Xem thêm {Math.Min(rest, DaysPerStep)} ngày (còn {rest} ngày)";
+        }
+
+        [RelayCommand] private void XemThemNgay() => ShowDays(ShownDays.Count + DaysPerStep);
 
         /// <summary>Học ngay theo ID của bài.</summary>
         [RelayCommand]

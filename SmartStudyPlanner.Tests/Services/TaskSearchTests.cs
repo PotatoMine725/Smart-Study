@@ -56,6 +56,14 @@ namespace SmartStudyPlanner.Tests.Services
         }
 
         [Fact]
+        public void Find_RanksTheNamePhraseFirst_AlsoWithDoubledSpaces()
+        {
+            Add("Toán", "Nhỏ mà khó", 90);
+            Add("Toán", "Toán nhỏ", 10);
+            Assert.Equal("Toán nhỏ", Find("toan  nho")[0]);
+        }
+
+        [Fact]
         public void Find_KeepsTasksWithTheSameNameApart()
         {
             var a = Add("Toán", "Bài 1");

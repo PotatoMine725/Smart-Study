@@ -141,7 +141,7 @@ namespace SmartStudyPlanner.Tests.ViewModels
                     Assert.False(closed);
                     window.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
                     Assert.True(closed);
-                    Assert.Equal(savingFails ? 0 : 1, _logs.Rows.Count);
+                    Assert.Equal(savingFails ? new int[0] : new[] { 2 }, _logs.Rows.Select(r => r.SoPhutHoc));
                 }
                 catch (Exception ex) { error = ex; }
             });

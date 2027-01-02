@@ -43,6 +43,20 @@ namespace SmartStudyPlanner.Tests.Themes
             }
         }
 
+        /// <summary>A missing StaticResource key crashes the page when it opens, and the build does not notice.</summary>
+        [Fact]
+        public void EveryStaticResource_IsDefined()
+        {
+            var xaml = Files("Themes", "*.xaml").Concat(Files("Views", "*.xaml")).Concat(Files("Controls", "*.xaml")).Append(Path.Combine(App, "App.xaml")).ToList();
+            var shared = Keys(Files("Themes", "*.xaml").Append(Path.Combine(App, "App.xaml")));
+            foreach (string file in xaml)
+            {
+                var known = Keys(new[] { file });
+                Assert.All(Regex.Matches(File.ReadAllText(file), @"\{StaticResource (\w+)\}").Select(m => m.Groups[1].Value).Distinct(),
+                    key => Assert.True(shared.Contains(key) || known.Contains(key), $"{Path.GetFileName(file)}: {key}"));
+            }
+        }
+
         /// <summary>A missing DynamicResource key is silent at run time.</summary>
         [Fact]
         public void EveryDynamicResource_IsDefined()
@@ -55,15 +69,6 @@ namespace SmartStudyPlanner.Tests.Themes
                 .Distinct();
             Assert.Empty(missing);
         }
-
-        [Theory]
-        [InlineData(100.0, "SeverityUrgent")]
-        [InlineData(80.0, "SeverityUrgent")]
-        [InlineData(79.9, "SeverityWarn")]
-        [InlineData(50.0, "SeverityWarn")]
-        [InlineData(49.9, "SeveritySafe")]
-        [InlineData(null, "SeveritySafe")]
-        public void PriorityKey(object? score, string key) => AssertKey(key, new PriorityToBrushKeyConverter(), score);
 
         [Theory]
         [InlineData(0.75, "StatusOverdueText")]

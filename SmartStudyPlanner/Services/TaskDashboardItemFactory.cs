@@ -17,6 +17,13 @@ namespace SmartStudyPlanner.Services
             _riskAnalyzer = riskAnalyzer;
         }
 
+        /// <summary>The suggestion as one phrase. The engine answers with a length, with 0, or with a sentence.</summary>
+        internal static string TimeLine(string suggestion, TaskDisplayStatus status)
+        {
+            if (suggestion == "0 phút") return status == TaskDisplayStatus.Overdue ? "Chưa được xếp lịch" : "Không cần thêm giờ";
+            return suggestion.StartsWith("Đã đạt mục tiêu") ? "Đã đạt mục tiêu" : $"Cần thêm {suggestion}";
+        }
+
         /// <param name="knownRisk">Risk that was already computed. Without it the risk is computed here.</param>
         public TaskDashboardItem Create(StudyTask task, MonHoc subject, TaskDisplayStatus status, RiskAssessment? knownRisk = null)
         {
@@ -30,7 +37,7 @@ namespace SmartStudyPlanner.Services
                 DiemUuTien = task.DiemUuTien,
                 MucDoCanhBao = TaskStatusPresentation.Label(status),
                 TrangThaiHienThi = status,
-                ThoiGianGoiY = prediction.IsMLPrediction ? $"{prediction.Minutes} phút" : _engine.SuggestStudyTime(task),
+                ThoiGianGoiY = TimeLine(prediction.IsMLPrediction ? $"{prediction.Minutes} phút" : _engine.SuggestStudyTime(task), status),
                 TaskGoc = task,
                 MonHocGoc = subject,
                 IsMLPrediction = prediction.IsMLPrediction,

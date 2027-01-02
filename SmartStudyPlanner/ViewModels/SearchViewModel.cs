@@ -42,16 +42,18 @@ namespace SmartStudyPlanner.ViewModels
         public async Task OpenAsync(HocKy semester)
         {
             _semester = semester;
-            _notes = new Dictionary<Guid, string>();
+            var opening = _notes = new Dictionary<Guid, string>();
             Query = string.Empty;
             Update();
             IsOpen = true;
 
             var ids = semester.DanhSachMonHoc.SelectMany(m => m.DanhSachTask).Select(t => t.MaTask).ToList();
             var notes = await _notesRepository.GetNotesAsync(ids);
-            if (!ReferenceEquals(_semester, semester)) return;
+            if (!ReferenceEquals(_notes, opening)) return; // opened again in the meantime
             _notes = notes;
+            var selected = SelectedIndex >= 0 ? Results[SelectedIndex].TaskId : (Guid?)null;
             Update();
+            if (Results.FirstOrDefault(r => r.TaskId == selected) is { } same) SelectedIndex = Results.IndexOf(same);
         }
 
         [RelayCommand]
