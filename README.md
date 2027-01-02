@@ -27,7 +27,7 @@ The interface is in Vietnamese. The code and most of the documentation are in En
 | **Today's plan** | The Dashboard shows what to study today, the five most urgent tasks and how the semester is going. |
 | **Automatic scheduling** | Spreads work over the coming days within a daily limit of 1 to 8 hours. Long tasks are split into parts. |
 | **Priority and risk** | Scores each task by deadline, type, subject credits and difficulty, and rates its risk from Low to Critical. |
-| **Quick entry** | Paste a class announcement and the app fills in the task name, type, difficulty and deadline for you to check. |
+| **Quick entry** | Paste a class announcement and the app suggests the type, difficulty and deadline. The pasted text becomes the task name, so you can shorten it before saving. |
 | **Focus sessions** | A study timer that records your minutes and keeps the task's notes and links at hand. |
 | **Analytics** | Progress per subject, minutes per day, an activity heatmap, study streak and a productivity score. |
 | **Notes and links** | Attach notes and web links to any task. |
@@ -42,6 +42,8 @@ All models are trained and run on your computer with ML.NET.
 |---|---|---|
 | **Study time predictor** | Estimates how many minutes a task needs | Uses a formula when confidence is below 60% |
 | **Task type classifier** | Recognises exams, homework, projects and other types from text | Uses keyword rules |
+
+The study time predictor starts from synthetic data. You can retrain it on your own sessions once you have at least 50 recorded results.
 
 The app can also suggest new priority weights from your study history. This part is rule-based, and nothing changes until you accept the suggestion.
 
@@ -86,15 +88,15 @@ Debug and Release builds run from different folders, so each has its own databas
 
 ```mermaid
 flowchart LR
-    A[Parse input] --> B[Prioritize] --> C[Assess risk] --> D[Balance workload] --> E[Adapt]
-    D --> F[Daily schedule]
+    A[Parse input] --> B[Prioritize] --> C[Balance workload] --> D[Assess risk] --> E[Adapt]
+    C --> F[Daily schedule]
     E --> G[Suggestions]
 ```
 
 1. **Parse input** cleans up the text you typed.
 2. **Prioritize** gives each task a score from four weighted factors and a few urgency rules.
-3. **Assess risk** looks at deadline pressure, missing progress and drops in performance.
-4. **Balance workload** places each task on the earliest day with room, then an optimizer evens out the load without breaking the hard limits.
+3. **Balance workload** places each task on the earliest day with room, then an optimizer evens out the load without breaking the hard limits.
+4. **Assess risk** looks at deadline pressure, missing progress and drops in performance.
 5. **Adapt** compares progress with the semester calendar and suggests adjustments.
 
 ### Technology
@@ -127,7 +129,7 @@ The app is at version 1.5.0 and in active development.
 |---|---|
 | Done | Scheduling, risk analysis, analytics, focus sessions, on-device models, schedule optimizer |
 | In progress | Two-way sync between your own devices over the local network. The merge logic exists, but devices cannot connect yet |
-| Planned | Android companion app, study time predictions trained on real sessions, better deadline recognition in Vietnamese text |
+| Planned | Android companion app, better deadline recognition in Vietnamese text |
 | Under consideration | Study groups and shared tasks |
 
 The [system roadmap](docs/specs/system_roadmap.md) has the full list, and the [changelog](docs/CHANGELOG.md) records what shipped.
