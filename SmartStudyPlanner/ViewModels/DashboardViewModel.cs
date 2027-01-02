@@ -13,16 +13,14 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
-using System.Windows;
 
 namespace SmartStudyPlanner.ViewModels
 {
     public partial class DashboardViewModel : ObservableObject
     {
-        private readonly IHocKyRepository _hocKyRepository;
         private readonly IDecisionEngine _decisionEngine;
         private readonly IWorkloadService _workloadService;
-        private readonly IRiskAnalyzer _riskAnalyzer;
+        private readonly TaskDashboardItemFactory _items;
         private readonly IPipelineOrchestrator _pipelineOrchestrator;
         private readonly IStudyTelemetry _telemetry;
         private readonly IStreakManager _streak;
@@ -36,26 +34,34 @@ namespace SmartStudyPlanner.ViewModels
             TaskDisplayStatus.Safe, TaskDisplayStatus.Done
         };
 
-        [ObservableProperty] private string tieuDe;
-        [ObservableProperty] private string thongKe;
         [ObservableProperty] private ObservableCollection<TaskDashboardItem> top5Task = new();
         [ObservableProperty] private ObservableCollection<StatusSegment> trangThaiSegments = new();
         [ObservableProperty] private ObservableCollection<SubjectTimeProgress> tienDoThoiGian = new();
         [ObservableProperty] private double maxThoiGian = 1;
         [ObservableProperty] private ObservableCollection<SubjectWorkload> khoiLuongMonHoc = new();
         [ObservableProperty] private int maxKhoiLuong = 1;
-        [ObservableProperty] private string chuoiStreak;
-        [ObservableProperty] private ObservableCollection<ScheduledTask> lichHocHomNay = new();
-        [ObservableProperty] private string tieuDeLichHomNay;
-        [ObservableProperty] private ObservableCollection<AdaptationSuggestion> adaptationItems = new();
-        [ObservableProperty] private bool isLoading;
+
+        /// <summary>Phần học đầu tiên của hôm nay. Null khi hôm nay trống.</summary>
+        [ObservableProperty] private StudyPart? phanTiepTheo;
+        [ObservableProperty] private bool coPhanConLai;
+        [ObservableProperty] private string soBaiHomNay = "0 bài";
+        [ObservableProperty] private string soPhutHomNay = "0 phút";
+        [ObservableProperty] private string chuoiNgayHoc = string.Empty;
+        [ObservableProperty] private string tomTatAnToan = string.Empty;
+
+        /// <summary>Null khi không có bài nào trễ quá 3 ngày.</summary>
+        [ObservableProperty] private string? baiTreChuaXepLich;
+        [ObservableProperty] private bool coDuDoanAi;
+        [ObservableProperty] private bool khongCoTop5;
         [ObservableProperty] private bool hasData;
         [ObservableProperty] private bool hasError;
         [ObservableProperty] private string emptyStateMessage = "Chưa có dữ liệu để hiển thị.";
 
-        public int SoTaskHomNay => LichHocHomNay?.Count ?? 0;
+        public ObservableCollection<StudyPart> PhanConLai { get; } = new();
+        public ObservableCollection<SubjectAdvice> GoiYThichNghi { get; } = new();
 
-        public bool HasAdaptations => AdaptationItems.Count > 0;
+        /// <summary>Vòng tròn an toàn: số bài an toàn trong Top 5, phần còn lại để trống.</summary>
+        public ObservableCollection<StatusSegment> VongAnToan { get; } = new();
 
         public string TyLeAnToanTop5Text
         {
@@ -68,8 +74,13 @@ namespace SmartStudyPlanner.ViewModels
             }
         }
 
-        public Action? OnNavigateToMonHoc { get; set; }
-        public Action<Guid, Guid>? OnNavigateToTask { get; set; } // mã môn, mã bài
+        public Action<NavigationRequest>? OnNavigate { get; set; }
+        public Action<Guid>? OnOpenTask { get; set; }
+        public Action? OnNewTask { get; set; }
+        public Action<string>? OnNotice { get; set; }
+
+        /// <summary>Test thay phần mở cửa sổ học.</summary>
+        public StudyStarter Starter { get; }
 
         public DashboardViewModel(HocKy hocKy)
             : this(hocKy,
@@ -87,14 +98,14 @@ namespace SmartStudyPlanner.ViewModels
         public DashboardViewModel(HocKy hocKy, IHocKyRepository hocKyRepository, IDecisionEngine decisionEngine, IWorkloadService workloadService, IRiskAnalyzer riskAnalyzer, IPipelineOrchestrator pipelineOrchestrator, IStudyTelemetry telemetry, IStreakManager streak, IClock? clock = null)
         {
             _hocKyHienTai = hocKy;
-            _hocKyRepository = hocKyRepository;
             _decisionEngine = decisionEngine;
             _workloadService = workloadService;
-            _riskAnalyzer = riskAnalyzer;
+            _items = new TaskDashboardItemFactory(decisionEngine, riskAnalyzer);
             _pipelineOrchestrator = pipelineOrchestrator;
             _telemetry = telemetry;
             _streak = streak;
             _clock = clock ?? new SystemClock();
+            Starter = new StudyStarter(hocKyRepository, _items, telemetry, _clock);
             LoadDuLieuDashboard();
         }
 
@@ -103,9 +114,20 @@ namespace SmartStudyPlanner.ViewModels
 
         private void ApplyAdaptations(IReadOnlyList<AdaptationSuggestion> adaptations)
         {
-            AdaptationItems.Clear();
-            foreach (var a in adaptations.Take(5)) AdaptationItems.Add(a);
+            GoiYThichNghi.Clear();
+            foreach (var a in adaptations.Take(5))
+            {
+                var subject = _hocKyHienTai.DanhSachMonHoc.FirstOrDefault(m => m.MaMonHoc == a.MaMonHoc);
+                if (subject != null) GoiYThichNghi.Add(new SubjectAdvice(subject.MaMonHoc, subject.TenMonHoc, NoiDungGoiY(a)));
+            }
         }
+
+        private static string NoiDungGoiY(AdaptationSuggestion a) => a.RuleKey switch
+        {
+            "progress_below_expected" => "Tiến độ chậm hơn dự kiến. Ưu tiên các bài còn lại của môn này.",
+            "milestone_exceeded" => "Đã hoàn thành các bài. Có thể giảm tải cho môn này.",
+            _ => a.Message
+        };
 
         public void LoadDuLieuDashboard() => TinhLaiDashboard(laMotLanMo: true);
 
@@ -113,10 +135,8 @@ namespace SmartStudyPlanner.ViewModels
         {
             try
             {
-                IsLoading = true;
                 HasError = false;
                 EmptyStateMessage = "Chưa có dữ liệu để hiển thị.";
-                TieuDe = $"TỔNG QUAN - {_hocKyHienTai.Ten.ToUpper()}";
                 if (laMotLanMo)
                     _telemetry.Track("dashboard_open", new Dictionary<string, string> { ["semester"] = _hocKyHienTai.Ten });
 
@@ -136,7 +156,7 @@ namespace SmartStudyPlanner.ViewModels
                 var summary = BuildDashboardSummary(pipelineResult, now.Date);
                 ApplySummary(summary);
                 ApplyChartData(summary);
-                ApplySchedule(summary.ScheduleDay);
+                ApplySchedule(summary.ScheduleDay, now.Date);
                 ApplyAdaptations(pipelineResult.Adaptations);
                 ApplyStreak();
 
@@ -152,19 +172,15 @@ namespace SmartStudyPlanner.ViewModels
             }
             finally
             {
-                IsLoading = false;
-                OnPropertyChanged(nameof(SoTaskHomNay));
                 OnPropertyChanged(nameof(TyLeAnToanTop5Text));
-                OnPropertyChanged(nameof(HasAdaptations));
             }
         }
 
         private DashboardSummary BuildDashboardSummary(PipelineExecutionResult pipelineResult, DateTime today)
         {
-            var todaySchedule = pipelineResult.Schedule.FirstOrDefault();
+            var todaySchedule = pipelineResult.Schedule.FirstOrDefault(d => d.Date.Date == today);
             var riskById = pipelineResult.RiskReport.ToDictionary(r => r.TaskId);
 
-            int tongSoMon = _hocKyHienTai.DanhSachMonHoc.Count;
             var topTasks = new List<TaskDashboardItem>();
             var monLabels = new List<string>();
             var taskCounts = new List<int>();
@@ -191,32 +207,7 @@ namespace SmartStudyPlanner.ViewModels
 
                     if (status != TaskDisplayStatus.Done)
                     {
-                        var risk = riskById.TryGetValue(task.MaTask, out var cached)
-                            ? cached
-                            : _riskAnalyzer.Assess(task, mon); // fallback: pipeline was skipped
-                        var prediction = _decisionEngine.PredictStudyMinutes(task, mon);
-                        bool isMl = prediction.IsMLPrediction;
-                        topTasks.Add(new TaskDashboardItem
-                        {
-                            TenMonHoc = mon.TenMonHoc,
-                            TenTask = task.TenTask,
-                            HanChot = task.HanChot,
-                            DiemUuTien = task.DiemUuTien,
-                            MucDoCanhBao = TaskStatusPresentation.Label(status),
-                            TrangThaiHienThi = status,
-                            ThoiGianGoiY = isMl ? $"{prediction.Minutes} phút" : _decisionEngine.SuggestStudyTime(task),
-                            TaskGoc = task,
-                            MonHocGoc = mon,
-                            IsMLPrediction = isMl,
-                            // DFD-9a: log what was predicted, on BOTH branches. On the rejected branch
-                            // (confidence < 0.6) the predictor returns the formula estimate with
-                            // IsMLPrediction=false — that population is exactly the one needed to tell
-                            // whether the threshold sits in the right place, so it must not be dropped.
-                            PredictedMinutes = prediction.Minutes,
-                            Confidence = prediction.Confidence,
-                            MucDoRuiRo = risk.DisplayLabel,
-                            RiskScore = risk.Score
-                        });
+                        topTasks.Add(_items.Create(task, mon, status, riskById.GetValueOrDefault(task.MaTask)));
                     }
                 }
 
@@ -227,8 +218,6 @@ namespace SmartStudyPlanner.ViewModels
 
             var top5 = topTasks.OrderByDescending(t => t.DiemUuTien).Take(5).ToList();
             return new DashboardSummary(
-                tongSoMon,
-                topTasks.Count,
                 top5,
                 monLabels,
                 taskCounts,
@@ -240,9 +229,16 @@ namespace SmartStudyPlanner.ViewModels
 
         private void ApplySummary(DashboardSummary summary)
         {
-            ThongKe = $"Bạn đang quản lý {summary.TotalSubjects} môn học và có {summary.TotalOpenTasks} deadline chưa hoàn thành.";
             Top5Task.Clear();
             foreach (var item in summary.TopTasks) Top5Task.Add(item);
+            KhongCoTop5 = summary.TopTasks.Count == 0;
+            CoDuDoanAi = summary.TopTasks.Any(t => t.IsMLPrediction);
+
+            int safe = summary.TopTasks.Count(t => t.TrangThaiHienThi == TaskDisplayStatus.Safe);
+            TomTatAnToan = $"{safe}/{summary.TopTasks.Count} bài ưu tiên ở mức an toàn";
+            VongAnToan.Clear();
+            VongAnToan.Add(new StatusSegment(nameof(TaskDisplayStatus.Safe), "An toàn", safe));
+            VongAnToan.Add(new StatusSegment(Controls.DonutChart.TrackKey, string.Empty, summary.TopTasks.Count - safe));
         }
 
         private void ApplyChartData(DashboardSummary summary)
@@ -278,59 +274,84 @@ namespace SmartStudyPlanner.ViewModels
             if (MaxKhoiLuong <= 0) MaxKhoiLuong = 1;
         }
 
-        private void ApplySchedule(ScheduleDay? todaySchedule)
+        private void ApplySchedule(ScheduleDay? homNay, DateTime today)
         {
-            LichHocHomNay.Clear();
-            if (todaySchedule?.Tasks.Count > 0)
-            {
-                foreach (var task in todaySchedule.Tasks) LichHocHomNay.Add(task);
-                TieuDeLichHomNay = $"🎯 KẾ HOẠCH HỌC TẬP HÔM NAY ({todaySchedule.TotalMinutes} phút)";
-            }
-            else
-            {
-                TieuDeLichHomNay = "🎯 KẾ HOẠCH HỌC TẬP HÔM NAY (Không có lịch học tự động hôm nay)";
-            }
+            var baiTheoId = _hocKyHienTai.DanhSachMonHoc.SelectMany(m => m.DanhSachTask).ToDictionary(t => t.MaTask);
+            var phan = new List<StudyPart>();
+            foreach (var p in homNay?.Tasks ?? new List<ScheduledTask>())
+                if (baiTheoId.TryGetValue(p.MaTask, out var bai))
+                    phan.Add(new StudyPart(p.MaTask, p.TenTask, p.TenMon, p.ThoiGianHienThi, $"Hạn {bai.HanChot:dd'/'MM}",
+                        TaskStatusPresentation.Label(TaskStatusEvaluator.Evaluate(bai, today))));
+
+            PhanTiepTheo = phan.FirstOrDefault();
+            PhanConLai.Clear();
+            foreach (var p in phan.Skip(1)) PhanConLai.Add(p);
+            CoPhanConLai = PhanConLai.Count > 0;
+            SoBaiHomNay = $"{phan.Select(p => p.TaskId).Distinct().Count()} bài";
+            SoPhutHomNay = $"{homNay?.TotalMinutes ?? 0} phút";
+
+            int tre = baiTheoId.Values.Count(t => TaskStatusEvaluator.IsTooLateToSchedule(t, today));
+            BaiTreChuaXepLich = tre == 0 ? null : $"{tre} bài trễ quá 3 ngày chưa được xếp lịch";
         }
 
-        private void ApplyStreak()
-        {
-            var dataStreak = _streak.GetCurrentStreak();
-            ChuoiStreak = $"🔥 {dataStreak.StreakCount} Ngày";
-        }
+        private void ApplyStreak() => ChuoiNgayHoc = $"Chuỗi {_streak.GetCurrentStreak().StreakCount} ngày học";
 
         private static string TruncateLabel(string label)
         {
             return label.Length > 15 ? label[..12] + "..." : label;
         }
 
+        /// <summary>Học ngay. Chỉ dùng ID: tên có thể trùng và có thể kèm "(Phần n)".</summary>
         [RelayCommand]
-        private void MoQuanLyMonHoc() => OnNavigateToMonHoc?.Invoke();
-
-        [RelayCommand]
-        private void DiToiTask(TaskDashboardItem taskDuocChon)
+        private async Task HocNgay(Guid maTask)
         {
-            if (taskDuocChon == null) return;
-            _telemetry.Track("dashboard_click_goto_task", new Dictionary<string, string> { ["task"] = taskDuocChon.TenTask });
-            OnNavigateToTask?.Invoke(taskDuocChon.MonHocGoc.MaMonHoc, taskDuocChon.TaskGoc.MaTask);
+            bool daMo;
+            try
+            {
+                daMo = await Starter.StartAsync(_hocKyHienTai, maTask);
+            }
+            finally
+            {
+                LamMoiTheoNgay();
+            }
+            if (!daMo) BaoLichCu();
         }
 
         [RelayCommand]
-        private async Task MoFocusMode(TaskDashboardItem taskDuocChon)
+        private void XemChiTiet(Guid maTask)
         {
-            if (taskDuocChon == null) return;
-            _telemetry.Track("focus_start", new Dictionary<string, string> { ["task"] = taskDuocChon.TenTask });
-            var focusWin = new Views.FocusWindow(taskDuocChon);
-            focusWin.ShowDialog();
-            await _hocKyRepository.LuuHocKyAsync(_hocKyHienTai);
-            LoadDuLieuDashboard();
+            if (TimMon(maTask) != null) OnOpenTask?.Invoke(maTask);
+            else
+            {
+                LamMoiTheoNgay();
+                BaoLichCu();
+            }
         }
 
         [RelayCommand]
-        private void ToggleTheme() => Services.ThemeManager.ToggleTheme();
+        private void DiToiTask(Guid maTask)
+        {
+            var mon = TimMon(maTask);
+            if (mon == null) return;
+            _telemetry.Track("dashboard_click_goto_task", new Dictionary<string, string>
+            {
+                ["task"] = mon.DanhSachTask.First(t => t.MaTask == maTask).TenTask
+            });
+            OnNavigate?.Invoke(new NavigationRequest(AppPage.Tasks, mon.MaMonHoc, maTask));
+        }
+
+        private MonHoc? TimMon(Guid maTask) => _hocKyHienTai.DanhSachMonHoc.FirstOrDefault(m => m.DanhSachTask.Any(t => t.MaTask == maTask));
+
+        private void BaoLichCu() => OnNotice?.Invoke("Bài này đã thay đổi. Lịch vừa được cập nhật.");
+
+        [RelayCommand] private void ThemBai() => OnNewTask?.Invoke();
+        [RelayCommand] private void XemLich() => OnNavigate?.Invoke(new NavigationRequest(AppPage.Workload));
+        [RelayCommand] private void XemTatCa() => OnNavigate?.Invoke(new NavigationRequest(AppPage.Tasks, Filter: TaskFilter.Open));
+        [RelayCommand] private void XemQuaHan() => OnNavigate?.Invoke(new NavigationRequest(AppPage.Tasks, Filter: TaskFilter.Overdue));
+        [RelayCommand] private void MoMon(Guid maMon) => OnNavigate?.Invoke(new NavigationRequest(AppPage.Tasks, maMon));
+        [RelayCommand] private void ThuLai() => LamMoiTheoNgay();
 
         private sealed record DashboardSummary(
-            int TotalSubjects,
-            int TotalOpenTasks,
             IReadOnlyList<TaskDashboardItem> TopTasks,
             IReadOnlyList<string> SubjectLabels,
             IReadOnlyList<int> TaskCounts,

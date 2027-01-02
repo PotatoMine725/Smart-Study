@@ -13,8 +13,8 @@ namespace SmartStudyPlanner.Controls
         // ─── ring geometry constants ──────────────────────────────────────────
         private const double Cx              = 80;
         private const double Cy              = 80;
-        private const double R               = 60;
-        private const double RingThickness   = 22;
+        private const double R               = 70;
+        private const double RingThickness   = 13;
         private const double GapRad          = 0.04;   // ~2.3° gap between segments
 
         // ─── dependency property ──────────────────────────────────────────────
@@ -29,6 +29,30 @@ namespace SmartStudyPlanner.Controls
         {
             get => (IEnumerable<StatusSegment>?)GetValue(SegmentsProperty);
             set => SetValue(SegmentsProperty, value);
+        }
+
+        /// <summary>Key of the part of the ring that stays empty.</summary>
+        public const string TrackKey = "Track";
+
+        /// <summary>Text in the middle. Without it the total is shown.</summary>
+        public static readonly System.Windows.DependencyProperty CenterTextProperty =
+            System.Windows.DependencyProperty.Register(nameof(CenterText), typeof(string), typeof(DonutChart),
+                new System.Windows.PropertyMetadata(null, (d, _) => ((DonutChart)d).RenderArcs()));
+
+        public string? CenterText
+        {
+            get => (string?)GetValue(CenterTextProperty);
+            set => SetValue(CenterTextProperty, value);
+        }
+
+        public static readonly System.Windows.DependencyProperty CaptionProperty =
+            System.Windows.DependencyProperty.Register(nameof(Caption), typeof(string), typeof(DonutChart),
+                new System.Windows.PropertyMetadata(string.Empty));
+
+        public string Caption
+        {
+            get => (string)GetValue(CaptionProperty);
+            set => SetValue(CaptionProperty, value);
         }
 
         public DonutChart()
@@ -62,7 +86,7 @@ namespace SmartStudyPlanner.Controls
             var active = all.Where(s => s.Count > 0).ToList();
             int total  = active.Sum(s => s.Count);
 
-            TotalLabel.Text = total.ToString();
+            TotalLabel.Text = CenterText ?? total.ToString();
 
             if (total == 0)
             {
@@ -145,6 +169,6 @@ namespace SmartStudyPlanner.Controls
             ArcCanvas.Children.Add(e);
         }
 
-        private static string BrushKey(string key) => Services.TaskStatusPresentation.BrushKey(key);
+        private static string BrushKey(string key) => key == TrackKey ? "BorderColor" : Services.TaskStatusPresentation.BrushKey(key);
     }
 }

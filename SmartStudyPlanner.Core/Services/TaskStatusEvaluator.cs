@@ -28,6 +28,10 @@ namespace SmartStudyPlanner.Services
             return TaskDisplayStatus.Safe;
         }
 
+        /// <summary>Bài chưa xong trễ quá 3 ngày. Điểm của nó là 0 (UrgencyRule) nên lịch bỏ qua nó.</summary>
+        public static bool IsTooLateToSchedule(StudyTask task, DateTime today)
+            => task.TrangThai != StudyTaskStatus.HoanThanh && (today.Date - task.HanChot.Date).Days > 3;
+
         public static TaskDisplayStatus Evaluate(StudyTask task, DateTime today)
             => Evaluate(task.TrangThai == StudyTaskStatus.HoanThanh, task.HanChot, task.DiemUuTien, today);
     }

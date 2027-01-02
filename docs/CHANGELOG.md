@@ -4,6 +4,12 @@
 >
 > Format: one row per shipped change, newest first. Verification column shows the test count at the time of merge.
 
+## 2026-12-29 — UI/UX rollout S08: dashboard
+
+| Area | Change | Verification |
+|---|---|---|
+| Dashboard | New order: today's plan, the remaining parts of today, Top 5, charts, with overview, status and advice at the side (one column under 850 px). "Học ngay" opens the study window by task ID with the clock running. "Chi tiết" opens the side panel. Tasks more than 3 days late, which the scheduler skips, are counted and lead to the overdue list. A session started outside the Top 5 still logs its prediction | DashboardPlanTests, OverdueStatusTests, OverdueStatusXamlTests, DashboardViewModelPredictionCarryTests |
+
 ## 2026-12-29 — UI/UX rollout S06: add and edit panel
 
 | Area | Change | Verification |

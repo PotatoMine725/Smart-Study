@@ -54,6 +54,7 @@ namespace SmartStudyPlanner.Services.Pipeline.Stages
                     {
                         suggestions.Add(new AdaptationSuggestion
                         {
+                            MaMonHoc = g.First().MaMonHoc,
                             RuleKey = "progress_below_expected",
                             Message = $"{tenMonHoc}: progress thấp hơn expected progress, nên tăng priority cho tasks còn lại.",
                             SuggestedPriorityDelta = 0.1,
@@ -65,6 +66,7 @@ namespace SmartStudyPlanner.Services.Pipeline.Stages
                     {
                         suggestions.Add(new AdaptationSuggestion
                         {
+                            MaMonHoc = g.First().MaMonHoc,
                             RuleKey = "milestone_exceeded",
                             Message = $"{tenMonHoc}: đã hoàn thành milestone, có thể giảm workload kế tiếp.",
                             SuggestedPriorityDelta = 0,
