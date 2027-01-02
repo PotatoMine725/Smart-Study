@@ -22,6 +22,22 @@ namespace TokenGen
         /// <exception cref="FormatException">The tokens are incomplete or invalid; the message names the entry.</exception>
         public static IReadOnlyDictionary<string, string> Generate(string json)
         {
+            try
+            {
+                return GenerateFiles(json);
+            }
+            catch (JsonException e)
+            {
+                throw new FormatException($"Invalid JSON: {e.Message}", e);
+            }
+            catch (Exception e) when (e is InvalidOperationException or KeyNotFoundException)
+            {
+                throw new FormatException($"Unexpected structure: {e.Message}", e);
+            }
+        }
+
+        private static Dictionary<string, string> GenerateFiles(string json)
+        {
             using var document = JsonDocument.Parse(json);
             var seen = new HashSet<string>();
             var themed = ReadGroups(document.RootElement, "themed", "colors", seen);
@@ -42,6 +58,8 @@ namespace TokenGen
         {
             if (!root.TryGetProperty(section, out var groups))
                 throw new FormatException($"Missing section \"{section}\".");
+            if (groups.ValueKind != JsonValueKind.Array)
+                throw new FormatException($"Section \"{section}\" must be a list of groups.");
 
             var result = new List<(JsonElement, List<JsonProperty>)>();
             foreach (var group in groups.EnumerateArray())
@@ -49,6 +67,8 @@ namespace TokenGen
                 string name = group.GetProperty("group").GetString() ?? string.Empty;
                 if (name.Contains("--")) // not allowed inside an XML comment
                     throw new FormatException($"Group name \"{name}\" must not contain \"--\".");
+                if (name.Any(char.IsControl)) // not valid in XML
+                    throw new FormatException($"Group name \"{name}\" must not contain control characters.");
 
                 var entries = group.GetProperty(entriesName).EnumerateObject().ToList();
                 foreach (var entry in entries)

@@ -26,3 +26,9 @@ catch (FormatException e)
     Console.Error.WriteLine($"design-tokens.json: {e.Message}");
     return 1;
 }
+catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+{
+    // Every file is generated before the first write, so a second run repairs a half-written set.
+    Console.Error.WriteLine($"Could not write all theme files: {e.Message} Fix the cause, then run TokenGen again.");
+    return 1;
+}
