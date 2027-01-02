@@ -25,12 +25,6 @@
             <Button Content="← Quay lại Dashboard" Style="{StaticResource WsBackButton}"
                     Command="{Binding QuayLaiCommand}" Margin="0,0,0,14"/>
 
-            <!-- eyebrow header -->
-            <TextBlock Text="MÔN HỌC" Style="{StaticResource WsEyebrow}"/>
-            <TextBlock Text="{Binding TieuDe}" Style="{StaticResource WsPageTitle}"/>
-            <TextBlock Text="Mỗi môn một màu nhận diện cố định. Bấm Tasks để mở workspace deadline của môn."
-                       Style="{StaticResource WsSubText}" Margin="0,5,0,20"/>
-
             <!-- add subject -->
             <Border Style="{StaticResource WsPanel}" Margin="0,0,0,20" Padding="16">
                 <StackPanel>

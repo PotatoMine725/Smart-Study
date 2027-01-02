@@ -42,6 +42,16 @@ namespace SmartStudyPlanner.Services
 
         private static ServiceProvider BuildProvider() => BuildServices(ScheduleOptimizerEnabled).BuildServiceProvider();
 
+        private static System.Windows.Controls.Page CreatePage(NavigationRequest request, SmartStudyPlanner.Models.HocKy semester)
+            => request.Page switch
+            {
+                AppPage.Subjects => new QuanLyMonHocPage(semester),
+                AppPage.Tasks => new QuanLyTaskPage(semester, semester.DanhSachMonHoc.First(m => m.MaMonHoc == request.SubjectId)),
+                AppPage.Workload => new SmartStudyPlanner.Views.WorkloadBalancerPage(semester),
+                AppPage.Analytics => new AnalyticsPage(semester),
+                _ => new DashboardPage(semester)
+            };
+
         /// <summary>The production registrations. Internal so a test can check them without starting the app.</summary>
         internal static ServiceCollection BuildServices(bool scheduleOptimizerEnabled)
         {
@@ -75,6 +85,10 @@ namespace SmartStudyPlanner.Services
                 new StudyTimeTrainingDataSource(sp.GetRequiredService<IStudyTimeOutcomeLogRepository>()));
 
             services.AddSingleton<IClock, SystemClock>();
+
+            services.AddSingleton(_ => new AppNavigationService(CreatePage, () => new SetupPage()));
+            services.AddSingleton<INavigationService>(sp => sp.GetRequiredService<AppNavigationService>());
+            services.AddSingleton<SmartStudyPlanner.ViewModels.ShellViewModel>();
 
             // Streak: store I/O tách khỏi luật streak (test seam). Production ghi đúng
             // BaseDirectory/streak_data.json như bản static cũ; test inject InMemoryStreakStore.

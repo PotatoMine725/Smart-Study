@@ -40,8 +40,6 @@
 
             <!-- ─────────── HEADER ─────────── -->
             <StackPanel Margin="0,0,0,18">
-                <TextBlock Text="CÂN BẰNG TẢI" Style="{StaticResource WbEyebrow}"/>
-                <TextBlock Text="Trợ lý xếp lịch tự động" Style="{StaticResource WbPageTitle}"/>
                 <TextBlock Text="Tự động xếp các bài tập chưa hoàn thành vào những ngày tới — theo điểm ưu tiên và sức học mỗi ngày của bạn."
                            Style="{StaticResource WbSubText}" MaxWidth="560" HorizontalAlignment="Left"/>
             </StackPanel>

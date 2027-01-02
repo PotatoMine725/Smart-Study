@@ -4,7 +4,6 @@ using SmartStudyPlanner.Services.Strategies;
 using SmartStudyPlanner.ViewModels;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Navigation;
 
 namespace SmartStudyPlanner
 {
@@ -22,15 +21,10 @@ namespace SmartStudyPlanner
             _viewModel = new DashboardViewModel(hocKy);
 
             // 2. Lắng nghe tiếng hét chuyển trang từ ViewModel
-            _viewModel.OnNavigateToMonHoc = (hk) =>
-            {
-                NavigationService.Navigate(new QuanLyMonHocPage(hk));
-            };
-
-            _viewModel.OnNavigateToTask = (hk, mh) =>
-            {
-                NavigationService.Navigate(new QuanLyTaskPage(hk, mh));
-            };
+            var navigation = ServiceLocator.Get<INavigationService>();
+            _viewModel.OnNavigateToMonHoc = () => navigation.Navigate(new NavigationRequest(AppPage.Subjects));
+            _viewModel.OnNavigateToTask = (subjectId, taskId) =>
+                navigation.Navigate(new NavigationRequest(AppPage.Tasks, subjectId, taskId));
 
             // 3. Gắn não vào Giao diện
             this.DataContext = _viewModel;

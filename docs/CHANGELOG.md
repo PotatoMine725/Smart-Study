@@ -4,6 +4,12 @@
 >
 > Format: one row per shipped change, newest first. Verification column shows the test count at the time of merge.
 
+## 2026-12-29 — UI/UX rollout **S03**: new window frame and navigation — *display change; no schema change*
+
+| Area | Change | Verification |
+|---|---|---|
+| S03 ([plan](plans/2026-12-29-wpf-ui-ux-rollout.md) Phase 2) | The sidebar lists the subjects with their task counts and opens a task list in one click. It shrinks to icons below 1100 px, and the window can be 680×480. "Lưu tiến trình" works on every page. Clicking the semester saves it and returns to Setup. Pages move through `INavigationService`; "Đi tới" on the Dashboard selects the task itself, by ID | 14 new tests; the real window rendered at 1280×860 and 680×480 in both themes |
+
 ## 2026-12-29 — UI/UX rollout **S02**: the 29/12 colours in both themes, shared component styles — *display change; no schema change*
 
 | Area | Change | Verification |

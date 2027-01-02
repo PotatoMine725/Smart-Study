@@ -1,7 +1,7 @@
 ﻿using SmartStudyPlanner.Models;
+using SmartStudyPlanner.Services;
 using SmartStudyPlanner.ViewModels;
 using System.Windows.Controls;
-using System.Windows.Navigation;
 
 namespace SmartStudyPlanner
 {
@@ -15,16 +15,20 @@ namespace SmartStudyPlanner
 
             _viewModel = new QuanLyMonHocViewModel(hocKyTruyenSang);
 
+            var navigation = ServiceLocator.Get<INavigationService>();
+
             // 1. Lắng nghe chuyển trang
-            _viewModel.OnGoBack = () => NavigationService.GoBack();
+            _viewModel.OnGoBack = navigation.GoBack;
 
             _viewModel.OnNavigateToTask = (hk, mh) =>
-            {
-                NavigationService.Navigate(new QuanLyTaskPage(hk, mh));
-            };
+                navigation.Navigate(new NavigationRequest(AppPage.Tasks, mh.MaMonHoc));
 
             // 2. Lắng nghe lệnh vẽ lại bảng khi sửa dữ liệu
-            _viewModel.OnRefreshGrid = () => dgDanhSachMon.Items.Refresh();
+            _viewModel.OnRefreshGrid = () =>
+            {
+                dgDanhSachMon.Items.Refresh();
+                navigation.NotifySemesterEdited(); // tên môn không tự báo thay đổi
+            };
 
             // 3. Loa thông báo (vd: cảnh báo trùng môn học ở prevent-at-source)
             _viewModel.OnThongBao = msg =>

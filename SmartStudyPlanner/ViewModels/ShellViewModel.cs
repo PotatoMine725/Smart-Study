@@ -1,0 +1,146 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Collections.Specialized;
+using System.Linq;
+using System.Threading.Tasks;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using SmartStudyPlanner.Infrastructure.Persistence.Repositories;
+using SmartStudyPlanner.Models;
+using SmartStudyPlanner.Services;
+using SmartStudyPlanner.Services.Strategies;
+
+namespace SmartStudyPlanner.ViewModels
+{
+    /// <summary>One subject in the sidebar.</summary>
+    public partial class SidebarSubject : ObservableObject
+    {
+        public SidebarSubject(Guid id) => Id = id;
+
+        public Guid Id { get; }
+
+        [ObservableProperty] private string name = string.Empty;
+        [ObservableProperty] private int taskCount;
+        [ObservableProperty] private bool isActive;
+    }
+
+    /// <summary>The frame around every page: sidebar, page title, saving and changing semester.</summary>
+    public partial class ShellViewModel : ObservableObject
+    {
+        private readonly INavigationService _navigation;
+        private readonly IHocKyRepository _repository;
+        private readonly IClock _clock;
+        private readonly List<INotifyCollectionChanged> _watched = new();
+
+        [ObservableProperty]
+        [NotifyCanExecuteChangedFor(nameof(OpenPageCommand), nameof(OpenSubjectCommand), nameof(SaveCommand), nameof(ChangeSemesterCommand))]
+        private bool hasSemester;
+
+        [ObservableProperty] private string semesterName = "Chưa chọn học kỳ";
+        [ObservableProperty] private string semesterSummary = string.Empty;
+        [ObservableProperty] private string pageTitle = string.Empty;
+        [ObservableProperty] private string pageSubtitle = string.Empty;
+
+        /// <summary>The highlighted sidebar page. Null while one subject is highlighted instead.</summary>
+        [ObservableProperty] private AppPage? activePage;
+
+        /// <summary>The window is narrow: the sidebar shows icons only.</summary>
+        [ObservableProperty] private bool isCompact;
+
+        /// <summary>Short confirmation at the bottom of the window. The window clears it after a while.</summary>
+        [ObservableProperty] private string? notice;
+
+        public ObservableCollection<SidebarSubject> Subjects { get; } = new();
+
+        public ShellViewModel(INavigationService navigation, IHocKyRepository repository, IClock clock)
+        {
+            _navigation = navigation;
+            _repository = repository;
+            _clock = clock;
+            _navigation.Changed += Refresh;
+        }
+
+        [RelayCommand(CanExecute = nameof(HasSemester))]
+        private void OpenPage(AppPage page) => _navigation.Navigate(new NavigationRequest(page));
+
+        [RelayCommand(CanExecute = nameof(HasSemester))]
+        private void OpenSubject(SidebarSubject subject)
+            => _navigation.Navigate(new NavigationRequest(AppPage.Tasks, subject.Id));
+
+        [RelayCommand(CanExecute = nameof(HasSemester))]
+        private async Task Save()
+        {
+            await _repository.LuuHocKyAsync(_navigation.CurrentSemester!);
+            Notice = null; // saving twice shows the message twice
+            Notice = "Đã lưu tiến trình.";
+        }
+
+        /// <summary>Setup reloads semesters from the database, so what is in memory is saved first.</summary>
+        [RelayCommand(CanExecute = nameof(HasSemester))]
+        private async Task ChangeSemester()
+        {
+            await _repository.LuuHocKyAsync(_navigation.CurrentSemester!);
+            _navigation.OpenSetup();
+        }
+
+        /// <summary>Reads everything again from the semester. Cheap, so callers need not say what changed.</summary>
+        public void Refresh()
+        {
+            var semester = _navigation.CurrentSemester;
+            var current = _navigation.Current;
+            Watch(semester);
+            HasSemester = semester != null;
+            ActivePage = current == null || current.Page == AppPage.Tasks ? null : current.Page;
+            if (semester == null) return;
+
+            var subjects = semester.DanhSachMonHoc.Where(m => !m.IsDeleted).ToList();
+            int tasks = subjects.Sum(CountTasks);
+            SemesterName = semester.Ten;
+            SemesterSummary = $"{subjects.Count} môn · {tasks} bài tập";
+            SyncSubjects(subjects, current?.SubjectId);
+
+            var opened = subjects.FirstOrDefault(m => m.MaMonHoc == current?.SubjectId);
+            (PageTitle, PageSubtitle) = current?.Page switch
+            {
+                AppPage.Dashboard => ("Dashboard", $"Hôm nay, {_clock.Now:dd'/'MM'/'yyyy} · {semester.Ten}"),
+                AppPage.Subjects => ("Môn học & bài tập", $"{semester.Ten} · {subjects.Count} môn học"),
+                AppPage.Tasks when opened != null => (opened.TenMonHoc, $"{opened.SoTinChi} tín chỉ · {CountTasks(opened)} bài tập"),
+                AppPage.Workload => ("Cân bằng tải", "Trợ lý xếp lịch tự động"),
+                AppPage.Analytics => ("Analytics", $"Nhật ký học tập · {semester.Ten}"),
+                _ => (string.Empty, string.Empty)
+            };
+        }
+
+        private static int CountTasks(MonHoc subject) => subject.DanhSachTask.Count(t => !t.IsDeleted);
+
+        // Updates in place so a sidebar button that has keyboard focus is not recreated.
+        private void SyncSubjects(List<MonHoc> subjects, Guid? activeId)
+        {
+            for (int i = 0; i < subjects.Count; i++)
+            {
+                var item = Subjects.Skip(i).FirstOrDefault(s => s.Id == subjects[i].MaMonHoc);
+                if (item == null) Subjects.Insert(i, item = new SidebarSubject(subjects[i].MaMonHoc));
+                else if (Subjects.IndexOf(item) != i) Subjects.Move(Subjects.IndexOf(item), i);
+
+                item.Name = subjects[i].TenMonHoc;
+                item.TaskCount = CountTasks(subjects[i]);
+                item.IsActive = item.Id == activeId;
+            }
+            while (Subjects.Count > subjects.Count) Subjects.RemoveAt(Subjects.Count - 1);
+        }
+
+        private void Watch(HocKy? semester)
+        {
+            foreach (var collection in _watched) collection.CollectionChanged -= OnCollectionChanged;
+            _watched.Clear();
+            if (semester == null) return;
+
+            _watched.Add(semester.DanhSachMonHoc);
+            _watched.AddRange(semester.DanhSachMonHoc.Select(m => m.DanhSachTask));
+            foreach (var collection in _watched) collection.CollectionChanged += OnCollectionChanged;
+        }
+
+        private void OnCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e) => Refresh();
+    }
+}
