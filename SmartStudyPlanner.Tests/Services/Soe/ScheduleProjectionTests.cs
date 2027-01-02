@@ -82,6 +82,22 @@ namespace SmartStudyPlanner.Tests.Services.Soe
             });
 
             Assert.Equal(new[] { "Bài tập|Toán|10", "Bài tập|Lý|20" }, Rows(days[0]));
+            Assert.Equal(new[] { TaskA, TaskB }, days[0].Tasks.Select(t => t.MaTask));
+        }
+
+        [Fact]
+        public void TwoTasksWithTheSameName_InOneSubject_KeepTheirOwnId_WhenMergedAndSplit()
+        {
+            var days = ScheduleProjection.Project(Frame(2), new[]
+            {
+                Item(TaskA, "Bài tập", "Bài tập (Phần 1)", 0, 10),
+                Item(TaskA, "Bài tập", "Bài tập (Phần 2)", 0, 5),
+                Item(TaskA, "Bài tập", "Bài tập (Phần 3)", 1, 7),
+                Item(TaskB, "Bài tập", "Bài tập", 1, 20),
+            });
+
+            Assert.Equal(new[] { (TaskA, 15) }, days[0].Tasks.Select(t => (t.MaTask, t.SoPhut)));
+            Assert.Equal(new[] { (TaskA, 7), (TaskB, 20) }, days[1].Tasks.Select(t => (t.MaTask, t.SoPhut)));
         }
 
         [Fact]
