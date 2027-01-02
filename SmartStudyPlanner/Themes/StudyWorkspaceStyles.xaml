@@ -108,9 +108,9 @@
     </Style>
 
     <!-- ─────────── buttons ─────────── -->
-    <Style x:Key="WsSolidButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+    <Style x:Key="WsSolidButton" TargetType="Button" BasedOn="{StaticResource AppButtonBase}">
         <Setter Property="Background" Value="{DynamicResource AccentColor}"/>
-        <Setter Property="Foreground" Value="White"/>
+        <Setter Property="Foreground" Value="{DynamicResource OnAccentText}"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="FontSize" Value="11.5"/>
         <Setter Property="Padding" Value="13,7"/>
@@ -118,7 +118,7 @@
         <Setter Property="BorderThickness" Value="0"/>
     </Style>
 
-    <Style x:Key="WsGhostButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+    <Style x:Key="WsGhostButton" TargetType="Button" BasedOn="{StaticResource AppButtonBase}">
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="Foreground" Value="{DynamicResource SecondaryText}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}"/>
@@ -139,7 +139,7 @@
         <Setter Property="BorderBrush" Value="{DynamicResource DangerColor}"/>
     </Style>
 
-    <Style x:Key="WsBackButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+    <Style x:Key="WsBackButton" TargetType="Button" BasedOn="{StaticResource AppButtonBase}">
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="Foreground" Value="{DynamicResource AccentColor}"/>

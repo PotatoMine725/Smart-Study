@@ -104,7 +104,7 @@
                             <Border x:Name="WeightOptimizerOpenBadge"
                                     Background="{DynamicResource SuccessColor}" Visibility="Collapsed"
                                     CornerRadius="6" Margin="8,0,0,0" Padding="4,1">
-                                <TextBlock Text="Mở" Foreground="White" FontSize="10"/>
+                                <TextBlock Text="Mở" Foreground="{DynamicResource OnAccentText}" FontSize="10"/>
                             </Border>
                         </StackPanel>
                     </ToggleButton>

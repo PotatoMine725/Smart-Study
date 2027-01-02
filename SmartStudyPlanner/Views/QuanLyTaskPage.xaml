@@ -1,6 +1,7 @@
 <Page x:Class="SmartStudyPlanner.QuanLyTaskPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:ctl="clr-namespace:SmartStudyPlanner.Controls"
       xmlns:conv="clr-namespace:SmartStudyPlanner.Converters"
       Title="Quản Lý Bài Tập / Deadline"
       Background="{DynamicResource AppBackground}">
@@ -19,7 +20,7 @@
     -->
 
     <Page.Resources>
-        <conv:PriorityToBrushConverter x:Key="PriorityBrush"/>
+        <conv:PriorityToBrushKeyConverter x:Key="PriorityBrushKey"/>
         <conv:ScoreToWidthConverter   x:Key="ScoreToWidth"/>
     </Page.Resources>
 
@@ -155,28 +156,17 @@
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding DiemUuTien}" FontWeight="Bold" Width="32">
-                                                <TextBlock.Style>
-                                                    <Style TargetType="TextBlock">
-                                                        <Setter Property="Foreground" Value="{Binding DiemUuTien, Converter={StaticResource PriorityBrush}}"/>
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding MucDoCanhBao}" Value="Quá hạn">
-                                                                <Setter Property="Foreground" Value="{DynamicResource SecondaryText}"/>
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </TextBlock.Style>
-                                            </TextBlock>
+                                            <TextBlock Text="{Binding DiemUuTien}" FontWeight="Bold" Width="32"/>
                                             <Border Width="40" Height="4" CornerRadius="2"
                                                     Background="{DynamicResource BorderColor}" VerticalAlignment="Center">
                                                 <Border HorizontalAlignment="Left" CornerRadius="2"
                                                         Width="{Binding DiemUuTien, Converter={StaticResource ScoreToWidth}, ConverterParameter=40}">
                                                     <Border.Style>
                                                         <Style TargetType="Border">
-                                                            <Setter Property="Background" Value="{Binding DiemUuTien, Converter={StaticResource PriorityBrush}}"/>
+                                                            <Setter Property="ctl:ThemeBrush.BackgroundKey" Value="{Binding DiemUuTien, Converter={StaticResource PriorityBrushKey}}"/>
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding MucDoCanhBao}" Value="Quá hạn">
-                                                                    <Setter Property="Background" Value="{DynamicResource SecondaryText}"/>
+                                                                    <Setter Property="ctl:ThemeBrush.BackgroundKey" Value="SecondaryText"/>
                                                                 </DataTrigger>
                                                             </Style.Triggers>
                                                         </Style>
@@ -192,29 +182,7 @@
                             <DataGridTemplateColumn Header="Mức độ" Width="110">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <Border>
-                                            <Border.Style>
-                                                <Style TargetType="Border" BasedOn="{StaticResource WsPill}">
-                                                    <Setter Property="Background" Value="{StaticResource SeveritySafe}"/>
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding MucDoCanhBao}" Value="Đã xong">
-                                                            <Setter Property="Background" Value="{StaticResource SeverityDone}"/>
-                                                        </DataTrigger>
-                                                        <DataTrigger Binding="{Binding MucDoCanhBao}" Value="Quá hạn">
-                                                            <Setter Property="Background" Value="{StaticResource SeverityOverdue}"/>
-                                                        </DataTrigger>
-                                                        <DataTrigger Binding="{Binding MucDoCanhBao}" Value="Khẩn cấp">
-                                                            <Setter Property="Background" Value="{StaticResource SeverityUrgent}"/>
-                                                        </DataTrigger>
-                                                        <DataTrigger Binding="{Binding MucDoCanhBao}" Value="Chú ý">
-                                                            <Setter Property="Background" Value="{StaticResource SeverityWarn}"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Border.Style>
-                                            <TextBlock Text="{Binding MucDoCanhBao}" FontSize="11" FontWeight="SemiBold"
-                                                       Foreground="White"/>
-                                        </Border>
+                                        <ContentControl Style="{StaticResource StatusBadge}" Content="{Binding MucDoCanhBao}"/>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>

@@ -6,13 +6,8 @@
       Mọi màu bề mặt là {DynamicResource} vào theme đang chạy (Light/Dark).
       Màu nhận diện môn + severity lấy từ SubjectPalette.xaml. Không icon.
       Merge SAU CommonStyles.xaml và SAU SubjectPalette.xaml.
-
-      Accent riêng của trang này là TÍM (#8B5CF6) — nhắc lại màu tím gốc của
-      hộp thoại Workload Balancer (#8E44AD), nhưng đồng bộ với hệ màu môn (violet).
+      Accent của trang là token PlanAccent.
     -->
-
-    <!-- Accent riêng cho trang Cân Bằng Tải -->
-    <SolidColorBrush x:Key="PlanAccent" Color="#8B5CF6"/>
 
     <Style x:Key="WbCard" TargetType="Border">
         <Setter Property="Background" Value="{DynamicResource CardBackground}"/>
@@ -28,7 +23,7 @@
     <Style x:Key="WbEyebrow" TargetType="TextBlock">
         <Setter Property="FontSize" Value="11"/>
         <Setter Property="FontWeight" Value="Bold"/>
-        <Setter Property="Foreground" Value="{StaticResource PlanAccent}"/>
+        <Setter Property="Foreground" Value="{DynamicResource PlanAccent}"/>
     </Style>
 
     <Style x:Key="WbPageTitle" TargetType="TextBlock">
@@ -73,33 +68,15 @@
         <Setter Property="Foreground" Value="{DynamicResource SecondaryText}"/>
     </Style>
 
-    <!-- Nút xếp lịch lại — đặc, màu tím accent -->
-    <Style x:Key="WbSolidButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-        <Setter Property="Background" Value="{StaticResource PlanAccent}"/>
-        <Setter Property="Foreground" Value="White"/>
+    <!-- Nút xếp lịch lại — đặc, màu accent -->
+    <Style x:Key="WbSolidButton" TargetType="Button" BasedOn="{StaticResource AppButtonBase}">
+        <Setter Property="Background" Value="{DynamicResource PlanAccent}"/>
+        <Setter Property="Foreground" Value="{DynamicResource OnAccentText}"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="FontSize" Value="12"/>
         <Setter Property="Padding" Value="14,9"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="BorderThickness" Value="0"/>
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="Button">
-                    <Border x:Name="bd" Background="{TemplateBinding Background}"
-                            CornerRadius="8" Padding="{TemplateBinding Padding}">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="bd" Property="Opacity" Value="0.92"/>
-                        </Trigger>
-                        <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="bd" Property="Opacity" Value="0.82"/>
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
     </Style>
 
     <!-- Thanh tải (track nền) -->

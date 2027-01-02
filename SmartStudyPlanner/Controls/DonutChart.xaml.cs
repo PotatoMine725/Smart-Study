@@ -3,7 +3,6 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.Linq;
-using WpfBrush  = System.Windows.Media.Brush;
 using WpfPoint  = System.Windows.Point;
 using WpfSize   = System.Windows.Size;
 
@@ -67,14 +66,14 @@ namespace SmartStudyPlanner.Controls
 
             if (total == 0)
             {
-                DrawEmptyRing();
+                DrawRing("BorderColor");
                 return;
             }
 
             if (active.Count == 1)
             {
                 // ArcSegment degenerates at exactly 360° → use Ellipse
-                DrawFullEllipse(GetBrushForKey(active[0].Key));
+                DrawRing(BrushKey(active[0].Key));
                 return;
             }
 
@@ -96,11 +95,11 @@ namespace SmartStudyPlanner.Controls
                 double sweep  = endA - startA;
                 if (sweep <= 0) continue;
 
-                ArcCanvas.Children.Add(BuildArcPath(startA, endA, sweep, GetBrushForKey(active[i].Key)));
+                ArcCanvas.Children.Add(BuildArcPath(startA, endA, sweep, BrushKey(active[i].Key)));
             }
         }
 
-        private System.Windows.Shapes.Path BuildArcPath(double startA, double endA, double sweep, WpfBrush stroke)
+        private System.Windows.Shapes.Path BuildArcPath(double startA, double endA, double sweep, string strokeKey)
         {
             var figure = new System.Windows.Media.PathFigure
             {
@@ -116,52 +115,36 @@ namespace SmartStudyPlanner.Controls
                 RotationAngle  = 0
             });
 
-            return new System.Windows.Shapes.Path
+            var path = new System.Windows.Shapes.Path
             {
                 Data = new System.Windows.Media.PathGeometry(new[] { figure }),
-                Stroke             = stroke,
                 StrokeThickness    = RingThickness,
                 StrokeStartLineCap = System.Windows.Media.PenLineCap.Flat,
                 StrokeEndLineCap   = System.Windows.Media.PenLineCap.Flat,
                 Fill               = null
             };
+            path.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, strokeKey);
+            return path;
         }
 
         private WpfPoint ArcPoint(double angle)
             => new WpfPoint(Cx + R * Math.Cos(angle), Cy + R * Math.Sin(angle));
 
-        private void DrawEmptyRing()
+        private void DrawRing(string strokeKey)
         {
             var e = new System.Windows.Shapes.Ellipse
             {
                 Width           = R * 2,
                 Height          = R * 2,
-                Stroke          = System.Windows.SystemColors.ControlLightBrush,
                 StrokeThickness = RingThickness,
                 Fill            = null
             };
+            e.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, strokeKey);
             System.Windows.Controls.Canvas.SetLeft(e, Cx - R);
             System.Windows.Controls.Canvas.SetTop(e, Cy - R);
             ArcCanvas.Children.Add(e);
         }
 
-        private void DrawFullEllipse(WpfBrush stroke)
-        {
-            var e = new System.Windows.Shapes.Ellipse
-            {
-                Width           = R * 2,
-                Height          = R * 2,
-                Stroke          = stroke,
-                StrokeThickness = RingThickness,
-                Fill            = null
-            };
-            System.Windows.Controls.Canvas.SetLeft(e, Cx - R);
-            System.Windows.Controls.Canvas.SetTop(e, Cy - R);
-            ArcCanvas.Children.Add(e);
-        }
-
-        private WpfBrush GetBrushForKey(string key)
-            => TryFindResource(Services.TaskStatusPresentation.BrushKey(key)) as WpfBrush
-                ?? System.Windows.SystemColors.HighlightBrush;
+        private static string BrushKey(string key) => Services.TaskStatusPresentation.BrushKey(key);
     }
 }

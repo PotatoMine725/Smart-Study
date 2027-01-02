@@ -11,7 +11,7 @@
         <Setter Property="Cursor"                     Value="Hand"/>
         <Setter Property="FontFamily"                 Value="Segoe UI"/>
         <Setter Property="FontSize"                   Value="13"/>
-        <Setter Property="FocusVisualStyle"           Value="{x:Null}"/>
+        <Setter Property="FocusVisualStyle"           Value="{DynamicResource AppFocusVisual}"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToggleButton">
