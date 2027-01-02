@@ -150,6 +150,23 @@ namespace SmartStudyPlanner.Tests.ViewModels
         }
 
         [Fact]
+        public async Task ThemMon_EditFailsToSave_KeepsTheFormButNotTheEdit()
+        {
+            var (vm, hocKy, repo) = TwoSubjects();
+            vm.SuaMonCommand.Execute(hocKy.DanhSachMonHoc[0]);
+            vm.TenMon = "Toán cao cấp";
+            vm.SoTinChi = "4";
+            int credits = hocKy.DanhSachMonHoc[0].SoTinChi;
+            repo.Fail = true;
+            await Assert.ThrowsAsync<InvalidOperationException>(() => vm.ThemMonCommand.ExecuteAsync(null));
+
+            Assert.Equal("Toán cao cấp", vm.TenMon);
+            Assert.True(vm.IsFormOpen);
+            Assert.Equal("Toán", hocKy.DanhSachMonHoc[0].TenMonHoc);
+            Assert.Equal(credits, hocKy.DanhSachMonHoc[0].SoTinChi);
+        }
+
+        [Fact]
         public async Task ThemMon_NormalizeEqualToDeletedMonHoc_StillAdds()
         {
             var hocKy = new HocKy("HK1", DateTime.Today);

@@ -54,12 +54,13 @@ namespace SmartStudyPlanner.Tests.Services
             {
                 var s = new Setup();
                 s.Go(s.Nav.OpenSetup);
+                int before = s.Changed;
                 s.Go(() => s.Nav.OpenSemester(s.Semester));
 
                 Assert.Same(s.Semester, s.Nav.CurrentSemester);
                 Assert.Equal(AppPage.Dashboard, s.Nav.Current!.Page);
                 Assert.False(s.Frame.CanGoBack);
-                Assert.True(s.Changed > 0);
+                Assert.True(s.Changed > before);
             });
 
         [Fact]
@@ -156,6 +157,40 @@ namespace SmartStudyPlanner.Tests.Services
                 s.Go(() => s.Nav.OpenSemester(s.Semester));
                 s.Go(s.Nav.OpenSetup);
                 s.Go(new NavigationRequest(AppPage.Subjects));
+                s.Go(s.Nav.GoBack);
+                Assert.Equal(AppPage.Dashboard, s.Nav.Current!.Page);
+            });
+
+        [Fact]
+        public void BackAfterARemovedSubject_ReachesThePageBeforeIt()
+            => RunSta(() =>
+            {
+                var s = new Setup();
+                s.Go(() => s.Nav.OpenSemester(s.Semester));
+                s.Go(new NavigationRequest(AppPage.Tasks, s.A.MaMonHoc));
+                s.Go(new NavigationRequest(AppPage.Analytics));
+                s.Semester.DanhSachMonHoc.Remove(s.A);
+
+                s.Go(s.Nav.GoBack);
+                Assert.Equal(AppPage.Subjects, s.Nav.Current!.Page);
+                s.Go(s.Nav.GoBack);
+                Assert.Equal(AppPage.Dashboard, s.Nav.Current!.Page);
+            });
+
+        [Fact]
+        public void OpeningTheCurrentPageAgain_AddsNoStepToHistory()
+            => RunSta(() =>
+            {
+                var s = new Setup();
+                s.Go(() => s.Nav.OpenSemester(s.Semester));
+                s.Go(new NavigationRequest(AppPage.Analytics));
+                s.Go(new NavigationRequest(AppPage.Analytics));
+                s.Go(s.Nav.OpenSetup);
+                s.Go(s.Nav.OpenSetup);
+                s.Go(new NavigationRequest(AppPage.Subjects));
+
+                s.Go(s.Nav.GoBack);
+                Assert.Equal(AppPage.Analytics, s.Nav.Current!.Page);
                 s.Go(s.Nav.GoBack);
                 Assert.Equal(AppPage.Dashboard, s.Nav.Current!.Page);
             });

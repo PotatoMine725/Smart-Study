@@ -128,6 +128,7 @@ namespace SmartStudyPlanner.Tests.Themes
         [InlineData("""{ "themed": [], "fixed": [ { "group": "a\u0001b", "colors": { "A": "#111111" } } ], "metrics": [] }""", "Group name")]
         [InlineData("""{ "themed": [], "themed": [], "fixed": [], "metrics": [] }""", "themed")]
         [InlineData("""{ "themed": [ { "group": "g", "colors": { "A": { "light": "#111111", "light": "#222222", "dark": "#111111" } } } ], "fixed": [], "metrics": [] }""", "light")]
+        [InlineData("""{ "themed": [], "fixed": [], "metrics": [ { "group": "g", "type": "CornerRadius", "values": { "A": "8,2" } } ] }""", "8,2")]
         public void Generate_RejectsBadTokens_NamingTheCulprit(string json, string culprit)
             => Assert.Contains(culprit, Assert.Throws<FormatException>(() => WpfThemeGenerator.Generate(json)).Message);
     }

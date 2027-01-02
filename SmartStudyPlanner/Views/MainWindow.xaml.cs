@@ -235,7 +235,7 @@ namespace SmartStudyPlanner
         private bool ConViecChuaLuu()
         {
             // Bài đang nhập dở: mở lại cửa sổ và hỏi, không thoát ngay.
-            if (_shell.Editor.Editor?.CoThayDoi == true)
+            if (_shell.Editor.HasUnsavedInput)
             {
                 HienThiUngDung();
                 _shell.Editor.RequestClose();

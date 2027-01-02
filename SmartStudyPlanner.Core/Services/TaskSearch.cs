@@ -29,8 +29,8 @@ namespace SmartStudyPlanner.Services
         /// then name matches, then the higher priority score.</summary>
         public static IReadOnlyList<TaskSearchResult> Find(HocKy semester, IReadOnlyDictionary<Guid, string> notes, string query)
         {
-            string folded = Fold(query);
-            string[] words = folded.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+            string[] words = Fold(query).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+            string phrase = string.Join(' ', words);
             if (words.Length == 0) return Array.Empty<TaskSearchResult>();
 
             return (from subject in semester.DanhSachMonHoc
@@ -40,7 +40,7 @@ namespace SmartStudyPlanner.Services
                     let name = Fold(task.TenTask)
                     let text = $"{name}\n{Fold(subject.TenMonHoc)}\n{Fold(notes.GetValueOrDefault(task.MaTask))}"
                     where words.All(w => text.Contains(w, StringComparison.Ordinal))
-                    orderby task.TrangThai == StudyTaskStatus.HoanThanh, !name.Contains(folded, StringComparison.Ordinal), task.DiemUuTien descending
+                    orderby task.TrangThai == StudyTaskStatus.HoanThanh, !name.Contains(phrase, StringComparison.Ordinal), task.DiemUuTien descending
                     select new TaskSearchResult(subject, task)).Take(MaxResults).ToList();
         }
     }

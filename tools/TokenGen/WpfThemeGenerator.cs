@@ -106,7 +106,7 @@ namespace TokenGen
                 "CornerRadius" or "Thickness" => type,
                 _ => throw new FormatException($"\"{key}\" has unknown type \"{type}\"."),
             };
-            if (!(type == "Double" ? Number : Numbers).IsMatch(text))
+            if (!(type == "Double" ? Number : Numbers).IsMatch(text) || (type == "CornerRadius" && text.Count(c => c == ',') == 1))
                 throw new FormatException($"\"{key}\" is \"{text}\", which is not a {type}.");
             return $"<{element} x:Key=\"{key}\">{text}</{element}>";
         }

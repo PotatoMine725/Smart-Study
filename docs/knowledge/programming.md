@@ -44,13 +44,12 @@ The sidebar refactor replaced 6 hand-styled `Button`s with `ToggleButton` + a sh
 ### `ItemsControl` + `UniformGrid` for fixed-grid visualizations
 The 52×7 study heatmap is just an `ItemsControl` with `<ItemsPanelTemplate><UniformGrid Rows="7" Columns="52"/></ItemsPanelTemplate>`. No chart library needed, no D3, no canvas math.
 
-### Theme-aware converters detect the active resource dictionary
-`HeatLevelToBrushConverter` picks light/dark palette by inspecting `Application.Current.Resources.MergedDictionaries`:
-```csharp
-bool isDark = Application.Current.Resources.MergedDictionaries
-    .Any(d => d.Source?.OriginalString.Contains("DarkTheme") == true);
+### Theme-aware converters return a resource key, not a brush
+A converter that returns a brush keeps the old colour after a theme switch. `HeatLevelToBrushKeyConverter` returns the token key, and the attached property resolves it as a live resource reference:
+```xml
+<Border controls:ThemeBrush.BackgroundKey="{Binding Level, Converter={StaticResource HeatLevelToBrushKeyConverter}}"/>
 ```
-Avoid coupling converters to specific brush keys when a 2-line check is enough.
+Colours come from `design-tokens.json`; do not hard-code them in a converter.
 
 ### Always provide an empty / loading state on data-bound views
 Phase C added `IsLoading`, `HasData`, `HasError`, `EmptyStateMessage` to the Dashboard ViewModel. Before this, "no data yet" looked like a bug. Every async-loaded view should expose these four states.

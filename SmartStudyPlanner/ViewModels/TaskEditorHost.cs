@@ -29,6 +29,10 @@ namespace SmartStudyPlanner.ViewModels
 
         public bool IsOpen => Editor != null || SubjectForm != null;
 
+        /// <summary>Closing now would lose something the user typed.</summary>
+        public bool HasUnsavedInput => Editor?.CoThayDoi == true
+            || !string.IsNullOrWhiteSpace(SubjectForm?.TenMon) || !string.IsNullOrWhiteSpace(SubjectForm?.SoTinChi);
+
         /// <summary>Raised when the panel closed and data may have changed, so pages list again.</summary>
         public event Action? Changed;
 
@@ -97,7 +101,7 @@ namespace SmartStudyPlanner.ViewModels
         public void RequestClose()
         {
             if (Editor?.ThemTaskCommand.IsRunning == true || SubjectForm?.ThemMonCommand.IsRunning == true) return;
-            if (Editor?.CoThayDoi == true) IsAsking = true;
+            if (HasUnsavedInput) IsAsking = true;
             else Discard();
         }
 

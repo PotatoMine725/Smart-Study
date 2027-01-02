@@ -323,6 +323,21 @@ namespace SmartStudyPlanner.Tests.ViewModels
         }
 
         [Fact]
+        public void TypedSubject_IsNotDroppedWithoutAsking()
+        {
+            _host.OpenNew(new HocKy("Trống", Today), null);
+            Assert.False(_host.HasUnsavedInput);
+            _host.SubjectForm!.TenMon = "Môn đầu tiên";
+            Assert.True(_host.HasUnsavedInput);
+
+            _host.RequestClose();
+            Assert.True(_host.IsAsking);
+            Assert.NotNull(_host.SubjectForm);
+            _host.DiscardCommand.Execute(null);
+            Assert.False(_host.IsOpen);
+        }
+
+        [Fact]
         public async Task ClosingThePanel_TellsPagesToListAgain()
         {
             var (semester, a, _, task) = await SeedAsync();

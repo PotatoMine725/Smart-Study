@@ -20,8 +20,9 @@ namespace SmartStudyPlanner.Tests.ViewModels
             public TaskCompletionSource? Gate;
             public async Task<IReadOnlyDictionary<Guid, string>> GetNotesAsync(IReadOnlyCollection<Guid> taskIds, CancellationToken ct = default)
             {
+                var notes = Notes;
                 if (Gate != null) await Gate.Task;
-                return Notes;
+                return notes;
             }
             public Task<TaskEditorBundle?> GetBundleAsync(Guid taskId, CancellationToken ct = default) => throw new NotSupportedException();
             public Task UpsertNoteAsync(Guid taskId, string? content, CancellationToken ct = default) => throw new NotSupportedException();
@@ -91,6 +92,37 @@ namespace SmartStudyPlanner.Tests.ViewModels
             await opening;
             Assert.Equal("Bài 2", Assert.Single(vm.Results).Name);
             Assert.False(vm.ShowNoResults);
+        }
+
+        [Fact]
+        public async Task Notes_ArriveLater_AndTheSelectionStays()
+        {
+            var vm = Create();
+            _repo.Gate = new TaskCompletionSource();
+            var opening = vm.OpenAsync(_semester);
+            vm.Query = "bai";
+            vm.Move(1);
+
+            _repo.Gate.SetResult();
+            await opening;
+            Assert.Equal("Bài 2", vm.Results[vm.SelectedIndex].Name);
+        }
+
+        [Fact]
+        public async Task Reopening_IgnoresNotesReadForTheEarlierOpening()
+        {
+            var vm = Create();
+            var slow = _repo.Gate = new TaskCompletionSource();
+            var earlier = vm.OpenAsync(_semester);
+            vm.Close();
+            _repo.Gate = null;
+            _repo.Notes = new() { [_second.MaTask] = "Nộp GitHub" };
+            await vm.OpenAsync(_semester);
+
+            slow.SetResult();
+            await earlier;
+            vm.Query = "github";
+            Assert.Equal("Bài 2", Assert.Single(vm.Results).Name);
         }
 
         [Fact]
