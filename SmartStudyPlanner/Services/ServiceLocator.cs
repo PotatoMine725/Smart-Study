@@ -42,6 +42,16 @@ namespace SmartStudyPlanner.Services
 
         private static ServiceProvider BuildProvider() => BuildServices(ScheduleOptimizerEnabled).BuildServiceProvider();
 
+        private static System.Windows.Controls.Page CreatePage(NavigationRequest request, SmartStudyPlanner.Models.HocKy semester)
+            => request.Page switch
+            {
+                AppPage.Subjects => new QuanLyMonHocPage(semester),
+                AppPage.Tasks => new QuanLyTaskPage(semester, request.SubjectId),
+                AppPage.Workload => new SmartStudyPlanner.Views.WorkloadBalancerPage(semester),
+                AppPage.Analytics => new AnalyticsPage(semester),
+                _ => new DashboardPage(semester)
+            };
+
         /// <summary>The production registrations. Internal so a test can check them without starting the app.</summary>
         internal static ServiceCollection BuildServices(bool scheduleOptimizerEnabled)
         {
@@ -76,6 +86,13 @@ namespace SmartStudyPlanner.Services
 
             services.AddSingleton<IClock, SystemClock>();
 
+            services.AddSingleton(_ => new AppNavigationService(CreatePage, () => new SetupPage()));
+            services.AddSingleton<INavigationService>(sp => sp.GetRequiredService<AppNavigationService>());
+            services.AddSingleton(_ => new SmartStudyPlanner.ViewModels.TaskEditorHost(
+                (semester, subject) => new SmartStudyPlanner.ViewModels.QuanLyTaskViewModel(semester, subject),
+                semester => new SmartStudyPlanner.ViewModels.QuanLyMonHocViewModel(semester)));
+            services.AddSingleton<SmartStudyPlanner.ViewModels.ShellViewModel>();
+
             // Streak: store I/O tách khỏi luật streak (test seam). Production ghi đúng
             // BaseDirectory/streak_data.json như bản static cũ; test inject InMemoryStreakStore.
             services.AddSingleton<IStreakStore>(_ => new JsonFileStreakStore(
@@ -104,6 +121,8 @@ namespace SmartStudyPlanner.Services
                 services.AddSingleton<IWorkloadService, WorkloadServiceImpl>();
             }
             services.AddSingleton<IRiskAnalyzer, RiskOrchestrator>();
+            services.AddSingleton<TaskDashboardItemFactory>();
+            services.AddSingleton<StudyStarter>();
 
             services.AddSingleton<IModelStorageProvider, LocalModelStorageProvider>();
             services.AddSingleton<IMLModelManager, MLModelManager>();

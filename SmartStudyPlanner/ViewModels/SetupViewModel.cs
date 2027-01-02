@@ -5,6 +5,7 @@ using SmartStudyPlanner.Models;
 using SmartStudyPlanner.Services;
 using System;
 using System.Collections.ObjectModel;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 
@@ -12,7 +13,7 @@ namespace SmartStudyPlanner.ViewModels
 {
     public partial class SetupViewModel : ObservableObject
     {
-        private readonly IHocKyRepository _hocKyRepository = ServiceLocator.Get<IHocKyRepository>();
+        private readonly IHocKyRepository _hocKyRepository;
 
         [ObservableProperty]
         private string tenHocKy;
@@ -37,8 +38,11 @@ namespace SmartStudyPlanner.ViewModels
 
         public Action<HocKy> OnSetupCompleted { get; set; }
 
-        public SetupViewModel()
+        public SetupViewModel() : this(ServiceLocator.Get<IHocKyRepository>()) { }
+
+        public SetupViewModel(IHocKyRepository hocKyRepository)
         {
+            _hocKyRepository = hocKyRepository;
             TaiDanhSachHocKy();
             CapNhatNgayKetThucMacDinh();
         }
@@ -90,13 +94,15 @@ namespace SmartStudyPlanner.ViewModels
             OnSetupCompleted?.Invoke(hocKyMoi);
         }
 
+        /// <summary>Đọc lại học kỳ trước khi mở. Danh sách được nạp lúc mở trang, mà học kỳ vẫn sửa được trong lúc đó
+        /// (Ctrl+N, tìm kiếm). Mở bản cũ thì lần lưu sau sẽ xóa phần vừa sửa.</summary>
         [RelayCommand]
-        private void TiepTucHocKyCu()
+        private async Task TiepTucHocKyCu()
         {
-            if (HocKyDuocChon != null)
-            {
-                OnSetupCompleted?.Invoke(HocKyDuocChon);
-            }
+            if (HocKyDuocChon == null) return;
+            var id = HocKyDuocChon.MaHocKy;
+            var hocKy = (await _hocKyRepository.LayDanhSachHocKyAsync()).FirstOrDefault(h => h.MaHocKy == id);
+            if (hocKy != null) OnSetupCompleted?.Invoke(hocKy);
         }
 
         partial void OnNgayBatDauChanged(DateTime? value)

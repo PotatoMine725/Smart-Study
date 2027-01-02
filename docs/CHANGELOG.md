@@ -4,6 +4,69 @@
 >
 > Format: one row per shipped change, newest first. Verification column shows the test count at the time of merge.
 
+## 2026-12-29 — UI/UX rollout S12: clean-up and regression
+
+| Area | Change | Verification |
+|---|---|---|
+| Workload, theme | Long schedules show 14 days of detail at a time (300 tasks: 9,441 to 2,297 elements). Longer scrollbar thumbs. Long subject names in the Dashboard hero. Unused styles, converters and the LiveCharts package removed. [Closing report](reports/2026-12-29-ui-rollout-s00-s12.md) | WorkloadBalancerViewModelTests, SharedStyleTests, five window sizes, both themes |
+| Final review fixes | "Tiếp tục" reads the semester again, so an edit made while the picker was shown is no longer lost. Windows sign-out waits for a study session or unsaved text. Tasks due today no longer count as overdue in the weight statistics. Subjects page refresh, Top 5 wording, wheel over the workload chart, full subject names in charts, Enter in the side panel | RepositoriesTests, DashboardPlanTests, InputRoutingTests, TaskDashboardItemFactoryTests |
+| PR review fixes (2027-01-02) | Back no longer stops on a duplicate page or a removed subject. Search keeps the selected result when notes arrive and ignores notes of an earlier opening. A subject edit that failed to save is dropped with the form, and a typed subject is not closed without asking. TokenGen reports malformed tokens clearly | AppNavigationServiceTests, SearchViewModelTests, TaskSearchTests, QuanLyMonHocViewModelTests, TaskEditorHostTests, DesignTokenTests |
+
+## 2026-12-29 — UI/UX rollout S11: analytics and weights
+
+| Area | Change | Verification |
+|---|---|---|
+| Analytics | One scrolling page in two zones: "Theo môn" follows the subject picker, "Toàn học kỳ" does not; the 7/30/90 day range applies to both. Loading, no history, nothing in range and load error are separate states with their own action. An older load can no longer overwrite a newer one. The comparison with last week is right when the range is 7 days. Subject minutes count only the chosen range. Charts are drawn in XAML and follow the theme | AnalyticsViewModelTests
+| Weights window | Opened from the sidebar and from Analytics. Says what is missing in the unit the rules count (tasks, or confidence below 60%). Applying asks first, and a failed save keeps the old weights. Retraining says beforehand when it would use synthetic data, and reports when the new model was dropped | WeightOptimizerViewModelTests, ModelTrainingViewModelTests, WeightOptimizerTests |
+
+## 2026-12-29 — UI/UX rollout S10: workload
+
+| Area | Change | Verification |
+|---|---|---|
+| Workload Balancer | The load chart shows minutes above each bar, a dashed limit line and a "Đã đầy" label; clicking a bar scrolls to that day. Rows open the task in the side panel or start a study session by task ID; a task that changed refreshes the schedule and says so. Moving the slider changes nothing until "Xếp lịch lại"; editing a task meanwhile keeps the applied limit. Success is a toast instead of a message box. Tasks more than 3 days late are counted. The slider follows the theme | WorkloadBalancerViewModelTests, WorkloadBalancerPageSourceTests, full suite; page viewed at 1280×860 and 680×480 |
+
+## 2026-12-29 — UI/UX rollout S09: focus session
+
+| Area | Change | Verification |
+|---|---|---|
+| Focus Mode | An ordinary resizable window instead of a full-screen lock, with an optional pin on top. The result of a session is fixed once with constant IDs, so a retry after a failed save writes only what is missing and never adds minutes twice. X and Alt+F4 end the session like the emergency exit. Leaving within the first minute writes no log. Notes and links are shown. Only http and https links open, in the task form too | FocusSessionTests, FocusViewModelA6Tests, FocusViewModelStreakTests, FocusViewModelOutcomeLogTests |
+
+## 2026-12-29 — UI/UX rollout S08: dashboard
+
+| Area | Change | Verification |
+|---|---|---|
+| Dashboard | New order: today's plan, the remaining parts of today, Top 5, charts, with overview, status and advice at the side (one column under 850 px). "Học ngay" opens the study window by task ID with the clock running. "Chi tiết" opens the side panel. Tasks more than 3 days late, which the scheduler skips, are counted and lead to the overdue list. A session started outside the Top 5 still logs its prediction | DashboardPlanTests, OverdueStatusTests, OverdueStatusXamlTests, DashboardViewModelPredictionCarryTests |
+
+## 2026-12-29 — UI/UX rollout S06: add and edit panel
+
+| Area | Change | Verification |
+|---|---|---|
+| Task editor | Adding and editing happens in one panel on the right, opened from any page, from search and by `N`. Subject can be chosen for a new task. Closing with changes asks Save / Discard / Keep editing. Errors show next to the field. Clearing the note and the last link is now saved (it was silently skipped). A save is refused until the old note and links are loaded. Quitting from the tray with a draft asks first | TaskEditorHostTests (real SQLite), ShellViewModelTests, TaskListViewModelTests, DeleteEditedTaskTests |
+
+## 2026-12-29 — UI/UX rollout S05: subjects and tasks
+
+| Area | Change | Verification |
+|---|---|---|
+| Subjects and tasks | Two tabs. Tasks can be listed for the whole semester or one subject, with a status filter. Complete, edit and delete act by task. A failed save puts the task or subject back. Renaming a subject to a name already in use is refused. Text boxes, combo boxes and date pickers follow the theme on every page | TaskListViewModelTests, QuanLyMonHocViewModelTests, DeleteEditedTaskTests, AppNavigationServiceTests |
+
+## 2026-12-29 — UI/UX rollout S04: search and shortcuts
+
+| Area | Change | Verification |
+|---|---|---|
+| Search, shortcuts | Search over the semester by task name, subject or note, without marks (/ or Ctrl+K). Shortcuts: N or Ctrl+N new task, Ctrl+S save, Ctrl+Enter submit, Esc close. A result opens that task for editing | TaskSearchTests, ShellShortcutsTests, SearchViewModelTests, ShellViewModelTests, TaskNotesTests |
+
+## 2026-12-29 — UI/UX rollout **S03**: new window frame and navigation — *display change; no schema change*
+
+| Area | Change | Verification |
+|---|---|---|
+| S03 ([plan](plans/2026-12-29-wpf-ui-ux-rollout.md) Phase 2) | The sidebar lists the subjects with their task counts and opens a task list in one click. It shrinks to icons below 1100 px, and the window can be 680×480. "Lưu tiến trình" works on every page. Clicking the semester saves it and returns to Setup. Pages move through `INavigationService`; "Đi tới" on the Dashboard selects the task itself, by ID | 14 new tests; the real window rendered at 1280×860 and 680×480 in both themes |
+
+## 2026-12-29 — UI/UX rollout **S02**: the 29/12 colours in both themes, shared component styles — *display change; no schema change*
+
+| Area | Change | Verification |
+|---|---|---|
+| S02 ([plan](plans/2026-12-29-wpf-ui-ux-rollout.md) Phase 1) | Both themes, the subject colours and the severity colours take the 29/12 values. Text sizes, radii and spacing are tokens too (`Metrics.xaml`). `ComponentStyles.xaml` holds the shared badge, card, row, icon button and empty state. Buttons show hover, press, disabled and keyboard focus. Colours chosen by a converter now change when the theme is switched on an open page | Text contrast ≥ 4.5:1 is tested for the text tokens in both themes; five pages rendered in both themes |
+
 ## 2026-12-29 — UI/UX rollout **S00, S07**: theme files generated from tokens; task ID on schedule rows — *no visible change; no schema change*
 
 | Area | Change | Verification |

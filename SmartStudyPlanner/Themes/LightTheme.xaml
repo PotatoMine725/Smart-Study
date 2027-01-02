@@ -1,41 +1,67 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
     <!-- GENERATED from design-tokens.json. Edit that file, then run: dotnet run (project tools/TokenGen) -->
 
     <!-- Base surfaces -->
-    <SolidColorBrush x:Key="AppBackground" Color="#F4F6F7"/>
+    <SolidColorBrush x:Key="AppBackground" Color="#F5F8F8"/>
     <SolidColorBrush x:Key="CardBackground" Color="#FFFFFF"/>
     <SolidColorBrush x:Key="StatCardBackground" Color="#FFFFFF"/>
-    <SolidColorBrush x:Key="ChartBackground" Color="#F8FAFC"/>
-    <SolidColorBrush x:Key="SurfaceHover" Color="#F1F5F9"/>
+    <SolidColorBrush x:Key="ChartBackground" Color="#F4F8F7"/>
+    <SolidColorBrush x:Key="SurfaceHover" Color="#F2F7F5"/>
 
     <!-- Text -->
-    <SolidColorBrush x:Key="PrimaryText" Color="#1E293B"/>
-    <SolidColorBrush x:Key="SecondaryText" Color="#64748B"/>
+    <SolidColorBrush x:Key="PrimaryText" Color="#1C3034"/>
+    <SolidColorBrush x:Key="SecondaryText" Color="#617479"/>
 
     <!-- Borders -->
-    <SolidColorBrush x:Key="BorderColor" Color="#E2E8F0"/>
+    <SolidColorBrush x:Key="BorderColor" Color="#E0E8E8"/>
 
-    <!-- Accent (blue) -->
-    <SolidColorBrush x:Key="AccentColor" Color="#2563EB"/>
-    <SolidColorBrush x:Key="AccentHover" Color="#1D4ED8"/>
-    <SolidColorBrush x:Key="AccentText" Color="#2563EB"/>
+    <!-- Accent (green) -->
+    <SolidColorBrush x:Key="AccentColor" Color="#116752"/>
+    <SolidColorBrush x:Key="AccentHover" Color="#0B503F"/>
+    <SolidColorBrush x:Key="PlanAccent" Color="#116752"/>
+    <SolidColorBrush x:Key="AccentText" Color="#116752"/>
+    <SolidColorBrush x:Key="OnAccentText" Color="#FFFFFF"/>
 
     <!-- Semantic -->
-    <SolidColorBrush x:Key="DangerColor" Color="#DC2626"/>
-    <SolidColorBrush x:Key="DangerBackground" Color="#FEE2E2"/>
-    <SolidColorBrush x:Key="WarningColor" Color="#A85900"/>
-    <SolidColorBrush x:Key="WarningBackground" Color="#FEF3C7"/>
-    <SolidColorBrush x:Key="SuccessColor" Color="#16A34A"/>
-    <SolidColorBrush x:Key="SuccessBackground" Color="#DCFCE7"/>
+    <SolidColorBrush x:Key="DangerColor" Color="#B34334"/>
+    <SolidColorBrush x:Key="DangerBackground" Color="#FFEDE8"/>
+    <SolidColorBrush x:Key="OnDangerText" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="WarningColor" Color="#996013"/>
+    <SolidColorBrush x:Key="WarningBackground" Color="#FDF0D8"/>
+    <SolidColorBrush x:Key="SuccessColor" Color="#18755D"/>
+    <SolidColorBrush x:Key="SuccessBackground" Color="#E1F3EB"/>
 
-    <!-- Sidebar (dark sidebar on light theme — intentional) -->
-    <SolidColorBrush x:Key="SidebarBackground" Color="#1E293B"/>
-    <SolidColorBrush x:Key="SidebarBorder" Color="#334155"/>
-    <SolidColorBrush x:Key="SidebarText" Color="#CBD5E1"/>
-    <SolidColorBrush x:Key="SidebarActiveBackground" Color="#334155"/>
-    <SolidColorBrush x:Key="SidebarActiveText" Color="#F1F5F9"/>
-    <SolidColorBrush x:Key="SidebarIconColor" Color="#94A3B8"/>
-    <SolidColorBrush x:Key="SidebarHoverBackground" Color="#2D3F57"/>
-    <SolidColorBrush x:Key="SidebarHoverText" Color="#E2E8F0"/>
+    <!-- Status badges: text and background always used as a pair -->
+    <SolidColorBrush x:Key="StatusOverdueText" Color="#AA2440"/>
+    <SolidColorBrush x:Key="StatusOverdueBackground" Color="#FFEAEE"/>
+    <SolidColorBrush x:Key="StatusUrgentText" Color="#B34334"/>
+    <SolidColorBrush x:Key="StatusUrgentBackground" Color="#FFEDE8"/>
+    <SolidColorBrush x:Key="StatusWarnText" Color="#996013"/>
+    <SolidColorBrush x:Key="StatusWarnBackground" Color="#FDF0D8"/>
+    <SolidColorBrush x:Key="StatusSafeText" Color="#116752"/>
+    <SolidColorBrush x:Key="StatusSafeBackground" Color="#E1F3EB"/>
+    <SolidColorBrush x:Key="StatusDoneText" Color="#566A6F"/>
+    <SolidColorBrush x:Key="StatusDoneBackground" Color="#E6EFED"/>
+
+    <!-- Charts -->
+    <SolidColorBrush x:Key="SeveritySafe" Color="#209778"/>
+    <SolidColorBrush x:Key="SeverityDone" Color="#8294A7"/>
+    <SolidColorBrush x:Key="ChartMuted" Color="#B9DFD1"/>
+    <SolidColorBrush x:Key="Heat0" Color="#E6EFED"/>
+    <SolidColorBrush x:Key="Heat1" Color="#B9DFD1"/>
+    <SolidColorBrush x:Key="Heat2" Color="#7CC4AB"/>
+    <SolidColorBrush x:Key="Heat3" Color="#209778"/>
+    <SolidColorBrush x:Key="Heat4" Color="#116752"/>
+
+    <!-- Sidebar -->
+    <SolidColorBrush x:Key="SidebarBackground" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="SidebarBorder" Color="#E0E8E8"/>
+    <SolidColorBrush x:Key="SidebarText" Color="#465A60"/>
+    <SolidColorBrush x:Key="SidebarActiveBackground" Color="#E1F3EB"/>
+    <SolidColorBrush x:Key="SidebarActiveText" Color="#116752"/>
+    <SolidColorBrush x:Key="SidebarIconColor" Color="#617479"/>
+    <SolidColorBrush x:Key="SidebarHoverBackground" Color="#F2F7F5"/>
+    <SolidColorBrush x:Key="SidebarHoverText" Color="#116752"/>
 </ResourceDictionary>

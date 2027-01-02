@@ -3,11 +3,11 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid Width="160" Height="160">
         <Canvas x:Name="ArcCanvas" Width="160" Height="160"/>
-        <TextBlock x:Name="TotalLabel"
-                   HorizontalAlignment="Center"
-                   VerticalAlignment="Center"
-                   FontSize="22"
-                   FontWeight="Bold"
-                   Foreground="{DynamicResource PrimaryText}"/>
+        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+            <TextBlock x:Name="TotalLabel" HorizontalAlignment="Center" FontSize="30" FontWeight="Bold"
+                       Foreground="{DynamicResource PrimaryText}"/>
+            <TextBlock Text="{Binding Caption, RelativeSource={RelativeSource AncestorType=UserControl}}" MaxWidth="100"
+                       TextAlignment="Center" Style="{StaticResource MutedText}"/>
+        </StackPanel>
     </Grid>
 </UserControl>

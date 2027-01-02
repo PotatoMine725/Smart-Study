@@ -1,47 +1,44 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using System;
+using System.Collections.ObjectModel;
+using System.Linq;
+using System.Threading.Tasks;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SmartStudyPlanner.Infrastructure.Persistence.Repositories;
 using SmartStudyPlanner.Models;
 using SmartStudyPlanner.Services;
-using System;
-using System.Linq;
-using System.Windows;
-using System.Threading.Tasks;
 
 namespace SmartStudyPlanner.ViewModels
 {
+    /// <summary>Một dòng môn học. <paramref name="Progress"/> là phần trăm bài đã xong.</summary>
+    public sealed record SubjectRowItem(MonHoc Subject, string Name, string Summary, double Progress);
+
     public partial class QuanLyMonHocViewModel : ObservableObject
     {
-        // Biến lưu trữ gốc
-        public HocKy HocKyHienTai { get; set; }
+        public HocKy HocKyHienTai { get; }
         private MonHoc? _monDangSua;
-
-        // Repository để tương tác với dữ liệu (nếu cần)
         private readonly IHocKyRepository _hocKyRepository;
 
-        // 1. DỮ LIỆU HIỂN THỊ TRÊN UI
-        [ObservableProperty]
-        private string tieuDe;
+        [ObservableProperty] private string tenMon = string.Empty;
+        [ObservableProperty] private string soTinChi = string.Empty;
+        [ObservableProperty] private string tieuDeForm = "Thêm môn học";
+        [ObservableProperty] private string textNutThem = "Thêm môn";
+        [ObservableProperty] private bool isFormOpen;
+        [ObservableProperty] private bool isEmpty;
 
-        [ObservableProperty]
-        private string tenMon;
+        /// <summary>Lỗi nhập liệu, hiện ngay dưới các ô.</summary>
+        [ObservableProperty] private string? loiNhap;
 
-        [ObservableProperty]
-        private string soTinChi;
+        public ObservableCollection<SubjectRowItem> Rows { get; } = new();
 
-        [ObservableProperty]
-        private string textNutThem = "Thêm Môn"; // Mặc định là Thêm
+        public Action<MonHoc>? OnNavigateToTask { get; set; }
 
-        [ObservableProperty]
-        private string mauNutThem = "#2ECC71"; // Mặc định màu Xanh lá
+        /// <summary>Gọi sau khi sửa môn, vì tên môn không tự báo thay đổi.</summary>
+        public Action? OnSubjectEdited { get; set; }
+        public Action<string>? OnNotice { get; set; }
 
-        // 2. CÁC LOA THÔNG BÁO CHO VIEW
-        public Action OnGoBack { get; set; }
-        public Action<HocKy, MonHoc> OnNavigateToTask { get; set; }
-        public Action OnRefreshGrid { get; set; } // Dùng để ép DataGrid vẽ lại khi Sửa xong
-
-        // Loa thông báo cho View (bơm MessageBox vào). Để null trong test/headless -> không bung dialog.
-        public Action<string> OnThongBao { get; set; }
+        /// <summary>Hỏi trước khi xóa. Không gắn thì không xóa.</summary>
+        public Func<string, bool>? Confirm { get; set; }
 
         public QuanLyMonHocViewModel(HocKy hocKy)
             : this(hocKy, ServiceLocator.Get<IHocKyRepository>())
@@ -52,95 +49,142 @@ namespace SmartStudyPlanner.ViewModels
         {
             HocKyHienTai = hocKy;
             _hocKyRepository = hocKyRepository;
-            TieuDe = $"DANH SÁCH MÔN HỌC - {HocKyHienTai.Ten.ToUpper()}";
+            Refresh();
         }
 
-        // 3. CÁC LỆNH (COMMANDS)
-        [RelayCommand]
-        private void QuayLai() => OnGoBack?.Invoke();
-
-        [RelayCommand]
-        private void XemTask(MonHoc monDuocChon)
+        public void Refresh()
         {
-            if (monDuocChon != null)
+            Rows.Clear();
+            foreach (var mon in HocKyHienTai.DanhSachMonHoc.Where(m => !m.IsDeleted))
             {
-                OnNavigateToTask?.Invoke(HocKyHienTai, monDuocChon);
+                var tasks = mon.DanhSachTask.Where(t => !t.IsDeleted).ToList();
+                int done = tasks.Count(t => t.TrangThai == StudyTaskStatus.HoanThanh);
+                Rows.Add(new SubjectRowItem(mon, mon.TenMonHoc, $"{mon.SoTinChi} tín chỉ · {tasks.Count} bài tập · {done} đã xong",
+                    tasks.Count == 0 ? 0 : 100.0 * done / tasks.Count));
             }
-        }
-
-        [RelayCommand]
-        private void SuaMon(MonHoc monDuocChon)
-        {
-            if (monDuocChon != null)
-            {
-                _monDangSua = monDuocChon;
-
-                // Bơm dữ liệu lên 2 ô TextBox
-                TenMon = _monDangSua.TenMonHoc;
-                SoTinChi = _monDangSua.SoTinChi.ToString();
-
-                // Phép màu MVVM: Tự động biến hình nút bấm
-                TextNutThem = "Cập Nhật";
-                MauNutThem = "#3498DB"; // Đổi sang Xanh dương
-            }
+            IsEmpty = Rows.Count == 0;
         }
 
         [RelayCommand]
-        private async Task XoaMon(MonHoc monCanXoa)
+        private void XemTask(SubjectRowItem row) => OnNavigateToTask?.Invoke(row.Subject);
+
+        [RelayCommand]
+        private void MoFormThem()
         {
-            if (monCanXoa != null)
+            if (_monDangSua != null || !IsFormOpen) DonForm();
+            IsFormOpen = true;
+        }
+
+        [RelayCommand]
+        private void DongForm()
+        {
+            DonForm();
+            IsFormOpen = false;
+        }
+
+        [RelayCommand]
+        private void SuaMon(MonHoc mon)
+        {
+            _monDangSua = mon;
+            TenMon = mon.TenMonHoc;
+            SoTinChi = mon.SoTinChi.ToString();
+            LoiNhap = null;
+            TieuDeForm = "Sửa môn học";
+            TextNutThem = "Lưu thay đổi";
+            IsFormOpen = true;
+        }
+
+        [RelayCommand]
+        private async Task XoaMon(SubjectRowItem row)
+        {
+            var mon = row.Subject;
+            int soBai = mon.DanhSachTask.Count(t => !t.IsDeleted);
+            string phamVi = soBai == 0 ? "Môn này chưa có bài tập." : $"{soBai} bài tập của môn, cùng ghi chú và liên kết của các bài đó, cũng bị xóa.";
+            if (Confirm?.Invoke($"Xóa môn \"{mon.TenMonHoc}\"?\n{phamVi}") != true) return;
+
+            var danhSach = HocKyHienTai.DanhSachMonHoc;
+            int index = danhSach.IndexOf(mon);
+            if (index < 0) return;
+            danhSach.RemoveAt(index);
+            try
             {
-                if (System.Windows.MessageBox.Show($"Xóa môn '{monCanXoa.TenMonHoc}'?", "Xác nhận", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
-                {
-                    HocKyHienTai.DanhSachMonHoc.Remove(monCanXoa);
-                    await _hocKyRepository.LuuHocKyAsync(HocKyHienTai); // Đã đổi sang Async
-                }
+                await _hocKyRepository.LuuHocKyAsync(HocKyHienTai);
             }
+            catch
+            {
+                // Lần lưu bị từ chối đã tự khôi phục môn này rồi.
+                if (danhSach.All(m => m.MaMonHoc != mon.MaMonHoc)) danhSach.Insert(Math.Min(index, danhSach.Count), mon);
+                Refresh();
+                throw;
+            }
+
+            if (_monDangSua == mon) DongForm(); // lưu tiếp sẽ ghi lên môn đã xóa
+            Refresh();
+            OnNotice?.Invoke("Đã xóa môn học.");
         }
 
         [RelayCommand]
         private async Task ThemMon()
         {
-            if (string.IsNullOrWhiteSpace(TenMon)) return;
-            int tinChi = int.TryParse(SoTinChi, out int tc) ? tc : -1;
-            if (tinChi <= 0) return;
+            LoiNhap = KiemTra(out int tinChi);
+            if (LoiNhap != null) return;
 
+            bool laMonMoi = _monDangSua == null;
+            var (sua, tenCu, tinChiCu) = (_monDangSua, _monDangSua?.TenMonHoc, _monDangSua?.SoTinChi);
             if (_monDangSua == null)
             {
-                // Epic 1 / M1.3: prevent-at-source -- don't create a second MonHoc row that
-                // only differs by case/whitespace/NFC-composition from a live one already in
-                // this semester; consistent with the read-side dedup this would otherwise need
-                // to consolidate later.
-                var trung = HocKyHienTai.DanhSachMonHoc.FirstOrDefault(m =>
-                    !m.IsDeleted && MonHocIdentity.Normalize(m.TenMonHoc) == MonHocIdentity.Normalize(TenMon));
-                if (trung != null)
-                {
-                    OnThongBao?.Invoke($"Môn '{trung.TenMonHoc}' đã tồn tại.");
-                    return;
-                }
-
                 HocKyHienTai.DanhSachMonHoc.Add(new MonHoc(TenMon, tinChi));
             }
             else
             {
                 _monDangSua.TenMonHoc = TenMon;
                 _monDangSua.SoTinChi = tinChi;
-                OnRefreshGrid?.Invoke();
             }
-
-            await _hocKyRepository.LuuHocKyAsync(HocKyHienTai); // Đã đổi sang Async
 
             // Q-1 (owner ruling 2026-10-03): leave edit mode only once the save succeeded, so a failed
             // or fence-rejected edit is re-submitted to the same MonHoc instead of creating a new one.
-            if (_monDangSua != null)
+            try
             {
-                _monDangSua = null;
-                TextNutThem = "Thêm Môn";
-                MauNutThem = "#2ECC71";
+                await _hocKyRepository.LuuHocKyAsync(HocKyHienTai);
+            }
+            catch
+            {
+                // Closing the form now must drop the edit. A rejected save has already restored the subject.
+                if (sua != null && sua.TenMonHoc == TenMon && sua.SoTinChi == tinChi)
+                {
+                    sua.TenMonHoc = tenCu!;
+                    sua.SoTinChi = tinChiCu!.Value;
+                }
+                throw;
             }
 
+            DongForm();
+            Refresh();
+            OnSubjectEdited?.Invoke();
+            OnNotice?.Invoke(laMonMoi ? "Đã thêm môn học." : "Đã cập nhật môn học.");
+        }
+
+        private string? KiemTra(out int tinChi)
+        {
+            if (!int.TryParse(SoTinChi, out tinChi)) tinChi = 0;
+            if (string.IsNullOrWhiteSpace(TenMon)) return "Nhập tên môn.";
+            if (tinChi <= 0) return "Số tín chỉ là số nguyên từ 1.";
+
+            // Epic 1 / M1.3: prevent-at-source -- không tạo hai môn chỉ khác hoa thường, khoảng trắng
+            // hoặc cách ghép dấu trong cùng học kỳ, kể cả khi đổi tên.
+            var trung = HocKyHienTai.DanhSachMonHoc.FirstOrDefault(m =>
+                !m.IsDeleted && m != _monDangSua && MonHocIdentity.Normalize(m.TenMonHoc) == MonHocIdentity.Normalize(TenMon));
+            return trung == null ? null : $"Môn \"{trung.TenMonHoc}\" đã tồn tại.";
+        }
+
+        private void DonForm()
+        {
+            _monDangSua = null;
             TenMon = string.Empty;
             SoTinChi = string.Empty;
+            LoiNhap = null;
+            TieuDeForm = "Thêm môn học";
+            TextNutThem = "Thêm môn";
         }
     }
 }

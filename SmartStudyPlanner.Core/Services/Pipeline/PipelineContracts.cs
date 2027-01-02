@@ -39,6 +39,7 @@ namespace SmartStudyPlanner.Services.Pipeline
 
     public sealed class AdaptationSuggestion
     {
+        public Guid MaMonHoc { get; init; }
         public string RuleKey { get; init; } = string.Empty;
         public string Message { get; init; } = string.Empty;
         public double SuggestedPriorityDelta { get; init; }

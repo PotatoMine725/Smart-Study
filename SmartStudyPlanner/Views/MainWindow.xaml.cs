@@ -7,15 +7,20 @@ using SmartStudyPlanner.Services.Telemetry;
 using SmartStudyPlanner.ViewModels;
 using SmartStudyPlanner.Views;
 using System;
-using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Threading;
 using System.Threading.Tasks;
 
 // Sử dụng alias để phân biệt các hàm của WPF và Windows Forms
 using WinForms = System.Windows.Forms;
+using Calendar = System.Windows.Controls.Calendar;
+using ComboBox = System.Windows.Controls.ComboBox;
+using IInputElement = System.Windows.IInputElement;
+using KeyEventArgs = System.Windows.Input.KeyEventArgs;
+using TextBoxBase = System.Windows.Controls.Primitives.TextBoxBase;
 
 namespace SmartStudyPlanner
 {
@@ -24,7 +29,9 @@ namespace SmartStudyPlanner
         private WinForms.NotifyIcon _notifyIcon;
         private DispatcherTimer _backgroundTimer;
         private bool _thucSuMuonTat = false;
-        private HocKy? _currentHocKy;
+        private readonly AppNavigationService _navigation;
+        private readonly ShellViewModel _shell;
+        private readonly DispatcherTimer _noticeTimer = new() { Interval = TimeSpan.FromSeconds(4) };
         private WeightOptimizerWindow? _weightOptimizerWindow;
         private readonly IStudyTelemetry _telemetry;
 
@@ -35,18 +42,28 @@ namespace SmartStudyPlanner
             this.Loaded += MainWindow_Loaded;
             MainFrame.Navigated += MainFrame_Navigated;
 
+            _navigation = ServiceLocator.Get<AppNavigationService>();
+            _navigation.Attach(MainFrame);
+            _shell = ServiceLocator.Get<ShellViewModel>();
+            _shell.PropertyChanged += Shell_PropertyChanged;
+            _shell.Search.PropertyChanged += Search_PropertyChanged;
+            _shell.Editor.PropertyChanged += Editor_PropertyChanged;
+            _noticeTimer.Tick += (_, _) => _shell.Notice = null;
+            DataContext = _shell;
+
             // 1. Cài đặt System Tray (Khay hệ thống)
             SetupSystemTray();
 
             // 2. Cài đặt vòng lặp kiểm tra ngầm định kỳ
             SetupBackgroundWorker();
+            System.Windows.Application.Current.SessionEnding += Windows_SessionEnding;
         }
 
         private bool _daQuetLanDau;
 
         private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
         {
-            MainFrame.Navigate(new SetupPage());
+            _navigation.OpenSetup();
             _telemetry.Track("app_main_window_loaded");
 
             // Chốt một lần: Loaded của WPF gắn với việc phần tử vào visual tree, không phải
@@ -73,16 +90,6 @@ namespace SmartStudyPlanner
         {
             string page = e.Content?.GetType().Name ?? "Unknown";
             _telemetry.Track("navigate_page", new System.Collections.Generic.Dictionary<string, string> { ["page"] = page });
-            if (e.Content is DashboardPage dp)
-                _currentHocKy = dp.HocKy;
-            else if (e.Content is AnalyticsPage ap)
-                _currentHocKy = ap.HocKy;
-            else if (e.Content is WorkloadBalancerPage wp)
-                _currentHocKy = wp.HocKy;
-
-            CurrentContextText.Text = _currentHocKy == null
-                ? "Chưa chọn học kỳ"
-                : $"Học kỳ: {_currentHocKy.Ten}";
         }
 
         private void SetupSystemTray()
@@ -209,7 +216,45 @@ namespace SmartStudyPlanner
             this.Activate(); // Bật nó nổi lên trên cùng
         }
 
+        /// <summary>Tắt máy hoặc đăng xuất cũng là thoát: hỏi Windows chờ khi còn thứ chưa lưu.</summary>
+        private void Windows_SessionEnding(object sender, SessionEndingCancelEventArgs e)
+        {
+            if (ConViecChuaLuu()) e.Cancel = true;
+            else ChuanBiThoat();
+        }
+
         private void ThoatHoanToan()
+        {
+            if (ConViecChuaLuu()) return;
+            ChuanBiThoat();
+            // ĐÃ SỬA LỖI 2: Chỉ định rõ Application của thằng WPF
+            System.Windows.Application.Current.Shutdown();
+        }
+
+        /// <summary>True khi còn bài đang nhập dở hoặc phiên học đang mở. Đưa đúng cửa sổ đó lên cho người dùng.</summary>
+        private bool ConViecChuaLuu()
+        {
+            // Bài đang nhập dở: mở lại cửa sổ và hỏi, không thoát ngay.
+            if (_shell.Editor.HasUnsavedInput)
+            {
+                HienThiUngDung();
+                _shell.Editor.RequestClose();
+                return true;
+            }
+
+            // Đang có phiên học: đưa cửa sổ học lên, để số phút được ghi trước khi thoát.
+            foreach (Window window in System.Windows.Application.Current.Windows)
+                if (window is FocusWindow)
+                {
+                    HienThiUngDung();
+                    window.Activate();
+                    _shell.ShowNotice("Kết thúc phiên học trước khi thoát.");
+                    return true;
+                }
+            return false;
+        }
+
+        private void ChuanBiThoat()
         {
             _thucSuMuonTat = true;
             // Nhớ dọn dẹp cái icon rác dưới khay hệ thống trước khi ngắt thở
@@ -218,51 +263,135 @@ namespace SmartStudyPlanner
                 _notifyIcon.Visible = false;
                 _notifyIcon.Dispose();
             }
-
-            // ĐÃ SỬA LỖI 2: Chỉ định rõ Application của thằng WPF
-            System.Windows.Application.Current.Shutdown();
         }
 
-        // ── Sidebar Navigation ──
+        // ── Khung ứng dụng ──
 
-        private void SetActiveNav(ToggleButton active)
+        /// <summary>Hẹp hơn mức này thì sidebar chỉ còn biểu tượng.</summary>
+        internal const double CompactBelow = 1100;
+        internal const double NarrowBelow = 850;
+
+        protected override void OnRenderSizeChanged(SizeChangedInfo sizeInfo)
         {
-            foreach (var btn in new[] { NavDashboard, NavMonHoc, NavWorkload, NavAnalytics, NavWeightOptimizer })
-                btn.IsChecked = false;
-            active.IsChecked = true;
+            base.OnRenderSizeChanged(sizeInfo);
+            _shell.IsCompact = ActualWidth < CompactBelow;
+            _shell.IsNarrow = ActualWidth < NarrowBelow;
         }
 
-        private void NavDashboard_Click(object sender, RoutedEventArgs e)
+        protected override void OnPreviewKeyDown(KeyEventArgs e)
         {
-            if (_currentHocKy == null) return;
-            _telemetry.Track("click_nav_dashboard");
-            SetActiveNav(NavDashboard);
-            MainFrame.Navigate(new DashboardPage(_currentHocKy));
+            // Bộ gõ tiếng Việt giữ phím thật trong ImeProcessedKey; Alt đưa phím vào SystemKey.
+            var key = e.Key == Key.ImeProcessed ? e.ImeProcessedKey : e.Key == Key.System ? e.SystemKey : e.Key;
+            // Esc đóng danh sách đang xổ xuống trước, chưa đóng ngăn bên.
+            if (!(key == Key.Escape && IsDropDownOpen(Keyboard.FocusedElement)) && !e.IsRepeat && _shell.Run(ShellShortcuts.Resolve(key, Keyboard.Modifiers, IsTyping(Keyboard.FocusedElement))))
+                e.Handled = true;
+            base.OnPreviewKeyDown(e);
         }
 
-        private void NavMonHoc_Click(object sender, RoutedEventArgs e)
+        // ComboBox và lịch cũng dùng phím chữ để chọn mục.
+        private static bool IsTyping(IInputElement? focused)
+            => focused is TextBoxBase or PasswordBox or ComboBox or ComboBoxItem or DatePicker or Calendar or CalendarDayButton;
+
+        private static bool IsDropDownOpen(IInputElement? focused)
+            => focused is ComboBox { IsDropDownOpen: true } or ComboBoxItem or Calendar or CalendarDayButton or CalendarButton;
+
+        private IInputElement? _focusBeforeEditor;
+
+        private void Editor_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
-            if (_currentHocKy == null) return;
-            _telemetry.Track("click_nav_subjects");
-            SetActiveNav(NavMonHoc);
-            MainFrame.Navigate(new QuanLyMonHocPage(_currentHocKy));
+            var editor = _shell.Editor;
+            if (e.PropertyName == nameof(TaskEditorHost.IsOpen))
+            {
+                if (editor.IsOpen)
+                {
+                    _focusBeforeEditor ??= Keyboard.FocusedElement;
+                    Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+                    {
+                        if (editor.Editor != null) EditorForm.FocusName();
+                        else EditorSubjectForm.FocusName();
+                    });
+                }
+                else
+                {
+                    _focusBeforeEditor?.Focus();
+                    _focusBeforeEditor = null;
+                }
+            }
+            else if (e.PropertyName == nameof(TaskEditorHost.IsAsking) && editor.IsOpen)
+            {
+                Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+                {
+                    if (editor.IsAsking) AskSave.Focus();
+                    else if (editor.Editor != null) EditorForm.FocusName();
+                });
+            }
         }
 
-        private void NavWorkload_Click(object sender, RoutedEventArgs e)
+        private void EditorBackdrop_Click(object sender, MouseButtonEventArgs e) => _shell.Editor.RequestClose();
+
+        private IInputElement? _focusBeforeSearch;
+
+        private void Search_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
-            if (_currentHocKy == null) return;
-            _telemetry.Track("click_nav_workload");
-            SetActiveNav(NavWorkload);
-            MainFrame.Navigate(new WorkloadBalancerPage(_currentHocKy));
+            if (e.PropertyName != nameof(SearchViewModel.IsOpen)) return;
+            if (_shell.Search.IsOpen)
+            {
+                _focusBeforeSearch = Keyboard.FocusedElement;
+                Dispatcher.BeginInvoke(DispatcherPriority.Input, () => SearchBox.Focus());
+            }
+            else
+            {
+                _focusBeforeSearch?.Focus();
+                _focusBeforeSearch = null;
+            }
+        }
+
+        private void SearchBox_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (Keyboard.Modifiers != ModifierKeys.None) return;
+            if (e.Key == Key.Down) _shell.Search.Move(1);
+            else if (e.Key == Key.Up) _shell.Search.Move(-1);
+            else if (e.Key == Key.Enter) _shell.Search.OpenSelectedCommand.Execute(null);
+            else return;
+            if (SearchResults.SelectedItem != null) SearchResults.ScrollIntoView(SearchResults.SelectedItem);
+            e.Handled = true;
+        }
+
+        private void SearchResult_Click(object sender, MouseButtonEventArgs e)
+        {
+            _shell.Search.SelectedIndex = SearchResults.Items.IndexOf(((ListBoxItem)sender).DataContext);
+            _shell.Search.OpenSelectedCommand.Execute(null);
+        }
+
+        private void SearchBackdrop_Click(object sender, MouseButtonEventArgs e) => _shell.Search.Close();
+
+        protected override void OnActivated(EventArgs e)
+        {
+            base.OnActivated(e);
+            _shell.Refresh(); // ngày trên tiêu đề có thể đã sang hôm sau
+        }
+
+        private void Shell_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName != nameof(ShellViewModel.Notice)) return;
+            _noticeTimer.Stop();
+            if (_shell.Notice != null) _noticeTimer.Start();
         }
 
         private void NavWeightOptimizer_Click(object sender, RoutedEventArgs e)
         {
             _telemetry.Track("click_nav_weight_optimizer");
-            NavWeightOptimizer.IsChecked = false;   // opens a window, not a nav page
+            OpenWeights();
+        }
+
+        /// <summary>Sidebar và trang Thống kê mở cùng một cửa sổ.</summary>
+        public void OpenWeights()
+        {
+            var semester = _navigation.CurrentSemester;
+            if (_weightOptimizerWindow is { IsLoaded: true } open && open.Semester != semester) open.Close();
             if (_weightOptimizerWindow == null || !_weightOptimizerWindow.IsLoaded)
             {
-                _weightOptimizerWindow = new WeightOptimizerWindow();
+                _weightOptimizerWindow = new WeightOptimizerWindow(semester) { Owner = this };
                 _weightOptimizerWindow.Closed += (_, _) => WeightOptimizerOpenBadge.Visibility = Visibility.Collapsed;
                 _weightOptimizerWindow.Show();
                 WeightOptimizerOpenBadge.Visibility = Visibility.Visible;
@@ -274,31 +403,12 @@ namespace SmartStudyPlanner
             }
         }
 
-        private void NavAnalytics_Click(object sender, RoutedEventArgs e)
-        {
-            if (_currentHocKy == null) return;
-            _telemetry.Track("click_nav_analytics");
-            SetActiveNav(NavAnalytics);
-            MainFrame.Navigate(new AnalyticsPage(_currentHocKy));
-        }
-
-        private void BtnLuu_Click(object sender, RoutedEventArgs e)
-        {
-            _telemetry.Track("click_save_sidebar");
-            if (MainFrame.Content is DashboardPage dp &&
-                dp.DataContext is DashboardViewModel vm)
-                vm.LuuDuLieuCommand.Execute(null);
-        }
-
         private void BtnTheme_Click(object sender, RoutedEventArgs e)
         {
             _telemetry.Track("click_theme_toggle");
             ThemeManager.ToggleTheme();
-
-            // Update icon: sun for dark mode (switch to light), moon for light mode (switch to dark)
-            var mergedDicts = System.Windows.Application.Current.Resources.MergedDictionaries;
-            bool isDark = mergedDicts.Any(d => d.Source?.OriginalString.Contains("DarkTheme") == true);
-            ThemeIcon.Text = isDark ? "" : ""; // moon vs. brightness/sun
+            ThemeIcon.Text = ThemeManager.IsDarkMode ? "\uE706" : "\uE708"; // mặt trời hoặc mặt trăng
+            ThemeLabel.Text = ThemeManager.IsDarkMode ? "Giao diện sáng" : "Giao diện tối";
         }
     }
 }

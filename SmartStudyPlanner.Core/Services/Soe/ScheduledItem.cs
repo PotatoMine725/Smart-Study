@@ -4,8 +4,8 @@ namespace SmartStudyPlanner.Services.Soe
 {
     /// <summary>
     /// Một "chunk" lịch học mang theo identity của task nguồn — <see cref="MaTask"/> +
-    /// <see cref="HanChot"/> — thứ mà <see cref="SmartStudyPlanner.Models.ScheduledTask"/>
-    /// (UI-only, xem Models/ScheduleModels.cs) không có.
+    /// <see cref="HanChot"/>. <see cref="SmartStudyPlanner.Models.ScheduledTask"/>
+    /// (UI-only, xem Models/ScheduleModels.cs) chỉ mang MaTask, không có hạn chót.
     ///
     /// Đây là internal representation nội bộ của <c>WorkloadServiceImpl.GenerateSchedule</c>
     /// (T3.8, Epic 3 Card C): allocator build danh sách này trước, rồi CHIẾU (project) từng

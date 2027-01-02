@@ -126,7 +126,7 @@ namespace SmartStudyPlanner.Tests.ViewModels
             await Assert.ThrowsAsync<InvalidOperationException>(() => vm.ThemTaskCommand.ExecuteAsync(null));
 
             // VM: still editing T, the form exactly as typed.
-            Assert.Equal("Cập Nhật", vm.TextNutThem);
+            Assert.Equal("Lưu thay đổi", vm.TextNutThem);
             Assert.Equal("Da sua", vm.TenTask);
             Assert.Equal("ghi chu", vm.NoteContent);
             Assert.Equal(2, vm.StudyLinks.Count);
@@ -151,7 +151,7 @@ namespace SmartStudyPlanner.Tests.ViewModels
             Assert.Equal("L1 da sua", links.Single(l => l.Id == l1.Id).Title);
             Assert.False(links.Single(l => l.Id == l2Id).IsDeleted);
             // Whole command succeeded: edit mode left, form cleared.
-            Assert.Equal("Thêm Deadline", vm.TextNutThem);
+            Assert.Equal("Thêm bài", vm.TextNutThem);
             Assert.Equal(string.Empty, vm.TenTask);
             Assert.Null(vm.NoteContent);
             Assert.Empty(vm.StudyLinks);
@@ -183,7 +183,7 @@ namespace SmartStudyPlanner.Tests.ViewModels
 
             var created = Assert.Single(await LiveTasksAsync(monHoc.MaMonHoc), t => t.MaTask != original.MaTask);
             Assert.Equal("Bai moi", created.TenTask);                               // the task save committed
-            Assert.Equal("Cập Nhật", vm.TextNutThem);                               // now editing the new task
+            Assert.Equal("Lưu thay đổi", vm.TextNutThem);                               // now editing the new task
             Assert.Equal("Bai moi", vm.TenTask);
             Assert.Equal("ghi chu moi", vm.NoteContent);
             Assert.Single(vm.StudyLinks);
@@ -200,7 +200,7 @@ namespace SmartStudyPlanner.Tests.ViewModels
             (notes, links) = await EditorRowsAsync();
             Assert.Equal("ghi chu moi", Assert.Single(notes, n => n.MaTask == created.MaTask).Content);
             Assert.Equal(created.MaTask, links.Single(l => l.Id == linkId).MaTask);
-            Assert.Equal("Thêm Deadline", vm.TextNutThem);
+            Assert.Equal("Thêm bài", vm.TextNutThem);
             Assert.Equal(string.Empty, vm.TenTask);
             Assert.Empty(vm.StudyLinks);
         }
@@ -233,7 +233,7 @@ namespace SmartStudyPlanner.Tests.ViewModels
             var first = await Assert.ThrowsAsync<MutationRejectedException>(() => vm.ThemTaskCommand.ExecuteAsync(null));
             Assert.Equal("CONS.OccupantContent", LocalSaveDriver.SingleBlocking(first).RuleId);
             Assert.Equal(record.ConflictId, LocalSaveDriver.SingleBlocking(first).ConflictId);
-            Assert.Equal("Cập Nhật", vm.TextNutThem);
+            Assert.Equal("Lưu thay đổi", vm.TextNutThem);
             Assert.Equal("edited while held", vm.NoteContent);                       // R-a: kept, no reload
             Assert.Single(vm.StudyLinks);
 
@@ -246,7 +246,7 @@ namespace SmartStudyPlanner.Tests.ViewModels
             Assert.Equal("base content", (await ctx.TaskNotes.AsNoTracking().SingleAsync(n => n.Id == occupant.Id)).Content);
             Assert.Empty(await ctx.TaskReferenceLinks.AsNoTracking().Where(l => l.MaTask == task.MaTask).ToListAsync());
             Assert.Single(mon.DanhSachTask);
-            Assert.Equal("Cập Nhật", vm.TextNutThem);
+            Assert.Equal("Lưu thay đổi", vm.TextNutThem);
         }
 
         private static async Task<Guid> HocKyOfAsync(FenceScenarioFixture fence, Guid taskId)

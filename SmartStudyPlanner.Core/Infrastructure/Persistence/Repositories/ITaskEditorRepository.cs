@@ -20,6 +20,17 @@ namespace SmartStudyPlanner.Infrastructure.Persistence.Repositories
         Task UpdateLinkAsync(TaskReferenceLink link, CancellationToken ct = default);
         Task DeleteLinkAsync(Guid linkId, CancellationToken ct = default);
 
+        /// <summary>The live notes that have text, by task ID. The default body keeps the test doubles
+        /// compiling; <c>SqliteTaskEditorRepository</c> reads them in one query.</summary>
+        async Task<IReadOnlyDictionary<Guid, string>> GetNotesAsync(IReadOnlyCollection<Guid> taskIds, CancellationToken ct = default)
+        {
+            var notes = new Dictionary<Guid, string>();
+            foreach (var id in taskIds)
+                if ((await GetBundleAsync(id, ct))?.Note?.Content is { Length: > 0 } content)
+                    notes[id] = content;
+            return notes;
+        }
+
         /// <summary>
         /// Epic 2 / T2.4 fence Slice 5, E2 (owner ruling 2026-10-16, L1 amendment: additive port method
         /// allowed, no existing signature changes): the editor's whole note + links change as ONE

@@ -38,6 +38,16 @@ namespace SmartStudyPlanner.Infrastructure.Persistence.SQLite.Repositories
             return new TaskEditorBundle { Task = task, Note = note, Links = links };
         }
 
+        public async Task<IReadOnlyDictionary<Guid, string>> GetNotesAsync(IReadOnlyCollection<Guid> taskIds, CancellationToken ct = default)
+        {
+            using var db = _ctxFactory();
+            var notes = await db.TaskNotes.AsNoTracking()
+                .Where(n => taskIds.Contains(n.MaTask) && !n.IsDeleted && n.Content != null && n.Content != "")
+                .Select(n => new { n.MaTask, n.Content })
+                .ToListAsync(ct);
+            return notes.GroupBy(n => n.MaTask).ToDictionary(g => g.Key, g => g.First().Content!);
+        }
+
         public Task UpsertNoteAsync(Guid taskId, string? content, CancellationToken ct = default) =>
             _executor.UpsertNoteAsync(taskId, content, ct);
 

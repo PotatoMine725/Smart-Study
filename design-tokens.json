@@ -1,59 +1,100 @@
 {
   "themed": [
     { "group": "Base surfaces", "colors": {
-      "AppBackground":            { "light": "#F4F6F7", "dark": "#0F172A" },
-      "CardBackground":           { "light": "#FFFFFF", "dark": "#1E293B" },
-      "StatCardBackground":       { "light": "#FFFFFF", "dark": "#1E293B" },
-      "ChartBackground":          { "light": "#F8FAFC", "dark": "#1A2536" },
-      "SurfaceHover":             { "light": "#F1F5F9", "dark": "#334155" }
+      "AppBackground":              { "light": "#F5F8F8", "dark": "#12201F" },
+      "CardBackground":             { "light": "#FFFFFF", "dark": "#1C2D2C" },
+      "StatCardBackground":         { "light": "#FFFFFF", "dark": "#1C2D2C" },
+      "ChartBackground":            { "light": "#F4F8F7", "dark": "#263C38" },
+      "SurfaceHover":               { "light": "#F2F7F5", "dark": "#23483E" }
     } },
     { "group": "Text", "colors": {
-      "PrimaryText":              { "light": "#1E293B", "dark": "#F1F5F9" },
-      "SecondaryText":            { "light": "#64748B", "dark": "#94A3B8" }
+      "PrimaryText":                { "light": "#1C3034", "dark": "#E8F3EF" },
+      "SecondaryText":              { "light": "#617479", "dark": "#AABFBB" }
     } },
     { "group": "Borders", "colors": {
-      "BorderColor":              { "light": "#E2E8F0", "dark": "#334155" }
+      "BorderColor":                { "light": "#E0E8E8", "dark": "#334A48" }
     } },
-    { "group": "Accent (blue)", "colors": {
-      "AccentColor":              { "light": "#2563EB", "dark": "#3B82F6" },
-      "AccentHover":              { "light": "#1D4ED8", "dark": "#2563EB" },
-      "AccentText":               { "light": "#2563EB", "dark": "#60A5FA" }
+    { "group": "Accent (green)", "colors": {
+      "AccentColor":                { "light": "#116752", "dark": "#88E0BC" },
+      "AccentHover":                { "light": "#0B503F", "dark": "#7CDEB8" },
+      "PlanAccent":               { "light": "#116752", "dark": "#88E0BC" },
+      "AccentText":                 { "light": "#116752", "dark": "#88E0BC" },
+      "OnAccentText":               { "light": "#FFFFFF", "dark": "#112F25" }
     } },
     { "group": "Semantic", "colors": {
-      "DangerColor":              { "light": "#DC2626", "dark": "#F87171" },
-      "DangerBackground":         { "light": "#FEE2E2", "dark": "#1F0606" },
-      "WarningColor":             { "light": "#A85900", "dark": "#FCD34D" },
-      "WarningBackground":        { "light": "#FEF3C7", "dark": "#1C0D00" },
-      "SuccessColor":             { "light": "#16A34A", "dark": "#4ADE80" },
-      "SuccessBackground":        { "light": "#DCFCE7", "dark": "#022C0D" }
+      "DangerColor":                { "light": "#B34334", "dark": "#FF9984" },
+      "DangerBackground":           { "light": "#FFEDE8", "dark": "#563B34" },
+      "OnDangerText":               { "light": "#FFFFFF", "dark": "#3A120A" },
+      "WarningColor":               { "light": "#996013", "dark": "#FADA95" },
+      "WarningBackground":          { "light": "#FDF0D8", "dark": "#51422C" },
+      "SuccessColor":               { "light": "#18755D", "dark": "#47BA98" },
+      "SuccessBackground":          { "light": "#E1F3EB", "dark": "#1F3F37" }
     } },
-    { "group": "Sidebar (dark sidebar on light theme — intentional)", "colors": {
-      "SidebarBackground":        { "light": "#1E293B", "dark": "#020617" },
-      "SidebarBorder":            { "light": "#334155", "dark": "#1E293B" },
-      "SidebarText":              { "light": "#CBD5E1", "dark": "#94A3B8" },
-      "SidebarActiveBackground":  { "light": "#334155", "dark": "#1E293B" },
-      "SidebarActiveText":        { "light": "#F1F5F9", "dark": "#F8FAFC" },
-      "SidebarIconColor":         { "light": "#94A3B8", "dark": "#64748B" },
-      "SidebarHoverBackground":   { "light": "#2D3F57", "dark": "#0F172A" },
-      "SidebarHoverText":         { "light": "#E2E8F0", "dark": "#E2E8F0" }
+    { "group": "Status badges: text and background always used as a pair", "colors": {
+      "StatusOverdueText":          { "light": "#AA2440", "dark": "#FFB4C2" },
+      "StatusOverdueBackground":    { "light": "#FFEAEE", "dark": "#572938" },
+      "StatusUrgentText":           { "light": "#B34334", "dark": "#FFAC93" },
+      "StatusUrgentBackground":     { "light": "#FFEDE8", "dark": "#563B34" },
+      "StatusWarnText":             { "light": "#996013", "dark": "#FADA95" },
+      "StatusWarnBackground":       { "light": "#FDF0D8", "dark": "#51422C" },
+      "StatusSafeText":             { "light": "#116752", "dark": "#88E0BC" },
+      "StatusSafeBackground":       { "light": "#E1F3EB", "dark": "#23483E" },
+      "StatusDoneText":             { "light": "#566A6F", "dark": "#AABFBB" },
+      "StatusDoneBackground":       { "light": "#E6EFED", "dark": "#2F4440" }
+    } },
+    { "group": "Charts", "colors": {
+      "SeveritySafe":               { "light": "#209778", "dark": "#47BA98" },
+      "SeverityDone":               { "light": "#8294A7", "dark": "#93A8BB" },
+      "ChartMuted":                 { "light": "#B9DFD1", "dark": "#3F6B5F" },
+      "Heat0":                      { "light": "#E6EFED", "dark": "#2F4440" },
+      "Heat1":                      { "light": "#B9DFD1", "dark": "#23614F" },
+      "Heat2":                      { "light": "#7CC4AB", "dark": "#2F8A6F" },
+      "Heat3":                      { "light": "#209778", "dark": "#47BA98" },
+      "Heat4":                      { "light": "#116752", "dark": "#88E0BC" }
+    } },
+    { "group": "Sidebar", "colors": {
+      "SidebarBackground":          { "light": "#FFFFFF", "dark": "#1C2D2C" },
+      "SidebarBorder":              { "light": "#E0E8E8", "dark": "#334A48" },
+      "SidebarText":                { "light": "#465A60", "dark": "#E8F3EF" },
+      "SidebarActiveBackground":    { "light": "#E1F3EB", "dark": "#23483E" },
+      "SidebarActiveText":          { "light": "#116752", "dark": "#88E0BC" },
+      "SidebarIconColor":           { "light": "#617479", "dark": "#AABFBB" },
+      "SidebarHoverBackground":     { "light": "#F2F7F5", "dark": "#23483E" },
+      "SidebarHoverText":           { "light": "#116752", "dark": "#88E0BC" }
     } }
   ],
   "fixed": [
     { "group": "Subject identity, in SubjectToBrushConverter order", "colors": {
-      "SubjectColor1":            "#6366F1",
-      "SubjectColor2":            "#14B8A6",
-      "SubjectColor3":            "#F59E0B",
-      "SubjectColor4":            "#F43F5E",
-      "SubjectColor5":            "#8B5CF6",
-      "SubjectColor6":            "#06B6D4"
+      "SubjectColor1":              "#189BAB",
+      "SubjectColor2":              "#8662D0",
+      "SubjectColor3":              "#327CC0",
+      "SubjectColor4":              "#D38C39",
+      "SubjectColor5":              "#566AEA",
+      "SubjectColor6":              "#DD6F88"
     } },
-    { "group": "Severity ramp, for charts, meters and status pills", "colors": {
-      "SeverityOverdue":          "#C93757",
-      "SeverityUrgent":           "#FB3B53",
-      "SeverityWarn":             "#F0A92B",
-      "SeveritySafe":             "#1FB87A",
-      "SeverityDone":             "#7888A6",
-      "SeverityHigh":             "#FF7A45"
+    { "group": "Severity ramp, for charts and meters. Safe and Done differ per theme", "colors": {
+      "SeverityOverdue":            "#C93757",
+      "SeverityUrgent":             "#EA7947",
+      "SeverityWarn":               "#E3A447",
+      "SeverityHigh":               "#EA7947"
+    } }
+  ],
+  "metrics": [
+    { "group": "Corner radius", "type": "CornerRadius", "values": {
+      "RadiusCard":                 "18",
+      "RadiusControl":              "10",
+      "RadiusBadge":                "7"
+    } },
+    { "group": "Font size", "type": "Double", "values": {
+      "FontPageTitle":              "26",
+      "FontSectionTitle":           "15",
+      "FontBody":                   "14",
+      "FontSmall":                  "12"
+    } },
+    { "group": "Spacing", "type": "Thickness", "values": {
+      "SpaceCard":                  "20",
+      "SpaceControl":               "14,8",
+      "SpaceBadge":                 "8,2"
     } }
   ]
 }

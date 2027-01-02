@@ -26,7 +26,7 @@ namespace SmartStudyPlanner.Infrastructure.Persistence.SQLite.Repositories
             int total = tasks.Count;
             int completed = tasks.Count(t => t.TrangThai == StudyTaskStatus.HoanThanh);
             int overdue = tasks.Count(t =>
-                t.TrangThai != StudyTaskStatus.HoanThanh && t.HanChot < referenceUtc);
+                t.TrangThai != StudyTaskStatus.HoanThanh && t.HanChot.Date < referenceUtc.Date);
 
             double missRate = total == 0 ? 0.0 : (double)overdue / total;
 

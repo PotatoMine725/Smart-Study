@@ -2,124 +2,73 @@
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:conv="clr-namespace:SmartStudyPlanner.Converters"
-      Title="Quản Lý Môn Học"
+      xmlns:ctl="clr-namespace:SmartStudyPlanner.Controls"
+      Title="Môn học"
       Background="{DynamicResource AppBackground}">
-
-    <!--
-      REDESIGN — Danh sách môn học dạng "thẻ môn" (subject cards).
-      Giữ NGUYÊN binding & command của QuanLyMonHocViewModel:
-        TieuDe · QuayLaiCommand · TenMon · SoTinChi · TextNutThem · MauNutThem
-        · ThemMonCommand · HocKyHienTai.DanhSachMonHoc (TenMonHoc/SoTinChi/DanhSachTask)
-        · XemTaskCommand · SuaMonCommand · XoaMonCommand
-      ItemsControl thay DataGrid nhưng dùng đúng collection cũ → 0 thay đổi VM.
-      x:Name="dgDanhSachMon" giữ nguyên để code-behind (dgDanhSachMon.Items.Refresh) build OK.
-    -->
 
     <Page.Resources>
         <conv:SubjectToBrushConverter x:Key="SubjectBrush"/>
+        <BooleanToVisibilityConverter x:Key="BoolVis"/>
     </Page.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,10,0">
-        <StackPanel Margin="24,22,24,30">
-
-            <Button Content="← Quay lại Dashboard" Style="{StaticResource WsBackButton}"
-                    Command="{Binding QuayLaiCommand}" Margin="0,0,0,14"/>
-
-            <!-- eyebrow header -->
-            <TextBlock Text="MÔN HỌC" Style="{StaticResource WsEyebrow}"/>
-            <TextBlock Text="{Binding TieuDe}" Style="{StaticResource WsPageTitle}"/>
-            <TextBlock Text="Mỗi môn một màu nhận diện cố định. Bấm Tasks để mở workspace deadline của môn."
-                       Style="{StaticResource WsSubText}" Margin="0,5,0,20"/>
-
-            <!-- add subject -->
-            <Border Style="{StaticResource WsPanel}" Margin="0,0,0,20" Padding="16">
-                <StackPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                        <Border Style="{StaticResource WsSectionTick}" Background="{DynamicResource SuccessColor}"/>
-                        <TextBlock Text="THÊM MÔN HỌC MỚI" Style="{StaticResource WsSectionTitle}"/>
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="26,18,26,26">
+            <DockPanel Margin="0,0,0,16">
+                <Button DockPanel.Dock="Right" Style="{StaticResource LineButton}" Content="Thêm môn" Command="{Binding MoFormThemCommand}"/>
+                <Border Style="{StaticResource TabTrack}">
+                    <StackPanel Orientation="Horizontal">
+                        <Button Style="{StaticResource TabButton}" Content="Môn học" ctl:NavState.IsActive="True"
+                                AutomationProperties.ItemStatus="Đang mở"/>
+                        <Button Style="{StaticResource TabButton}" Content="Bài tập" Click="TasksTab_Click"/>
                     </StackPanel>
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="100"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                            <TextBlock Text="Tên môn học" Style="{StaticResource WsFieldLabel}"/>
-                            <TextBox Style="{StaticResource WsInput}"
-                                     Text="{Binding TenMon, UpdateSourceTrigger=PropertyChanged}"/>
-                        </StackPanel>
-                        <StackPanel Grid.Column="1" Margin="0,0,10,0">
-                            <TextBlock Text="Tín chỉ" Style="{StaticResource WsFieldLabel}"/>
-                            <TextBox Style="{StaticResource WsInput}" HorizontalContentAlignment="Center"
-                                     Text="{Binding SoTinChi, UpdateSourceTrigger=PropertyChanged}"/>
-                        </StackPanel>
-                        <StackPanel Grid.Column="2" VerticalAlignment="Bottom">
-                            <Button Width="150" Height="34" FontWeight="Bold" Foreground="White" Cursor="Hand"
-                                    Content="{Binding TextNutThem}" Background="{Binding MauNutThem}"
-                                    Command="{Binding ThemMonCommand}"/>
-                        </StackPanel>
-                    </Grid>
-                </StackPanel>
+                </Border>
+            </DockPanel>
+
+            <Border Style="{StaticResource SectionCard}" Margin="0,0,0,16" Visibility="{Binding IsFormOpen, Converter={StaticResource BoolVis}}">
+                <ctl:SubjectForm x:Name="Form"/>
             </Border>
 
-            <!-- section head -->
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-                <Border Style="{StaticResource WsSectionTick}" Background="{DynamicResource AccentColor}"/>
-                <TextBlock Text="DANH SÁCH MÔN HỌC" Style="{StaticResource WsSectionTitle}"/>
-            </StackPanel>
-
-            <!-- subject cards -->
-            <ItemsControl x:Name="dgDanhSachMon" ItemsSource="{Binding HocKyHienTai.DanhSachMonHoc}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <Border Style="{StaticResource WsCard}" Margin="0,0,0,10" Padding="0"
-                                BorderThickness="3,1,1,1"
-                                BorderBrush="{Binding TenMonHoc, Converter={StaticResource SubjectBrush}}">
-                            <Grid Margin="15,13">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-
-                                <!-- swatch -->
-                                <Border Grid.Column="0" Width="10" Height="10" CornerRadius="2" VerticalAlignment="Center"
-                                        Margin="0,0,11,0"
-                                        Background="{Binding TenMonHoc, Converter={StaticResource SubjectBrush}}"/>
-
-                                <!-- name + credits -->
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding TenMonHoc}" FontSize="14.5" FontWeight="SemiBold"
-                                               Foreground="{DynamicResource PrimaryText}"/>
-                                    <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
-                                        <TextBlock Text="{Binding SoTinChi, StringFormat={}{0} tín chỉ}"
-                                                   FontSize="11.5" Foreground="{DynamicResource SecondaryText}"/>
-                                        <TextBlock Text="  ·  " FontSize="11.5" Foreground="{DynamicResource SecondaryText}"/>
-                                        <TextBlock Text="{Binding DanhSachTask.Count, StringFormat={}{0} task}"
-                                                   FontSize="11.5" Foreground="{DynamicResource SecondaryText}"/>
-                                    </StackPanel>
-                                </StackPanel>
-
-                                <!-- actions -->
-                                <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Button Content="Tasks" Style="{StaticResource WsSolidButton}" Margin="0,0,6,0"
-                                            Command="{Binding DataContext.XemTaskCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                            CommandParameter="{Binding}"/>
-                                    <Button Content="Sửa" Style="{StaticResource WsWarnButton}" Margin="0,0,6,0"
-                                            Command="{Binding DataContext.SuaMonCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                            CommandParameter="{Binding}"/>
-                                    <Button Content="Xóa" Style="{StaticResource WsDangerButton}"
-                                            Command="{Binding DataContext.XoaMonCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                            CommandParameter="{Binding}"/>
-                                </StackPanel>
-                            </Grid>
-                        </Border>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-
+            <Border Style="{StaticResource SectionCard}" Padding="10,6">
+                <Grid>
+                    <ContentControl Style="{StaticResource EmptyState}" Content="Chưa có môn học" Tag="Thêm môn học đầu tiên để quản lý bài tập."
+                                    Visibility="{Binding IsEmpty, Converter={StaticResource BoolVis}}"/>
+                    <ItemsControl ItemsSource="{Binding Rows}" IsTabStop="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border x:Name="Row" Style="{StaticResource TaskRow}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Style="{StaticResource SubjectIndicator}" Background="{Binding Name, Converter={StaticResource SubjectBrush}}"/>
+                                        <StackPanel Grid.Column="1" Margin="0,0,16,0" VerticalAlignment="Center">
+                                            <Button Style="{StaticResource NameButton}" Content="{Binding Name}"
+                                                    Command="{Binding DataContext.XemTaskCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                    CommandParameter="{Binding}"/>
+                                            <TextBlock Text="{Binding Summary}" Style="{StaticResource MutedText}" Margin="0,3,0,8"/>
+                                            <ProgressBar Style="{StaticResource ProgressTrack}" Value="{Binding Progress, Mode=OneWay}"
+                                                         Foreground="{Binding Name, Converter={StaticResource SubjectBrush}}" AutomationProperties.Name="Tiến độ của môn"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Button Style="{StaticResource LineButton}" Content="Bài tập" Margin="0,0,6,0"
+                                                    Command="{Binding DataContext.XemTaskCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                    CommandParameter="{Binding}"/>
+                                            <Button Style="{StaticResource IconButton}" Content="&#xE70F;" ToolTip="Sửa môn" AutomationProperties.Name="{Binding Name, StringFormat=Sửa môn {0}}"
+                                                    Command="{Binding DataContext.SuaMonCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                    CommandParameter="{Binding Subject}"/>
+                                            <Button Style="{StaticResource DangerIconButton}" Content="&#xE74D;" ToolTip="Xóa môn" AutomationProperties.Name="{Binding Name, StringFormat=Xóa môn {0}}"
+                                                    Command="{Binding DataContext.XoaMonCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                    CommandParameter="{Binding}"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Grid>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </Page>

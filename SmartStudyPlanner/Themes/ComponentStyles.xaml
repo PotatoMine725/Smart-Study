@@ -1,0 +1,135 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!--
+      Thành phần dùng chung của giao diện 29/12. Trang mới hoặc trang được sửa dùng các style này
+      thay cho bộ Dash*, Ws*, An*, Wb*. Màu, cỡ chữ và bo góc lấy từ design-tokens.json.
+      Phải merge SAU CommonStyles.xaml.
+    -->
+
+    <!-- Nhãn trạng thái: <ContentControl Style="{StaticResource StatusBadge}" Content="Quá hạn"/> -->
+    <Style x:Key="StatusBadge" TargetType="ContentControl">
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="HorizontalAlignment" Value="Left"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="FontSize" Value="{StaticResource FontSmall}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Foreground" Value="{DynamicResource StatusDoneText}"/>
+        <Setter Property="Background" Value="{DynamicResource StatusDoneBackground}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ContentControl">
+                    <Border Background="{TemplateBinding Background}" CornerRadius="{StaticResource RadiusBadge}"
+                            Padding="{StaticResource SpaceBadge}">
+                        <ContentPresenter VerticalAlignment="Center"/>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="Content" Value="Quá hạn">
+                <Setter Property="Foreground" Value="{DynamicResource StatusOverdueText}"/>
+                <Setter Property="Background" Value="{DynamicResource StatusOverdueBackground}"/>
+            </Trigger>
+            <Trigger Property="Content" Value="Khẩn cấp">
+                <Setter Property="Foreground" Value="{DynamicResource StatusUrgentText}"/>
+                <Setter Property="Background" Value="{DynamicResource StatusUrgentBackground}"/>
+            </Trigger>
+            <Trigger Property="Content" Value="Chú ý">
+                <Setter Property="Foreground" Value="{DynamicResource StatusWarnText}"/>
+                <Setter Property="Background" Value="{DynamicResource StatusWarnBackground}"/>
+            </Trigger>
+            <Trigger Property="Content" Value="An toàn">
+                <Setter Property="Foreground" Value="{DynamicResource StatusSafeText}"/>
+                <Setter Property="Background" Value="{DynamicResource StatusSafeBackground}"/>
+            </Trigger>
+            <Trigger Property="Content" Value="Đã xong">
+                <Setter Property="Foreground" Value="{DynamicResource StatusDoneText}"/>
+                <Setter Property="Background" Value="{DynamicResource StatusDoneBackground}"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- Vạch màu của môn, đặt Background bằng SubjectToBrushConverter. Luôn đi kèm tên môn. -->
+    <Style x:Key="SubjectIndicator" TargetType="Border">
+        <Setter Property="Width" Value="4"/>
+        <Setter Property="MinHeight" Value="18"/>
+        <Setter Property="CornerRadius" Value="2"/>
+        <Setter Property="Margin" Value="0,0,10,0"/>
+        <Setter Property="VerticalAlignment" Value="Stretch"/>
+    </Style>
+
+    <Style x:Key="SectionCard" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource CardBackground}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusCard}"/>
+        <Setter Property="Padding" Value="{StaticResource SpaceCard}"/>
+    </Style>
+
+    <Style x:Key="PageTitle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="{StaticResource FontPageTitle}"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+
+    <Style x:Key="SectionTitle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="{StaticResource FontSectionTitle}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+
+    <Style x:Key="BodyText" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="{StaticResource FontBody}"/>
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+
+    <Style x:Key="MutedText" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="{StaticResource FontSmall}"/>
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryText}"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+
+    <!-- Một dòng bài tập trong danh sách -->
+    <Style x:Key="TaskRow" TargetType="Border">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}"/>
+        <Setter Property="BorderThickness" Value="0,0,0,1"/>
+        <Setter Property="Padding" Value="10,12"/>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource SurfaceHover}"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- Nút chỉ có biểu tượng: phải đặt ToolTip và AutomationProperties.Name -->
+    <Style x:Key="IconButton" TargetType="Button" BasedOn="{StaticResource AppButtonBase}">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryText}"/>
+        <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
+        <Setter Property="FontSize" Value="{StaticResource FontBody}"/>
+        <Setter Property="Width" Value="36"/>
+        <Setter Property="Height" Value="36"/>
+        <Setter Property="Padding" Value="0"/>
+    </Style>
+
+    <!-- Khung trống: Content là câu chính, Tag là gợi ý bước tiếp theo -->
+    <Style x:Key="EmptyState" TargetType="ContentControl">
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ContentControl">
+                    <StackPanel Margin="20,28" HorizontalAlignment="Center">
+                        <TextBlock Text="{TemplateBinding Content}" Style="{StaticResource SectionTitle}"
+                                   TextAlignment="Center" TextWrapping="Wrap"/>
+                        <TextBlock Text="{TemplateBinding Tag}" Style="{StaticResource MutedText}"
+                                   TextAlignment="Center" Margin="0,6,0,0"/>
+                    </StackPanel>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+</ResourceDictionary>

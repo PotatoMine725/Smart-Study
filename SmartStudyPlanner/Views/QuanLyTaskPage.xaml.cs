@@ -1,39 +1,55 @@
-﻿using SmartStudyPlanner.Models;
+using System;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Threading;
+using SmartStudyPlanner.Infrastructure.Persistence.Repositories;
+using SmartStudyPlanner.Models;
 using SmartStudyPlanner.Services;
 using SmartStudyPlanner.Services.Strategies;
 using SmartStudyPlanner.ViewModels;
-using System.Windows.Controls;
-using System.Windows.Navigation;
 
 namespace SmartStudyPlanner
 {
-    public partial class QuanLyTaskPage : Page
+    public partial class QuanLyTaskPage : Page, ITaskPage
     {
-        private QuanLyTaskViewModel _viewModel;
+        private readonly INavigationService _navigation = ServiceLocator.Get<INavigationService>();
+        private readonly TaskListViewModel _viewModel;
 
-        public QuanLyTaskPage(HocKy hocKy, MonHoc monHoc)
+        /// <param name="maMonHoc">Null thì liệt kê bài của cả học kỳ.</param>
+        public QuanLyTaskPage(HocKy hocKy, Guid? maMonHoc)
         {
             InitializeComponent();
-
-            _viewModel = new QuanLyTaskViewModel(hocKy, monHoc);
-
-            // Bắt sự kiện lùi trang
-            _viewModel.OnGoBack = () => NavigationService.GoBack();
-
-            // Bắt sự kiện vẽ lại bảng khi sửa hoặc đánh dấu Hoàn thành
-            _viewModel.OnRefreshGrid = () => dgDanhSachTask.Items.Refresh();
-
-            this.DataContext = _viewModel;
-
-            PageDayRefresh.Attach(this, ServiceLocator.Get<IClock>(), LamMoiTheoNgay);
+            var clock = ServiceLocator.Get<IClock>();
+            _viewModel = new TaskListViewModel(hocKy, maMonHoc, ServiceLocator.Get<IHocKyRepository>(), ServiceLocator.Get<IDecisionEngine>(), clock,
+                ServiceLocator.Get<TaskEditorHost>())
+            {
+                OnNavigate = request => _navigation.Navigate(request),
+                OnNotice = ServiceLocator.Get<ShellViewModel>().ShowNotice,
+                Confirm = ConfirmDelete.Ask
+            };
+            DataContext = _viewModel;
+            Loaded += (_, _) => _viewModel.Refresh(); // dữ liệu có thể đã đổi khi quay lại trang
+            PageEditRefresh.Attach(this, ServiceLocator.Get<TaskEditorHost>(), _viewModel.Refresh);
+            PageDayRefresh.Attach(this, clock, _viewModel.Refresh);
         }
 
-        // Danh sách được nạp lại theo điểm mới nên phải chọn lại dòng đang chọn.
-        private void LamMoiTheoNgay()
+        public void Open(NavigationRequest request)
         {
-            var selected = dgDanhSachTask.SelectedItem;
-            _viewModel.LamMoiTheoNgay();
-            dgDanhSachTask.SelectedItem = selected;
+            _viewModel.Open(request);
+            if (request.TaskId == null) return;
+
+            // Trang mới mở chưa có dòng nào được vẽ, nên chờ dàn trang xong rồi mới cuộn.
+            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+            {
+                if (_viewModel.SelectedRow is not { } row) return;
+                TaskList.ScrollIntoView(row);
+                TaskList.UpdateLayout();
+                if (TaskList.ItemContainerGenerator.ContainerFromItem(row) is ListBoxItem item)
+                    item.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next));
+            });
         }
+
+        private void SubjectsTab_Click(object sender, RoutedEventArgs e) => _navigation.Navigate(new NavigationRequest(AppPage.Subjects));
     }
 }

@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SmartStudyPlanner.Infrastructure.Persistence.Repositories;
 using SmartStudyPlanner.Models;
@@ -8,6 +8,7 @@ using SmartStudyPlanner.Services.ML;
 using SmartStudyPlanner.Services.Telemetry;
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Threading.Tasks;
 using System.Windows.Threading;
 
@@ -17,7 +18,6 @@ namespace SmartStudyPlanner.ViewModels
     {
         private DispatcherTimer _timer;
         private int _thoiGianConLai;
-        private bool _dangHoc = true;
 
         // BIẾN MỚI: Đếm tổng số giây THỰC TẾ đã ngồi học
         private int _tongGiayDaHoc = 0;
@@ -39,8 +39,19 @@ namespace SmartStudyPlanner.ViewModels
         [ObservableProperty] private string tieuDeTask;
         [ObservableProperty] private string thoiGianHienThi;
         [ObservableProperty] private string trangThaiText;
-        [ObservableProperty] private string mauTrangThai;
         [ObservableProperty] private string tienDoText;
+
+        /// <summary>Đang trong giờ học. False là giờ nghỉ.</summary>
+        [ObservableProperty] private bool dangHoc = true;
+        [ObservableProperty] private bool dangChay;
+
+        /// <summary>Kết quả phiên đã chốt: chỉ còn thử lưu lại hoặc thoát, không học tiếp.</summary>
+        [ObservableProperty]
+        [NotifyCanExecuteChangedFor(nameof(TamDungTiepTucCommand))]
+        private bool daChot;
+
+        [ObservableProperty] private string? ghiChu;
+        public ObservableCollection<TaskReferenceLinkItemVm> TaiLieu { get; } = new();
 
         public Action OnKetThuc { get; set; }
 
@@ -50,8 +61,8 @@ namespace SmartStudyPlanner.ViewModels
         public Action<string> NotifyUser { get; set; } = _ => { };
 
         // Production: resolve streak thật (disk-backed) qua ServiceLocator.
-        public FocusViewModel(TaskDashboardItem task)
-            : this(task, ServiceLocator.Get<IStudyLogRepository>(), ServiceLocator.Get<IStudyTelemetry>(), ServiceLocator.Get<IStudyTimeOutcomeLogRepository>(), ServiceLocator.Get<IStreakManager>(), ServiceLocator.Get<DeviceIdentity>().GetId)
+        public FocusViewModel(TaskDashboardItem task, bool autoStart = false)
+            : this(task, ServiceLocator.Get<IStudyLogRepository>(), ServiceLocator.Get<IStudyTelemetry>(), ServiceLocator.Get<IStudyTimeOutcomeLogRepository>(), ServiceLocator.Get<IStreakManager>(), ServiceLocator.Get<DeviceIdentity>().GetId, autoStart)
         {
             NotifyUser = message => System.Windows.MessageBox.Show(message, "Lỗi lưu dữ liệu", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
         }
@@ -63,7 +74,7 @@ namespace SmartStudyPlanner.ViewModels
         public FocusViewModel(TaskDashboardItem task, IStudyLogRepository studyLogRepository, IStudyTelemetry telemetry, IStudyTimeOutcomeLogRepository outcomeLogRepo)
             : this(task, studyLogRepository, telemetry, outcomeLogRepo, new NullStreakManager()) { }
 
-        public FocusViewModel(TaskDashboardItem task, IStudyLogRepository studyLogRepository, IStudyTelemetry telemetry, IStudyTimeOutcomeLogRepository outcomeLogRepo, IStreakManager streak, Func<string>? deviceIdProvider = null)
+        public FocusViewModel(TaskDashboardItem task, IStudyLogRepository studyLogRepository, IStudyTelemetry telemetry, IStudyTimeOutcomeLogRepository outcomeLogRepo, IStreakManager streak, Func<string>? deviceIdProvider = null, bool autoStart = false)
         {
             TaskHienTai = task;
             _studyLogRepository = studyLogRepository;
@@ -71,23 +82,56 @@ namespace SmartStudyPlanner.ViewModels
             _outcomeLogRepo = outcomeLogRepo;
             _streak = streak;
             _deviceIdProvider = deviceIdProvider ?? DeviceHelper.GetId;
-            TieuDeTask = $"Đang Focus: {task.TenTask} ({task.TenMonHoc})";
+            TieuDeTask = task.TenTask;
 
             ThietLapPomodoro(true);
 
             _timer = new DispatcherTimer();
             _timer.Interval = TimeSpan.FromSeconds(1);
             _timer.Tick += Timer_Tick;
+            CapNhatTienDo();
+            if (autoStart) Chay(true);
+        }
+
+        /// <summary>Đọc ghi chú và liên kết để xem trong lúc học. Lỗi đọc không được cản phiên học.</summary>
+        public async Task TaiNoiDungAsync(ITaskEditorRepository repository)
+        {
+            try
+            {
+                var bundle = await repository.GetBundleAsync(TaskHienTai.TaskGoc.MaTask);
+                GhiChu = string.IsNullOrWhiteSpace(bundle?.Note?.Content) ? null : bundle.Note.Content;
+                TaiLieu.Clear();
+                foreach (var link in bundle?.Links ?? new List<TaskReferenceLink>()) TaiLieu.Add(TaskReferenceLinkItemVm.FromModel(link));
+            }
+            catch (Exception ex)
+            {
+                _telemetry.Track("focus_content_failed", new Dictionary<string, string> { ["error"] = ex.Message });
+                GhiChu = "Không tải được ghi chú và tài liệu của bài.";
+            }
+        }
+
+        private void Chay(bool chay)
+        {
+            if (chay) _timer.Start();
+            else _timer.Stop();
+            DangChay = chay;
+            CapNhatTrangThai();
+        }
+
+        private void CapNhatTrangThai() => TrangThaiText = !DangChay ? "Đã tạm dừng" : DangHoc ? "Tập trung 25 phút" : "Nghỉ 5 phút";
+
+        private void CapNhatTienDo()
+        {
+            int phien = _tongGiayDaHoc / 60;
+            TienDoText = $"Đã học {TaskHienTai.TaskGoc.ThoiGianDaHoc + phien} phút · Phiên này {phien} phút";
         }
 
         public void SimulateStudySeconds(int seconds) => _tongGiayDaHoc += seconds;
 
         private void ThietLapPomodoro(bool laHoc)
         {
-            _dangHoc = laHoc;
+            DangHoc = laHoc;
             _thoiGianConLai = laHoc ? 25 * 60 : 5 * 60;
-            TrangThaiText = laHoc ? "THỜI GIAN TẬP TRUNG" : "GIẢI LAO";
-            MauTrangThai = laHoc ? "#E74C3C" : "#2ECC71";
             CapNhatGiaoDienThoiGian();
         }
 
@@ -96,13 +140,10 @@ namespace SmartStudyPlanner.ViewModels
             _thoiGianConLai--;
 
             // NẾU ĐANG LÀ CHẾ ĐỘ HỌC THÌ CỘNG DỒN THỜI GIAN ĐÃ NGỒI
-            if (_dangHoc)
+            if (DangHoc)
             {
                 _tongGiayDaHoc++;
-
-                // HIỂN THỊ TIẾN ĐỘ THỰC TẾ
-                int tongPhutHienTai = TaskHienTai.TaskGoc.ThoiGianDaHoc + (_tongGiayDaHoc / 60);
-                TienDoText = $"Tiến độ: Đã học {tongPhutHienTai} phút";
+                CapNhatTienDo();
             }
 
             CapNhatGiaoDienThoiGian();
@@ -111,7 +152,8 @@ namespace SmartStudyPlanner.ViewModels
             {
                 _timer.Stop();
                 System.Media.SystemSounds.Exclamation.Play();
-                ThietLapPomodoro(!_dangHoc);
+                ThietLapPomodoro(!DangHoc);
+                CapNhatTrangThai();
                 _timer.Start();
             }
         }
@@ -123,92 +165,147 @@ namespace SmartStudyPlanner.ViewModels
             ThoiGianHienThi = $"{phut:D2}:{giay:D2}";
         }
 
-        // --- CÁC HÀM XỬ LÝ KẾT THÚC VÀ LƯU DỮ LIỆU ---
-        // A6: awaited (not fire-and-forget) so a write failure surfaces via the calling command's
-        // ExecutionTask instead of being silently discarded.
-        private async Task LuuThoiGianThucTe(bool daHoanThanh)
-        {
-            int phutDaHoc = _tongGiayDaHoc / 60;
-            if (phutDaHoc > 0)
-            {
-                // T1: capture pre-increment value before += so StudiedMinutesSoFar matches
-                // the feature the predictor saw at prediction time (task.ThoiGianDaHoc before this session).
-                int studiedSoFar = TaskHienTai.TaskGoc.ThoiGianDaHoc;
-                TaskHienTai.TaskGoc.ThoiGianDaHoc += phutDaHoc;
-                _streak.UpdateStreak();
+        // --- KẾT THÚC VÀ LƯU DỮ LIỆU ---
 
+        /// <summary>
+        /// Kết quả của phiên, chốt đúng một lần. ID cố định và các cờ cho biết bước nào đã xong, nên thử lại
+        /// chỉ chạy phần còn thiếu và không cộng phút hai lần.
+        /// </summary>
+        private sealed class KetQuaPhien
+        {
+            public required int SoPhut { get; init; }
+            // T1: value before this session, so it matches the feature the predictor saw.
+            public required int DaHocTruoc { get; init; }
+            public required DateTime Ngay { get; init; }
+            public DateTime LucUtc { get; } = DateTime.UtcNow;
+            public Guid IdOutcome { get; } = Guid.NewGuid();
+            public Guid IdLog { get; } = Guid.NewGuid();
+            public bool DaGhiOutcome { get; set; }
+            public bool DaGhiLog { get; set; }
+            public bool DaCongPhut { get; set; }
+            public bool DaCapNhatChuoi { get; set; }
+        }
+
+        private KetQuaPhien? _ketQua;
+
+        // A6: awaited (not fire-and-forget) so a write failure surfaces instead of being silently discarded.
+        private async Task LuuKetQua(bool daHoanThanh)
+        {
+            var kq = _ketQua ??= new KetQuaPhien
+            {
+                SoPhut = _tongGiayDaHoc / 60,
+                DaHocTruoc = TaskHienTai.TaskGoc.ThoiGianDaHoc,
+                Ngay = DateTime.Today
+            };
+            DaChot = true;
+
+            if (kq.SoPhut > 0 && !kq.DaGhiOutcome)
+            {
                 await _outcomeLogRepo.AddAsync(new StudyTimeOutcomeLog
                 {
-                    Id                  = Guid.NewGuid(),
-                    CreatedUtc          = DateTime.UtcNow,
+                    Id                  = kq.IdOutcome,
+                    CreatedUtc          = kq.LucUtc,
                     MaTask              = TaskHienTai.TaskGoc.MaTask,
                     TaskType            = (int)TaskHienTai.TaskGoc.LoaiTask,
                     Difficulty          = TaskHienTai.TaskGoc.DoKho,
                     Credits             = (float)(TaskHienTai.MonHocGoc?.SoTinChi ?? 0),
-                    DaysLeft            = (float)(TaskHienTai.TaskGoc.HanChot - DateTime.Today).TotalDays,
-                    StudiedMinutesSoFar = studiedSoFar,
-                    ActualMinutes       = phutDaHoc,
-                    // DFD-9a: log what was predicted, not merely that a prediction happened.
-                    // Both columns were hard-coded null until 2026-08-26 because the value was
-                    // dropped three layers upstream; a row with an outcome and no prediction can
-                    // never produce an error term, and one with no confidence can never be binned.
-                    // Values come from TaskHienTai (what the user was actually shown) rather than
-                    // from a fresh predict call -- re-predicting here would score a different
-                    // number, since ThoiGianDaHoc and DaysLeft have both moved since.
+                    DaysLeft            = (float)(TaskHienTai.TaskGoc.HanChot - kq.Ngay).TotalDays,
+                    StudiedMinutesSoFar = kq.DaHocTruoc,
+                    ActualMinutes       = kq.SoPhut,
+                    // DFD-9a: log what was predicted, not merely that a prediction happened. A row with an
+                    // outcome and no prediction can never produce an error term. Values come from TaskHienTai
+                    // (what the user was actually shown): predicting again here would score a different number.
                     PredictedMinutes    = TaskHienTai.PredictedMinutes,
                     WasMlPrediction     = TaskHienTai.IsMLPrediction,
                     Confidence          = TaskHienTai.Confidence,
                 });
+                kq.DaGhiOutcome = true;
             }
 
-            // DeviceId stamped at the write site (A6 scope) — StudyLog doesn't implement
-            // ISyncMetadata until M1.2's T1.1, so this is independent of the SyncStamper seam.
-            await _studyLogRepository.AddAsync(new StudyLog
+            // Thoát trước khi đủ một phút thì không có gì để ghi. Bấm Xong bài vẫn ghi log 0 phút để Analytics
+            // có dấu hoàn thành.
+            if ((kq.SoPhut > 0 || daHoanThanh) && !kq.DaGhiLog)
             {
-                MaTask       = TaskHienTai.TaskGoc.MaTask,
-                NgayHoc      = DateTime.Today,
-                SoPhutHoc    = phutDaHoc,
-                SoPhutDuKien = 0,
-                DaHoanThanh  = daHoanThanh,
-                DeviceId     = _deviceIdProvider(),
-            });
+                await _studyLogRepository.AddAsync(new StudyLog
+                {
+                    Id           = kq.IdLog,
+                    CreatedAtUtc = kq.LucUtc,
+                    MaTask       = TaskHienTai.TaskGoc.MaTask,
+                    NgayHoc      = kq.Ngay,
+                    SoPhutHoc    = kq.SoPhut,
+                    SoPhutDuKien = 0,
+                    DaHoanThanh  = daHoanThanh,
+                    DeviceId     = _deviceIdProvider(),
+                });
+                kq.DaGhiLog = true;
+            }
+
+            if (kq.SoPhut == 0) return;
+            if (!kq.DaCongPhut)
+            {
+                TaskHienTai.TaskGoc.ThoiGianDaHoc += kq.SoPhut;
+                kq.DaCongPhut = true;
+            }
+            if (!kq.DaCapNhatChuoi)
+            {
+                _streak.UpdateStreak();
+                kq.DaCapNhatChuoi = true;
+            }
         }
 
-        [RelayCommand] private void BatDau() => _timer.Start();
-        [RelayCommand] private void TamDung() => _timer.Stop();
+        private bool ConHocDuoc => !DaChot;
+
+        [RelayCommand(CanExecute = nameof(ConHocDuoc))]
+        private void TamDungTiepTuc() => Chay(!DangChay);
+
+        [RelayCommand]
+        private void MoTaiLieu(TaskReferenceLinkItemVm link) => LinkOpener.Open(link.Url);
+
+        private bool _daKetThuc;
+        private bool DangLuu => HoanThanhCommand.IsRunning || ThoatKhanCapCommand.IsRunning;
 
         [RelayCommand(FlowExceptionsToTaskScheduler = true)]
         private async Task HoanThanh()
         {
-            _timer.Stop();
-            if (!await TryLuuThoiGianThucTe(true, nameof(HoanThanh))) return;
-            _telemetry.Track("focus_complete", new System.Collections.Generic.Dictionary<string, string> { ["task"] = TaskHienTai.TenTask });
+            if (_daKetThuc || ThoatKhanCapCommand.IsRunning) return;
+            Chay(false);
+            if (!await TryLuuKetQua(true, nameof(HoanThanh))) return;
+            _telemetry.Track("focus_complete", new Dictionary<string, string> { ["task"] = TaskHienTai.TenTask });
             TaskHienTai.TaskGoc.NgayHoanThanh = DateTime.Today;
             TaskHienTai.TaskGoc.TrangThai = StudyTaskStatus.HoanThanh;
+            _daKetThuc = true;
             OnKetThuc?.Invoke();
         }
 
-        // "Thoát khẩn cấp" must always be able to close the (maximized, topmost, borderless)
-        // focus-lock window — unlike HoanThanh, a failed autosave here must not trap the user.
+        // "Thoát khẩn cấp" must always be able to close the window: unlike HoanThanh, a failed autosave
+        // here must not trap the user.
         [RelayCommand(FlowExceptionsToTaskScheduler = true)]
         private async Task ThoatKhanCap()
         {
-            _timer.Stop();
-            await TryLuuThoiGianThucTe(false, nameof(ThoatKhanCap));
+            if (_daKetThuc || HoanThanhCommand.IsRunning) return;
+            Chay(false);
+            await TryLuuKetQua(false, nameof(ThoatKhanCap));
             // Tracked unconditionally: "the user hit emergency exit" is true regardless of
             // whether the autosave succeeded — a failed save is a separate fact (autosave_failed).
-            _telemetry.Track("focus_abort", new System.Collections.Generic.Dictionary<string, string> { ["task"] = TaskHienTai.TenTask });
+            _telemetry.Track("focus_abort", new Dictionary<string, string> { ["task"] = TaskHienTai.TenTask });
+            _daKetThuc = true;
             OnKetThuc?.Invoke();
+        }
+
+        /// <summary>Đóng bằng X hoặc Alt+F4: giống Thoát khẩn cấp. Đang lưu dở thì lần bấm này không làm gì.</summary>
+        public void KetThucTuCuaSo()
+        {
+            if (!DangLuu) ThoatKhanCapCommand.Execute(null);
         }
 
         // A6/R5: an autosave failure must reach the user (not just be swallowed or left
         // as an unobserved ExecutionTask fault) — logs telemetry and shows a notice, then
         // tells the caller to stop instead of marking the task complete on a failed save.
-        private async Task<bool> TryLuuThoiGianThucTe(bool daHoanThanh, string commandName)
+        private async Task<bool> TryLuuKetQua(bool daHoanThanh, string commandName)
         {
             try
             {
-                await LuuThoiGianThucTe(daHoanThanh);
+                await LuuKetQua(daHoanThanh);
                 return true;
             }
             catch (Exception ex)
@@ -219,7 +316,9 @@ namespace SmartStudyPlanner.ViewModels
                     ["command"] = commandName,
                     ["error"] = ex.Message,
                 });
-                NotifyUser("Không thể lưu tiến độ học tập. Vui lòng thử lại.");
+                NotifyUser(daHoanThanh
+                    ? "Chưa lưu được phiên học. Bấm Xong bài để thử lại, số phút không bị cộng hai lần."
+                    : $"Chưa lưu được phiên học. {_ketQua?.SoPhut ?? 0} phút của phiên này có thể chưa được ghi.");
                 return false;
             }
         }

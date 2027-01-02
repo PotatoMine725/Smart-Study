@@ -1,3 +1,5 @@
+using SmartStudyPlanner.Infrastructure.Persistence.Repositories;
+using SmartStudyPlanner.Services.ML.WeightOptimizer;
 using SmartStudyPlanner.Core.ML.Contracts;
 using SmartStudyPlanner.Models;
 using SmartStudyPlanner.Services;
@@ -120,6 +122,78 @@ namespace SmartStudyPlanner.Tests.ViewModels
 
             Assert.False(vm.HasSuggestion);
             Assert.Equal(MlConfidenceDecision.Reject, vm.Decision);
+        }
+
+        // ---- S11: điều kiện dữ liệu và xác nhận ----
+
+        // Đề xuất do WeightRuleEngine thật tính từ snapshot.
+        private static async Task<WeightOptimizerViewModel> FromStats(int tasks, int minutes)
+        {
+            var stats = new UserStatsSnapshot { TotalTaskCount = tasks, TotalStudyMinutesLast30Days = minutes };
+            var engine = new StubDecisionEngine { SuggestionResult = WeightRuleEngine.Compute(new WeightConfig(), stats) };
+            var vm = new WeightOptimizerViewModel(engine, new DefaultMlConfidencePolicy(), _ => { }, userStatsRepo: new FixedStats(stats));
+            await vm.LoadSuggestionCommand.ExecuteAsync(null);
+            return vm;
+        }
+
+        [Fact]
+        public async Task BonBai_BaoThieuMotBai()
+        {
+            var vm = await FromStats(4, 600);
+            Assert.False(vm.HasSuggestion);
+            Assert.Contains("Hiện có 4 bài, còn thiếu 1 bài", vm.StatusMessage);
+        }
+
+        [Fact]
+        public async Task NamBai_DoTinCayThap_BaoDoTinCay_KhongBaoThieuBai()
+        {
+            var vm = await FromStats(5, 500); // 0,125 + 0,4167
+            Assert.False(vm.HasSuggestion);
+            Assert.Contains("đạt 54%, cần ít nhất 60%", vm.StatusMessage);
+            Assert.DoesNotContain("còn thiếu", vm.StatusMessage);
+        }
+
+        [Fact]
+        public async Task NamBai_DuPhutHoc_CoDeXuat() => Assert.True((await FromStats(5, 600)).HasSuggestion); // 0,625
+
+        [Fact]
+        public async Task ApDung_PhaiXacNhan_VaChiMotLan()
+        {
+            var engine = new StubDecisionEngine { SuggestionResult = MakeSuggestion(0.87) };
+            int saves = 0;
+            var vm = new WeightOptimizerViewModel(engine, new StubPolicy(), _ => saves++);
+            await vm.LoadSuggestionCommand.ExecuteAsync(null);
+            Assert.Equal(("40%", "50%"), (vm.SoSanh[0].Current, vm.SoSanh[0].Suggested));
+
+            vm.YeuCauApDungCommand.Execute(null);
+            Assert.True(vm.DangXacNhan);
+            Assert.Equal(0, saves);
+            vm.HuyApDungCommand.Execute(null);
+            Assert.False(vm.DangXacNhan);
+
+            vm.ApplySuggestionCommand.Execute(null);
+            Assert.Equal(1, saves);
+            Assert.Equal("50%", vm.SoSanh[0].Current);
+            Assert.False(vm.ApplySuggestionCommand.CanExecute(null));
+        }
+
+        [Fact]
+        public async Task ApDung_LuuLoi_GiuTrongSoCu()
+        {
+            var engine = new StubDecisionEngine { SuggestionResult = MakeSuggestion(0.87) };
+            var vm = new WeightOptimizerViewModel(engine, new StubPolicy(), _ => throw new System.IO.IOException("disk"));
+            await vm.LoadSuggestionCommand.ExecuteAsync(null);
+            vm.ApplySuggestionCommand.Execute(null);
+            Assert.Equal(0.40, engine.Config.TimeWeight, precision: 3);
+            Assert.Contains("Không lưu được", vm.ApplyStatus);
+            Assert.True(vm.ApplySuggestionCommand.CanExecute(null));
+        }
+
+        private sealed class FixedStats : IUserStatsRepository
+        {
+            private readonly UserStatsSnapshot _stats;
+            public FixedStats(UserStatsSnapshot stats) => _stats = stats;
+            public Task<UserStatsSnapshot> GetSnapshotAsync(System.DateTime referenceUtc, CancellationToken ct = default) => Task.FromResult(_stats);
         }
     }
 }
