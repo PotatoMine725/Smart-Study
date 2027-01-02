@@ -197,8 +197,9 @@ namespace SmartStudyPlanner.Tests.ViewModels
             var item = new TaskDashboardItemFactory(new Engine(), new Risk()).Create(x, _a, TaskDisplayStatus.Safe);
             var vm = new FocusViewModel(item, new FakeStudyLogRepository(), new Telemetry(), new OutcomeLog(), new Streak(), autoStart: autoStart);
             Assert.Equal(autoStart, vm.DangChay);
-            vm.TamDungCommand.Execute(null);
-            Assert.False(vm.DangChay);
+            vm.TamDungTiepTucCommand.Execute(null);
+            Assert.Equal(!autoStart, vm.DangChay);
+            if (vm.DangChay) vm.TamDungTiepTucCommand.Execute(null);
         }
 
         // ---- stubs ----

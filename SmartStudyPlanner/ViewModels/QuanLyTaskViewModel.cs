@@ -369,8 +369,7 @@ namespace SmartStudyPlanner.ViewModels
         [RelayCommand]
         private void OpenLink(TaskReferenceLinkItemVm item)
         {
-            if (!string.IsNullOrWhiteSpace(item?.Url))
-                Process.Start(new ProcessStartInfo(item.Url) { UseShellExecute = true });
+            LinkOpener.Open(item?.Url);
         }
 
         [RelayCommand]
