@@ -12,6 +12,8 @@ namespace SmartStudyPlanner.Services
     /// <summary>Starts a study session by task ID, from any page that shows a schedule or a task.</summary>
     public sealed class StudyStarter
     {
+        public const string StaleScheduleNotice = "Bài này đã thay đổi. Lịch vừa được cập nhật.";
+
         private readonly IHocKyRepository _repository;
         private readonly TaskDashboardItemFactory _items;
         private readonly IStudyTelemetry _telemetry;

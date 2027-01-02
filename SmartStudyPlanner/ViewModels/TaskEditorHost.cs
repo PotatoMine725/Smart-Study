@@ -47,6 +47,13 @@ namespace SmartStudyPlanner.ViewModels
             Show(_createEditor(semester, subject)).SuaTaskCommand.Execute(task);
         }
 
+        /// <summary>Opens a task by its ID. Does nothing when the semester no longer has it.</summary>
+        public void OpenTask(HocKy semester, Guid taskId)
+        {
+            var subject = semester.DanhSachMonHoc.FirstOrDefault(m => m.DanhSachTask.Any(t => t.MaTask == taskId));
+            if (subject != null) OpenTask(semester, subject, subject.DanhSachTask.First(t => t.MaTask == taskId));
+        }
+
         /// <param name="subjectId">The subject to start with. The user can pick another one in the form.</param>
         public void OpenNew(HocKy semester, Guid? subjectId)
         {

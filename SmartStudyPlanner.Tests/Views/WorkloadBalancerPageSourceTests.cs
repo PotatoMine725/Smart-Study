@@ -25,23 +25,11 @@ namespace SmartStudyPlanner.Tests.Views
             ReadRepoFile("SmartStudyPlanner", "Views", "WorkloadBalancerPage.xaml");
 
         [Fact]
-        public void Xaml_MoiBindingDoLuong_DeuTroVaoRenderedCapacityHours()
+        public void Xaml_ChiSliderVaSoDangChon_DungMucChuaApDung()
         {
-            string xaml = Xaml();
-
-            // (a) Chặn âm: mọi tham chiếu qua ancestor đều phải là RenderedCapacityHours; hai
-            //     binding cố ý giữ giá trị sống (slider :68, số 38pt :56) là
-            //     {Binding CapacityHours} trần, KHÔNG có tiền tố "DataContext.". Nên khẳng định
-            //     này chính xác, và đỏ nếu có converter binding nào bị trỏ ngược về giá trị sống.
-            Assert.DoesNotContain("DataContext.CapacityHours", xaml, StringComparison.Ordinal);
-
-            // (b) Chặn dương. Chỉ có (a) thì XOÁ sạch năm binding cũng xanh — đúng loại lỗ hổng
-            //     mà probe M5 của automated gate đã phơi ra. Đếm cụ thể mới chứng minh được
-            //     tiêu chí nghiệm thu 3, và tiện thể phủ luôn dòng caption đường nét đứt mà
-            //     design §5.2 ghi là "không guard được" (dạng binding của nó không phân biệt
-            //     được với hai binding phải giữ sống).
-            Assert.Equal(5, Regex.Matches(xaml, @"Path=""DataContext\.RenderedCapacityHours""").Count);
-            Assert.Equal(2, Regex.Matches(xaml, @"Path=""RenderedCapacityHours""").Count);   // caption + badge
+            // Biểu đồ và lịch lấy số đã tính sẵn theo RenderedCapacityHours (WorkloadDay). Mức đang trỏ
+            // tới chỉ được xuất hiện ở số lớn và ở slider.
+            Assert.Equal(2, Regex.Matches(Xaml(), @"\bCapacityHours\b").Count);
         }
 
         [Fact]
